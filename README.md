@@ -57,6 +57,10 @@ Users should always verify the official contract address before interacting with
 
 Additional official project information and documentation will be published through the project's official channels.
 
+## Official Contact
+
+siduoprotocol@gmail.com
+
 ## Disclaimer
 
 SO is a blockchain-based digital asset and involves technological, market, liquidity, and regulatory risks.

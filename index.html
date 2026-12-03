@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIDUO — SO</title>
+  <meta name="description" content="SIDUO (SO) — A fixed-supply blockchain token project built on BNB Smart Chain.">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      background: #0b1020;
+      color: #f5f7ff;
+      line-height: 1.6;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .container {
+      width: min(1100px, 92%);
+      margin: auto;
+    }
+
+    header {
+      padding: 24px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .brand img {
+      width: 42px;
+      height: 42px;
+      object-fit: contain;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 24px;
+      font-size: 14px;
+      color: #b8c0d9;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 90px 0 70px;
+    }
+
+    .hero img {
+      width: 100px;
+      height: 100px;
+      object-fit: contain;
+      margin-bottom: 25px;
+    }
+
+    .hero h1 {
+      font-size: clamp(48px, 8vw, 82px);
+      letter-spacing: 4px;
+      margin-bottom: 12px;
+    }
+
+    .hero .subtitle {
+      font-size: 21px;
+      color: #aeb7d1;
+      margin-bottom: 30px;
+    }
+
+    .buttons {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .button {
+      padding: 12px 22px;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #111827;
+      font-weight: 600;
+    }
+
+    .button.secondary {
+      background: transparent;
+      color: #ffffff;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    section {
+      padding: 65px 0;
+    }
+
+    .section-title {
+      font-size: 30px;
+      margin-bottom: 28px;
+    }
+
+    .intro {
+      color: #b8c0d9;
+      font-size: 17px;
+      max-width: 850px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.045);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 16px;
+      padding: 25px;
+    }
+
+    .card h3 {
+      margin-bottom: 8px;
+      font-size: 17px;
+    }
+
+    .card p {
+      color: #b8c0d9;
+      font-size: 15px;
+      word-break: break-word;
+    }
+
+    .contract {
+      font-family: monospace;
+      font-size: 13px !important;
+    }
+
+    .notice {
+      margin-top: 25px;
+      padding: 18px 20px;
+      border-left: 3px solid #ffffff;
+      background: rgba(255,255,255,0.04);
+      color: #b8c0d9;
+      border-radius: 8px;
+    }
+
+    footer {
+      border-top: 1px solid rgba(255,255,255,0.08);
+      padding: 30px 0;
+      color: #7f89a5;
+      font-size: 14px;
+      text-align: center;
+    }
+
+    @media (max-width: 750px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .nav-links {
+        display: none;
+      }
+
+      .hero {
+        padding-top: 60px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <div class="container nav">
+    <div class="brand">
+      <img src="SIDUOlogo.png" alt="SIDUO Logo">
+      <span>SIDUO</span>
+    </div>
+
+    <div class="nav-links">
+      <a href="#about">About</a>
+      <a href="#token">Token</a>
+      <a href="#treasury">Treasury</a>
+      <a href="#links">Links</a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <section class="hero">
+    <div class="container">
+
+      <img src="SIDUOlogo.png" alt="SIDUO Logo">
+
+      <h1>SIDUO</h1>
+
+      <p class="subtitle">
+        SO — A Fixed-Supply Blockchain Token
+      </p>
+
+      <div class="buttons">
+        <a class="button"
+           href="https://bscscan.com/token/0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f"
+           target="_blank">
+          View on BscScan
+        </a>
+
+        <a class="button secondary"
+           href="https://github.com/siduoprotocol-wq/SIDUO"
+           target="_blank">
+          GitHub
+        </a>
+      </div>
+
+    </div>
+  </section>
+
+  <section id="about">
+    <div class="container">
+
+      <h2 class="section-title">About SIDUO</h2>
+
+      <p class="intro">
+        SIDUO (SO) is a blockchain-based digital asset project
+        focused on transparent token supply, verifiable smart-contract
+        information, and community participation.
+      </p>
+
+    </div>
+  </section>
+
+  <section id="token">
+    <div class="container">
+
+      <h2 class="section-title">Token Information</h2>
+
+      <div class="grid">
+
+        <div class="card">
+          <h3>Token Name</h3>
+          <p>SIDUO</p>
+        </div>
+
+        <div class="card">
+          <h3>Symbol</h3>
+          <p>SO</p>
+        </div>
+
+        <div class="card">
+          <h3>Network</h3>
+          <p>BNB Smart Chain</p>
+        </div>
+
+        <div class="card">
+          <h3>Chain ID</h3>
+          <p>56</p>
+        </div>
+
+        <div class="card">
+          <h3>Token Standard</h3>
+          <p>BEP-20 / ERC-20 Compatible</p>
+        </div>
+
+        <div class="card">
+          <h3>Decimals</h3>
+          <p>18</p>
+        </div>
+
+        <div class="card">
+          <h3>Total Supply</h3>
+          <p>80,000,000 SO</p>
+        </div>
+
+        <div class="card">
+          <h3>Supply Model</h3>
+          <p>Permanent Fixed Supply</p>
+        </div>
+
+        <div class="card">
+          <h3>Public Mint</h3>
+          <p>No</p>
+        </div>
+
+        <div class="card">
+          <h3>Public Burn</h3>
+          <p>No</p>
+        </div>
+
+        <div class="card">
+          <h3>Proxy / Upgrade</h3>
+          <p>No</p>
+        </div>
+
+        <div class="card">
+          <h3>Mainnet Contract</h3>
+          <p class="contract">
+            0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f
+          </p>
+        </div>
+
+      </div>
+
+      <div class="notice">
+        The SO token contract is publicly verifiable on BNB Smart Chain.
+        Users should independently verify contract information before interacting with the token.
+      </div>
+
+    </div>
+  </section>
+
+  <section id="treasury">
+    <div class="container">
+
+      <h2 class="section-title">Treasury</h2>
+
+      <div class="card">
+
+        <h3>SIDUO BSC Mainnet Treasury</h3>
+
+        <p>
+          SIDUO uses a Safe multisignature wallet for treasury management.
+        </p>
+
+        <br>
+
+        <p><strong>Signature Configuration:</strong> 2 of 3</p>
+
+        <p class="contract">
+          0x6422ba9D2c72a7BaBCCa82E7e1d4B8a1d36198aa
+        </p>
+
+      </div>
+
+    </div>
+  </section>
+
+  <section id="links">
+    <div class="container">
+
+      <h2 class="section-title">Official Links</h2>
+
+      <div class="grid">
+
+        <div class="card">
+          <h3>GitHub</h3>
+          <p>
+            <a href="https://github.com/siduoprotocol-wq/SIDUO" target="_blank">
+              Official Repository
+            </a>
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>Telegram</h3>
+          <p>
+            <a href="https://t.me/SIDUO_Official" target="_blank">
+              SIDUO Official Telegram
+            </a>
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>BscScan</h3>
+          <p>
+            <a href="https://bscscan.com/token/0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f"
+               target="_blank">
+              SO Contract
+            </a>
+          </p>
+        </div>
+
+      </div>
+
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  © 2026 SIDUO. All rights reserved.
+</footer>
+
+</body>
+</html>

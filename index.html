@@ -1,437 +1,97 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SIDUO — SO</title>
-  <meta name="description" content="SIDUO (SO) — A fixed-supply blockchain token project built on BNB Smart Chain.">
-
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-      background: #0b1020;
-      color: #f5f7ff;
-      line-height: 1.6;
-    }
-
-    a {
-      color: inherit;
-      text-decoration: none;
-    }
-
-    .container {
-      width: min(1100px, 92%);
-      margin: auto;
-    }
-
-    header {
-      padding: 24px 0;
-      border-bottom: 1px solid rgba(255,255,255,0.08);
-    }
-
-    .nav {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-size: 22px;
-      font-weight: 700;
-    }
-
-    .brand img {
-      width: 42px;
-      height: 42px;
-      object-fit: contain;
-    }
-
-    .nav-links {
-      display: flex;
-      gap: 24px;
-      font-size: 14px;
-      color: #b8c0d9;
-    }
-
-    .hero {
-      text-align: center;
-      padding: 90px 0 70px;
-    }
-
-    .hero img {
-      width: 100px;
-      height: 100px;
-      object-fit: contain;
-      margin-bottom: 25px;
-    }
-
-    .hero h1 {
-      font-size: clamp(48px, 8vw, 82px);
-      letter-spacing: 4px;
-      margin-bottom: 12px;
-    }
-
-    .hero .subtitle {
-      font-size: 21px;
-      color: #aeb7d1;
-      margin-bottom: 30px;
-    }
-
-    .buttons {
-      display: flex;
-      justify-content: center;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-
-    .button {
-      padding: 12px 22px;
-      border-radius: 10px;
-      background: #ffffff;
-      color: #111827;
-      font-weight: 600;
-    }
-
-    .button.secondary {
-      background: transparent;
-      color: #ffffff;
-      border: 1px solid rgba(255,255,255,0.2);
-    }
-
-    section {
-      padding: 65px 0;
-    }
-
-    .section-title {
-      font-size: 30px;
-      margin-bottom: 28px;
-    }
-
-    .intro {
-      color: #b8c0d9;
-      font-size: 17px;
-      max-width: 850px;
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 18px;
-    }
-
-    .card {
-      background: rgba(255,255,255,0.045);
-      border: 1px solid rgba(255,255,255,0.09);
-      border-radius: 16px;
-      padding: 25px;
-    }
-
-    .card h3 {
-      margin-bottom: 8px;
-      font-size: 17px;
-    }
-
-    .card p {
-      color: #b8c0d9;
-      font-size: 15px;
-      word-break: break-word;
-    }
-
-    .contract {
-      font-family: monospace;
-      font-size: 13px !important;
-    }
-
-    .notice {
-      margin-top: 25px;
-      padding: 18px 20px;
-      border-left: 3px solid #ffffff;
-      background: rgba(255,255,255,0.04);
-      color: #b8c0d9;
-      border-radius: 8px;
-    }
-
-    footer {
-      border-top: 1px solid rgba(255,255,255,0.08);
-      padding: 30px 0;
-      color: #7f89a5;
-      font-size: 14px;
-      text-align: center;
-    }
-
-    @media (max-width: 750px) {
-      .grid {
-        grid-template-columns: 1fr;
-      }
-
-      .nav-links {
-        display: none;
-      }
-
-      .hero {
-        padding-top: 60px;
-      }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="SIDUO (SO) is a community-oriented blockchain token project with a fixed supply on BNB Smart Chain.">
+<title>SIDUO — Community-Driven Blockchain Project</title>
+<style>
+:root{--bg:#090a0d;--panel:#12151b;--panel2:#171b23;--gold:#d6b66b;--gold2:#f0d99c;--text:#f5f3ee;--muted:#a8a9b0;--line:#2b3039;--blue:#8dbbff}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#292319 0%,#101116 36%,var(--bg) 72%);color:var(--text);font:16px/1.65 Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:var(--gold2);text-decoration:none}a:hover{text-decoration:underline}.wrap{max-width:1120px;margin:auto;padding:0 24px}
+header{position:sticky;top:0;z-index:5;background:#090a0ddd;backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.12em}.mark{width:42px;height:42px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold2);font-weight:900;font-size:18px;box-shadow:0 0 22px #d6b66b22}.links{display:flex;gap:22px;align-items:center;font-size:14px;color:var(--muted)}.links a{color:var(--muted)}.lang{background:transparent;border:1px solid var(--line);border-radius:999px;padding:8px 13px;color:var(--text);cursor:pointer}
+.hero{padding:92px 0 76px;text-align:center}.eyebrow{color:var(--gold);font-size:12px;letter-spacing:.22em;text-transform:uppercase}.hero h1{font-size:clamp(42px,7vw,76px);line-height:1.05;margin:18px 0;color:var(--gold2);letter-spacing:.06em}.hero p{max-width:760px;margin:18px auto;color:var(--muted);font-size:18px}.actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:30px}.btn{display:inline-block;padding:12px 20px;border-radius:999px;border:1px solid var(--gold);font-weight:650}.btn.primary{background:linear-gradient(135deg,#e7ce8e,#b18b42);color:#17130b}.btn.secondary{color:var(--gold2)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:0 auto 70px}.stat,.card,.tokenbox{background:linear-gradient(145deg,#171a21,#101218);border:1px solid var(--line);border-radius:18px;padding:22px}.stat strong{display:block;color:var(--gold2);font-size:24px}.stat span{color:var(--muted);font-size:13px}
+section{padding:38px 0 54px}.section-head{margin-bottom:22px}.section-head small{color:var(--gold);letter-spacing:.16em;text-transform:uppercase}.section-head h2{font-size:30px;margin:7px 0}.section-head p{color:var(--muted);max-width:760px;margin:0}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}.card h3{margin:0 0 8px;color:var(--gold2)}.card p{margin:0;color:var(--muted)}.token-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.tokenbox .big{font-size:30px;color:var(--gold2);font-weight:800}.tokenbox p{color:var(--muted);margin:5px 0}.table{width:100%;border-collapse:collapse;margin-top:12px}.table td,.table th{padding:12px 10px;border-bottom:1px solid var(--line);text-align:left}.table th{color:var(--gold2);font-size:13px}.table td{color:var(--muted)}.pill{display:inline-block;border:1px solid #4c493e;color:var(--gold2);border-radius:999px;padding:3px 9px;font-size:12px;margin:3px}
+.notice{border-left:3px solid var(--gold);padding:12px 16px;background:#d6b66b0c;color:var(--muted);border-radius:0 10px 10px 0;margin-top:16px;font-size:14px}
+.address{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;overflow-wrap:anywhere;color:#d5d9e2}.resource{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}.resource:last-child{border:0}.resource span{color:var(--muted);font-size:13px}
+footer{border-top:1px solid var(--line);padding:30px 0 46px;color:var(--muted);font-size:13px}.foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+[hidden]{display:none!important}
+@media(max-width:760px){.links{display:none}.stats{grid-template-columns:repeat(2,1fr)}.grid,.token-grid{grid-template-columns:1fr}.hero{padding:68px 0 55px}.stat{padding:16px}.nav{height:66px}}
+</style>
 </head>
-
 <body>
-
-<header>
-  <div class="container nav">
-    <div class="brand">
-      <img src="SIDUOlogo.png" alt="SIDUO Logo">
-      <span>SIDUO</span>
-    </div>
-
-    <div class="nav-links">
-      <a href="#about">About</a>
-      <a href="#token">Token</a>
-      <a href="#treasury">Treasury</a>
-      <a href="#links">Links</a>
-    </div>
+<header><div class="wrap nav">
+  <a class="brand" href="#top"><span class="mark">SO</span><span>SIDUO</span></a>
+  <nav class="links"><a href="#about" data-en="About" data-zh="项目介绍">About</a><a href="#token" data-en="Token" data-zh="代币信息">Token</a><a href="#status" data-en="Status" data-zh="项目进展">Status</a><a href="#resources" data-en="Resources" data-zh="项目资源">Resources</a><a href="#community" data-en="Community" data-zh="社区">Community</a></nav>
+  <button class="lang" id="langBtn" type="button">中文</button>
+</div></header>
+<main id="top">
+<div class="wrap hero">
+  <div class="eyebrow" data-en="A community-oriented blockchain project" data-zh="社区驱动的区块链项目">A community-oriented blockchain project</div>
+  <h1>SIDUO</h1>
+  <p data-en="Building an open community around SO, a fixed-supply token deployed on BNB Smart Chain. Learn about the project, verify on-chain information, and join the community." data-zh="围绕 SO 构建开放的社区生态。SO 是部署于 BNB Smart Chain 的固定总量代币。了解项目、核验链上信息，并加入 SIDUO 社区。">Building an open community around SO, a fixed-supply token deployed on BNB Smart Chain. Learn about the project, verify on-chain information, and join the community.</p>
+  <div class="actions">
+    <a class="btn primary" href="#resources" data-en="Explore SIDUO" data-zh="了解 SIDUO">Explore SIDUO</a>
+    <a class="btn secondary" href="https://t.me/SIDUO_Official" target="_blank" rel="noopener" data-en="Join Telegram" data-zh="加入 Telegram">Join Telegram</a>
   </div>
-</header>
+</div>
+<div class="wrap stats">
+  <div class="stat"><strong>80,000,000</strong><span data-en="Fixed total supply" data-zh="固定总量">Fixed total supply</span></div>
+  <div class="stat"><strong>18</strong><span data-en="Token decimals" data-zh="代币精度">Token decimals</span></div>
+  <div class="stat"><strong>BNB Chain</strong><span data-en="Mainnet deployment" data-zh="主网部署网络">Mainnet deployment</span></div>
+  <div class="stat"><strong>2 / 3</strong><span data-en="Treasury Safe threshold" data-zh="金库多签门槛">Treasury Safe threshold</span></div>
+</div>
 
-<main>
+<section id="about"><div class="wrap">
+  <div class="section-head"><small data-en="01 / Overview" data-zh="01 / 项目概览">01 / Overview</small><h2 data-en="About SIDUO" data-zh="关于 SIDUO">About SIDUO</h2>
+  <p data-en="SIDUO is positioned as a community-oriented blockchain token project. Its initial focus is to establish transparent token information, accessible documentation, and a community participation framework." data-zh="SIDUO 定位为社区型区块链代币项目。现阶段重点是建立透明的代币信息、公开项目文档，以及社区参与框架。">SIDUO is positioned as a community-oriented blockchain token project. Its initial focus is to establish transparent token information, accessible documentation, and a community participation framework.</p></div>
+  <div class="grid">
+    <article class="card"><h3 data-en="Transparency" data-zh="公开透明">Transparency</h3><p data-en="The token contract and treasury address are published so users can independently inspect on-chain records." data-zh="公开代币合约与金库地址，方便用户独立查询链上记录。">The token contract and treasury address are published so users can independently inspect on-chain records.</p></article>
+    <article class="card"><h3 data-en="Community participation" data-zh="社区参与">Community participation</h3><p data-en="Community tasks and educational activities are intended to help participants learn about the project and its token model." data-zh="通过社区任务和教育活动，帮助参与者了解项目及其代币模型。">Community tasks and educational activities are intended to help participants learn about the project and its token model.</p></article>
+  </div>
+</div></section>
 
-  <section class="hero">
-    <div class="container">
+<section id="token"><div class="wrap">
+  <div class="section-head"><small data-en="02 / Token" data-zh="02 / 代币信息">02 / Token</small><h2 data-en="SO Token" data-zh="SO 代币">SO Token</h2><p data-en="The deployed token contract implements a basic ERC-20 compatible token with a fixed supply minted at deployment. No public mint, burn, tax, pause, or upgrade function is included in the verified source." data-zh="已部署的代币合约实现基础 ERC-20 兼容代币，并在部署时一次性铸造固定总量。已验证源码不包含公开增发、销毁、税费、暂停或升级功能。">The deployed token contract implements a basic ERC-20 compatible token with a fixed supply minted at deployment. No public mint, burn, tax, pause, or upgrade function is included in the verified source.</p></div>
+  <div class="token-grid">
+    <div class="tokenbox"><div class="big">SO</div><p data-en="Token symbol" data-zh="代币符号">Token symbol</p><p><b data-en="Name:" data-zh="名称：">Name:</b> SIDUO</p><p><b data-en="Network:" data-zh="网络：">Network:</b> BNB Smart Chain (Chain ID 56)</p><p><b data-en="Standard:" data-zh="标准：">Standard:</b> BEP-20 compatible / ERC-20</p><p><b data-en="Decimals:" data-zh="精度：">Decimals:</b> 18</p></div>
+    <div class="tokenbox"><div class="big">80M</div><p data-en="Permanent fixed total supply" data-zh="永久固定总量">Permanent fixed total supply</p><p data-en="No further minting function is present in the verified contract." data-zh="已验证合约中没有后续增发功能。">No further minting function is present in the verified contract.</p><p><span class="pill">Fixed supply</span><span class="pill">No public mint</span><span class="pill">No proxy</span></p></div>
+  </div>
+  <div class="notice" data-en="Token allocation figures shown in the project whitepaper are a planning framework. They do not mean every allocation has already been transferred to separate wallets or locked on-chain. Check the latest on-chain balances before relying on any allocation status." data-zh="白皮书中的代币分配数字属于规划方案，并不代表所有额度都已转入独立钱包或完成链上锁仓。判断实际分配状态前，请以最新链上余额和交易记录为准。">Token allocation figures shown in the project whitepaper are a planning framework. They do not mean every allocation has already been transferred to separate wallets or locked on-chain. Check the latest on-chain balances before relying on any allocation status.</div>
+</div></section>
 
-      <img src="SIDUOlogo.png" alt="SIDUO Logo">
+<section id="status"><div class="wrap">
+  <div class="section-head"><small data-en="03 / Development" data-zh="03 / 项目进展">03 / Development</small><h2 data-en="Implemented & planned" data-zh="已实现与未来规划">Implemented & planned</h2><p data-en="The following separates completed items from items that remain under development or planning." data-zh="以下将已经完成的事项与仍在开发或规划中的事项分开列示。">The following separates completed items from items that remain under development or planning.</p></div>
+  <div class="grid">
+    <article class="card"><h3 data-en="Implemented" data-zh="已实现">Implemented</h3><p><span class="pill">Mainnet token deployed</span><span class="pill">Source verified</span><span class="pill">Fixed supply</span><span class="pill">Safe treasury created</span><span class="pill">Community channels</span></p><p style="margin-top:12px" data-en="The BNB Smart Chain token contract is deployed and its source is verified on BscScan. A 2-of-3 Safe treasury has been created." data-zh="BNB Smart Chain 代币合约已部署，源码已在 BscScan 验证。2/3 Safe 多签金库已创建。">The BNB Smart Chain token contract is deployed and its source is verified on BscScan. A 2-of-3 Safe treasury has been created.</p></article>
+    <article class="card"><h3 data-en="Planned / in progress" data-zh="规划中 / 推进中">Planned / in progress</h3><p><span class="pill">Public website</span><span class="pill">Community growth</span><span class="pill">Reward distribution operations</span><span class="pill">Further documentation</span></p><p style="margin-top:12px" data-en="A broader community program, transparent reward reporting, expanded documentation, and future ecosystem initiatives are planned. These should not be interpreted as already delivered features." data-zh="更完整的社区计划、透明奖励披露、扩展文档及未来生态活动仍在规划或推进中，不应被理解为已经交付的功能。">A broader community program, transparent reward reporting, expanded documentation, and future ecosystem initiatives are planned. These should not be interpreted as already delivered features.</p></article>
+  </div>
+</div></section>
 
-      <h1>SIDUO</h1>
+<section id="resources"><div class="wrap">
+  <div class="section-head"><small data-en="04 / Verification" data-zh="04 / 链上核验">04 / Verification</small><h2 data-en="Official resources" data-zh="官方资源">Official resources</h2><p data-en="Use these links to verify contract and treasury information directly." data-zh="可通过以下链接直接核验合约与金库信息。">Use these links to verify contract and treasury information directly.</p></div>
+  <div class="card">
+    <div class="resource"><div><b data-en="BNB Smart Chain contract" data-zh="BNB Smart Chain 主网合约">BNB Smart Chain contract</b><div class="address">0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f</div></div><a href="https://bscscan.com/address/0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f" target="_blank" rel="noopener">BscScan ↗</a></div>
+    <div class="resource"><div><b data-en="Treasury Safe (2 of 3)" data-zh="Treasury Safe 金库（2/3 多签）">Treasury Safe (2 of 3)</b><div class="address">0x6422ba9D2c72a7BaBCCa82E7e1d4B8a1d36198aa</div></div><a href="https://app.safe.global/home?safe=bnb:0x6422ba9D2c72a7BaBCCa82E7e1d4B8a1d36198aa" target="_blank" rel="noopener">Safe ↗</a></div>
+    <div class="resource"><div><b data-en="Sepolia testnet contract" data-zh="Sepolia 测试网合约">Sepolia testnet contract</b><div class="address">0xA1449eA0E45eDE4E66196fDCbac7f4B209CBD2c1</div></div><a href="https://sepolia.etherscan.io/address/0xA1449eA0E45eDE4E66196fDCbac7f4B209CBD2c1" target="_blank" rel="noopener">Etherscan ↗</a></div>
+    <div class="resource"><div><b data-en="Project source repository" data-zh="项目代码仓库">Project source repository</b><span data-en="Documentation and source materials" data-zh="项目文档与源码资料">Documentation and source materials</span></div><a href="https://github.com/siduoprotocol-wq/SIDUO" target="_blank" rel="noopener">GitHub ↗</a></div>
+    <div class="resource"><div><b data-en="Whitepaper (PDF)" data-zh="白皮书（PDF）">Whitepaper (PDF)</b><span data-en="Bilingual project document" data-zh="中英文双语项目文档">Bilingual project document</span></div><a href="./SIDUO_SO_Whitepaper_Official_Bilingual_v1.0.pdf">PDF ↗</a></div>
+    <div class="resource"><div><b data-en="Whitepaper (Word)" data-zh="白皮书（Word）">Whitepaper (Word)</b><span data-en="Editable document" data-zh="可编辑文档">Editable document</span></div><a href="./SIDUO_SO_Whitepaper_Official_Bilingual_v1.0.docx">DOCX ↗</a></div>
+  </div>
+</div></section>
 
-      <p class="subtitle">
-        SO — A Fixed-Supply Blockchain Token
-      </p>
-
-      <div class="buttons">
-        <a class="button"
-           href="https://bscscan.com/token/0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f"
-           target="_blank">
-          View on BscScan
-        </a>
-
-        <a class="button secondary"
-           href="https://github.com/siduoprotocol-wq/SIDUO"
-           target="_blank">
-          GitHub
-        </a>
-      </div>
-
-    </div>
-  </section>
-
-  <section id="about">
-    <div class="container">
-
-      <h2 class="section-title">About SIDUO</h2>
-
-      <p class="intro">
-        SIDUO (SO) is a blockchain-based digital asset project
-        focused on transparent token supply, verifiable smart-contract
-        information, and community participation.
-      </p>
-
-    </div>
-  </section>
-
-  <section id="token">
-    <div class="container">
-
-      <h2 class="section-title">Token Information</h2>
-
-      <div class="grid">
-
-        <div class="card">
-          <h3>Token Name</h3>
-          <p>SIDUO</p>
-        </div>
-
-        <div class="card">
-          <h3>Symbol</h3>
-          <p>SO</p>
-        </div>
-
-        <div class="card">
-          <h3>Network</h3>
-          <p>BNB Smart Chain</p>
-        </div>
-
-        <div class="card">
-          <h3>Chain ID</h3>
-          <p>56</p>
-        </div>
-
-        <div class="card">
-          <h3>Token Standard</h3>
-          <p>BEP-20 / ERC-20 Compatible</p>
-        </div>
-
-        <div class="card">
-          <h3>Decimals</h3>
-          <p>18</p>
-        </div>
-
-        <div class="card">
-          <h3>Total Supply</h3>
-          <p>80,000,000 SO</p>
-        </div>
-
-        <div class="card">
-          <h3>Supply Model</h3>
-          <p>Permanent Fixed Supply</p>
-        </div>
-
-        <div class="card">
-          <h3>Public Mint</h3>
-          <p>No</p>
-        </div>
-
-        <div class="card">
-          <h3>Public Burn</h3>
-          <p>No</p>
-        </div>
-
-        <div class="card">
-          <h3>Proxy / Upgrade</h3>
-          <p>No</p>
-        </div>
-
-        <div class="card">
-          <h3>Mainnet Contract</h3>
-          <p class="contract">
-            0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f
-          </p>
-        </div>
-
-      </div>
-
-      <div class="notice">
-        The SO token contract is publicly verifiable on BNB Smart Chain.
-        Users should independently verify contract information before interacting with the token.
-      </div>
-
-    </div>
-  </section>
-
-  <section id="treasury">
-    <div class="container">
-
-      <h2 class="section-title">Treasury</h2>
-
-      <div class="card">
-
-        <h3>SIDUO BSC Mainnet Treasury</h3>
-
-        <p>
-          SIDUO uses a Safe multisignature wallet for treasury management.
-        </p>
-
-        <br>
-
-        <p><strong>Signature Configuration:</strong> 2 of 3</p>
-
-        <p class="contract">
-          0x6422ba9D2c72a7BaBCCa82E7e1d4B8a1d36198aa
-        </p>
-
-      </div>
-
-    </div>
-  </section>
-
-  <section id="links">
-    <div class="container">
-
-      <h2 class="section-title">Official Links</h2>
-
-      <div class="grid">
-
-        <div class="card">
-          <h3>GitHub</h3>
-          <p>
-            <a href="https://github.com/siduoprotocol-wq/SIDUO" target="_blank">
-              Official Repository
-            </a>
-          </p>
-        </div>
-
-        <div class="card">
-          <h3>Telegram</h3>
-          <p>
-            <a href="https://t.me/SIDUO_Official" target="_blank">
-              SIDUO Official Telegram
-            </a>
-          </p>
-        </div>
-
-        <div class="card">
-          <h3>BscScan</h3>
-          <p>
-            <a href="https://bscscan.com/token/0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f"
-               target="_blank">
-              SO Contract
-            </a>
-          </p>
-        </div>
-
-      </div>
-
-    </div>
-  </section>
-  <section id="contact">
-    <div class="container">
-
-      <h2 class="section-title">Contact Information</h2>
-
-      <div class="grid">
-
-        <div class="card">
-          <h3>Official Contact Email</h3>
-          <p>
-            <a href="mailto:siduoprotocol@gmail.com">
-              siduoprotocol@gmail.com
-            </a>
-          </p>
-        </div>
-
-        <div class="card">
-          <h3>Official Telegram</h3>
-          <p>
-            <a href="https://t.me/SIDUO_Official" target="_blank">
-              SIDUO Official Telegram
-            </a>
-          </p>
-        </div>
-
-        <div class="card">
-          <h3>Official GitHub</h3>
-          <p>
-            <a href="https://github.com/siduoprotocol-wq/SIDUO" target="_blank">
-              SIDUO Official Repository
-            </a>
-          </p>
-        </div>
-
-      </div>
-    </div>
-  </section>
+<section id="community"><div class="wrap">
+  <div class="section-head"><small data-en="05 / Community" data-zh="05 / 社区入口">05 / Community</small><h2 data-en="Join the SIDUO community" data-zh="加入 SIDUO 社区">Join the SIDUO community</h2><p data-en="Follow official announcements and community updates through the official Telegram channel." data-zh="通过 SIDUO 官方 Telegram 获取项目公告与社区动态。">Follow official announcements and community updates through the official Telegram channel.</p></div>
+  <div class="card"><h3>SIDUO Official Telegram</h3><p><a href="https://t.me/SIDUO_Official" target="_blank" rel="noopener">https://t.me/SIDUO_Official ↗</a></p></div>
+</div></section>
 </main>
-
-<footer>
-  © 2026 SIDUO. All rights reserved.
-</footer>
-
-</body>
-</html>
+<footer><div class="wrap foot"><div>© <span id="year"></span> SIDUO. <span data-en="Community-driven. Transparent by design." data-zh="社区驱动，透明为本。">Community-driven. Transparent by design.</span></div><div data-en="This website is for informational purposes only." data-zh="本网站仅用于项目信息展示。">This website is for informational purposes only.</div></div></footer>
+<script>
+const btn=document.getElementById('langBtn');let lang='en';
+function setLang(next){lang=next;document.documentElement.lang=next;document.querySelectorAll('[data-en]').forEach(el=>{el.textContent=el.dataset[next]||el.textContent});btn.textContent=next==='en'?'中文':'English'}
+btn.addEventListener('click',()=>setLang(lang==='en'?'zh':'en'));
+document.getElementById('year').textContent=new Date().getFullYear();
+</script>
+</body></html>

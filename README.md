@@ -1,10 +1,14 @@
-# SIDUO
+# SIDUO (SO)
 
-**SIDUO (SO)** is a blockchain-based digital asset project focused on transparent token supply, verifiable smart-contract information, and community participation.
+**Transparent Supply. Verifiable Contract. Community Participation.**
 
-> **Current Status: BNB Smart Chain Mainnet**
+SIDUO is a blockchain-based digital asset project built on BNB Smart Chain. The project focuses on transparent token supply, publicly verifiable smart contract information, and community participation.
 
-## Token Information
+**Network Status:** BNB Smart Chain Mainnet
+
+---
+
+## 1. Project Information
 
 | Item | Information |
 |---|---|
@@ -18,49 +22,89 @@
 | Total Supply | 80,000,000 SO |
 | Supply Model | Permanent Fixed Supply |
 
-## Mainnet Contract
+## 2. Mainnet Contract
 
 **SO Token Contract**
 
 `0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f`
 
-The official SO token is deployed on BNB Smart Chain Mainnet.
+- [View Contract on BscScan](https://bscscan.com/address/0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f)
+- Network: BNB Smart Chain Mainnet
+- Contract source code: publicly verified on BscScan.
 
-The smart contract source code is publicly verified on BscScan.
+Always verify the official contract address before interacting with SO.
 
+## 3. Smart Contract Characteristics
 
-## Smart Contract
-
-The SO token uses a simple fixed-supply token architecture.
+The SO token uses a fixed-supply token architecture.
 
 Key characteristics:
 
-- Fixed total supply
-- No public mint function
-- No public burn function
-- No proxy / upgrade mechanism
+- Permanent fixed total supply of 80,000,000 SO.
+- No public mint function.
+- No public burn function.
+- No proxy or upgrade mechanism.
+- ERC-20 compatible token functionality.
 
-Users should always verify the official contract address before interacting with SO.
+Source-code verification confirms that published source code corresponds to the deployed contract. It should not be interpreted as an independent third-party security audit.
 
-## Official Community
+## 4. Token Allocation
 
-**Telegram:** SIDUO Official
+| Category | Amount | Allocation |
+|---|---:|---:|
+| Treasury | 24,000,000 SO | 30% |
+| Liquidity | 16,000,000 SO | 20% |
+| Community | 16,000,000 SO | 20% |
+| Ecosystem | 8,000,000 SO | 10% |
+| Marketing | 4,000,000 SO | 5% |
+| Team | 8,000,000 SO | 10% |
+| Reserve | 4,000,000 SO | 5% |
+| **Total** | **80,000,000 SO** | **100%** |
 
-Additional official project information and documentation will be published through the project's official channels.
+**Allocation Notice:**
 
-## Official Contact
+The allocation above represents the project's planned token allocation and budget categories. It does not mean that all tokens have already been transferred, segregated, or locked on-chain. Actual implementation should be verified through on-chain transaction records and official project disclosures.
 
-siduoprotocol@gmail.com
+## 5. Official Resources
 
-## Disclaimer
+- **Official Website:** https://siduoprotocol-wq.github.io/SIDUO/
+- **Whitepaper (PDF):** [View Official Whitepaper](./SIDUO_SO_Whitepaper_Official_Bilingual_v1.0_REVISED.pdf)
+- **GitHub Repository:** https://github.com/siduoprotocol-wq/SIDUO
+- **BscScan Contract:** https://bscscan.com/address/0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f
+
+## 6. Official Community
+
+- **Telegram:** https://t.me/SIDUO_Official
+- **Zealy Community:** https://zealy.io/cw/siduo/questboard/
+
+Community activities and rewards are subject to their respective published rules, eligibility requirements, and verification procedures.
+
+Zealy XP is a community activity point system and is not equivalent to SO tokens or a market exchange price. Any SO rewards are subject to activity rules and actual distribution.
+
+## 7. Transparency and Verification
+
+SIDUO encourages users and community members to independently verify public project information.
+
+Users can review:
+
+- The deployed SO token contract.
+- Publicly verified contract source code.
+- On-chain token transfers and transaction records.
+- Official project announcements and documentation.
+
+Public information should be evaluated based on verifiable records rather than unofficial claims.
+
+## 8. Disclaimer
 
 SO is a blockchain-based digital asset and involves technological, market, liquidity, and regulatory risks.
 
-The information provided on this website is for informational purposes only and does not constitute investment, financial, legal, or tax advice.
+The information provided in this repository is for informational purposes only and does not constitute investment, financial, legal, or tax advice.
 
 SIDUO does not guarantee profits, investment returns, token prices, liquidity, exchange listings, or future market performance.
 
-Users should conduct their own research and assess the risks before interacting with digital assets.
+Token allocation plans and community activities may be subject to changes through official disclosures.
+
+Users should conduct their own research and assess all relevant risks before interacting with digital assets.
 
 ---
 

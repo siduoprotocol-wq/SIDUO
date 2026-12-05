@@ -28,15 +28,6 @@ The official SO token is deployed on BNB Smart Chain Mainnet.
 
 The smart contract source code is publicly verified on BscScan.
 
-## Testnet Contract
-
-**Ethereum Sepolia Testnet**
-
-`0xA1449eA0E45eDE4E66196fDCbac7f4B209CBD2c1`
-
-The Sepolia deployment is retained for development and testing purposes.
-
-It is **not** the official mainnet SO token.
 
 ## Smart Contract
 

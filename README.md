@@ -108,8 +108,6 @@ Users should conduct their own research and assess all relevant risks before int
 
 ---
 
-**SIDUO — Transparent Supply. Verifiable Contract.**
-
 ---
 
 ## 9. Smart Contract Source
@@ -126,3 +124,5 @@ Optimization: Enabled
 Optimization Runs: 200
 
 Source-code verification confirms that the published source code corresponds to the deployed contract. It does not constitute an independent third-party security audit.
+
+**SIDUO — Transparent Supply. Verifiable Contract.**

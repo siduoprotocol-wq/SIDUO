@@ -20,107 +20,29 @@ section{padding:38px 0 54px}.section-head{margin-bottom:22px}.section-head small
 footer{border-top:1px solid var(--line);padding:30px 0 46px;color:var(--muted);font-size:13px}.foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 [hidden]{display:none!important}
 
-/* Desktop layout optimization */
-@media (min-width: 761px) {
-  .wrap {
-    max-width: 1320px;
-    width: calc(100% - 64px);
-    margin-left: auto;
-    margin-right: auto;
-  }
-
-  #token .grid,
-  #status .grid,
-  #resources .grid,
-  #community .grid {
-    min-width: 0;
-  }
-
-  #token .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  #status .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  #resources .card {
-    width: 100%;
-    min-width: 0;
-  }
-
-  #resources .resource {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: 18px;
-  }
-
-  #resources .resource > div:first-child {
-    min-width: 0;
-  }
-
-  #resources .resource b,
-  #resources .resource span {
-    overflow-wrap: anywhere;
-  }
-
-  #resources .resource > a {
-    white-space: nowrap;
-  }
+/* Responsive layout */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid,.token-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.card,.tokenbox,.stat,.resource,.resource>div:first-child{min-width:0}
+.resource{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+.resource .address{overflow-wrap:anywhere;word-break:break-word}
+.resource>a{white-space:nowrap}
+@media(min-width:761px){
+  .wrap{width:calc(100% - 64px);max-width:1320px;margin-left:auto;margin-right:auto}
 }
-
-  @media(max-width:760px){.links{display:none}.stats{grid-template-columns:repeat(2,1fr)}.grid,.token-grid{grid-template-columns:1fr}.hero{padding:68px 0 55px}.stat{padding:16px}.nav{height:66px}}
-  
-/* SIDUO responsive layout refinement */
-@media (min-width: 761px) {
-  .wrap {
-    width: calc(100% - 64px);
-    max-width: 1320px;
-    margin-left: auto;
-    margin-right: auto;
-  }
-
-  #token .grid,
-  #status .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  #resources .card {
-    width: 100%;
-    min-width: 0;
-  }
-
-  #resources .resource {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 12px;
-    min-width: 0;
-  }
-
-  #resources .resource > div:first-child {
-    min-width: 0;
-  }
-
-  #resources .resource b,
-  #resources .resource span {
-    overflow-wrap: anywhere;
-    word-break: break-word;
-  }
-
-  #resources .resource > a {
-    white-space: nowrap;
-  }
+@media(min-width:761px) and (max-width:1100px){
+  .wrap{width:calc(100% - 48px)}
+  .stats{gap:12px}
+  .stat,.card,.tokenbox{padding:18px}
 }
-
-@media (min-width: 761px) and (max-width: 1100px) {
-  #token .grid,
-  #status .grid,
-  #resources .grid,
-  #community .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+@media(max-width:760px){
+  .links{display:none}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid,.token-grid{grid-template-columns:1fr}
+  .hero{padding:68px 0 55px}
+  .stat{padding:16px}
+  .nav{height:66px}
 }
-
 </style>
 </head>
 <body>
@@ -146,11 +68,13 @@ footer{border-top:1px solid var(--line);padding:30px 0 46px;color:var(--muted);f
   <div class="stat"><strong>BNB Chain</strong><span data-en="Mainnet deployment" data-zh="主网部署网络">Mainnet deployment</span></div>
  
 
+</div>
+
 <section id="about"><div class="wrap">
   <div class="section-head"><small data-en="01 / Overview" data-zh="01 / 项目概览">01 / Overview</small><h2 data-en="About SIDUO" data-zh="关于 SIDUO">About SIDUO</h2>
   <p data-en="SIDUO is positioned as a community-oriented blockchain token project. Its initial focus is to establish transparent token information, accessible documentation, and a community participation framework." data-zh="SIDUO 定位为社区型区块链代币项目。现阶段重点是建立透明的代币信息、公开项目文档，以及社区参与框架。">SIDUO is positioned as a community-oriented blockchain token project. Its initial focus is to establish transparent token information, accessible documentation, and a community participation framework.</p></div>
   <div class="grid">
-    <article class="card"><h3 data-en="Transparency" data-zh="公开透明">Transparency</h3><p data-en="The token contract and treasury address are published so users can independently inspect on-chain records." data-zh="公开代币合约与金库地址，方便用户独立查询链上记录。">The token contract and treasury address are published so users can independently inspect on-chain records.</p></article>
+    <article class="card"><h3 data-en="Transparency" data-zh="公开透明">Transparency</h3><p data-en="The SO token contract address and project documentation are published so users can independently inspect project information." data-zh="公开 SO 代币合约地址与项目文档，方便用户独立核验项目信息。">The SO token contract address and project documentation are published so users can independently inspect project information.</p></article>
     <article class="card"><h3 data-en="Community participation" data-zh="社区参与">Community participation</h3><p data-en="Community tasks and educational activities are intended to help participants learn about the project and its token model." data-zh="通过社区任务和教育活动，帮助参与者了解项目及其代币模型。">Community tasks and educational activities are intended to help participants learn about the project and its token model.</p></article>
   </div>
 </div></section>
@@ -173,7 +97,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 46px;color:var(--muted);f
 </div></section>
 
 <section id="resources"><div class="wrap">
-  <div class="section-head"><small data-en="04 / Verification" data-zh="04 / 链上核验">04 / Verification</small><h2 data-en="Official resources" data-zh="官方资源">Official resources</h2><p data-en="Use these links to verify the SO token contract and project information directly." data-zh="可通过以下链接直接核验 SO 代币合约及项目信息。">Use these links to verify contract and treasury information directly.</p></div>
+  <div class="section-head"><small data-en="04 / Verification" data-zh="04 / 链上核验">04 / Verification</small><h2 data-en="Official resources" data-zh="官方资源">Official resources</h2><p data-en="Use these links to verify the SO token contract and project information directly." data-zh="可通过以下链接直接核验 SO 代币合约及项目信息。">Use these links to verify the token contract and official project information.</p></div>
   <div class="card">
     <div class="resource"><div><b data-en="BNB Smart Chain contract" data-zh="BNB Smart Chain 主网合约">BNB Smart Chain contract</b><div class="address">0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f</div></div><a href="https://bscscan.com/address/0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f" target="_blank" rel="noopener">BscScan ↗</a></div>
     

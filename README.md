@@ -13,7 +13,7 @@ SIDUO is a blockchain-based digital asset project built on BNB Smart Chain. The 
 | Item | Information |
 |---|---|
 | Project Name | SIDUO |
-| Token Name | SO |
+| Token Name | SIDUO |
 | Token Symbol | SO |
 | Network | BNB Smart Chain |
 | Chain ID | 56 |

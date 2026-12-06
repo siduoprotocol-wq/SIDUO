@@ -121,4 +121,6 @@ Optimization Runs: 200
 
 Source-code verification confirms that the published source code corresponds to the deployed contract. It does not constitute an independent third-party security audit.
 
+---
+
 **SIDUO — Transparent Supply. Verifiable Contract.**

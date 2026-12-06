@@ -106,10 +106,6 @@ Token allocation plans and community activities may be subject to changes throug
 
 Users should conduct their own research and assess all relevant risks before interacting with digital assets.
 
----
-
----
-
 ## 9. Smart Contract Source
 
 The SIDUO (SO) smart contract source code is publicly available for independent review.

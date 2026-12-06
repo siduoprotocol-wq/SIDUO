@@ -109,3 +109,20 @@ Users should conduct their own research and assess all relevant risks before int
 ---
 
 **SIDUO — Transparent Supply. Verifiable Contract.**
+
+---
+
+## 9. Smart Contract Source
+
+The SIDUO (SO) smart contract source code is publicly available for independent review.
+
+- **GitHub Source Code:** [View Verified Solidity Source](./contracts/SIDUO_Flattened_Verified_Source.sol)
+- **BscScan Contract:** [View Contract and Verified Source](https://bscscan.com/address/0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f#code)
+
+**Verification Status:** Exact Match on BscScan.
+
+Compiler: Solidity 0.8.34  
+Optimization: Enabled  
+Optimization Runs: 200
+
+Source-code verification confirms that the published source code corresponds to the deployed contract. It does not constitute an independent third-party security audit.

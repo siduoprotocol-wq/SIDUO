@@ -68,7 +68,7 @@ The allocation above represents the project's planned token allocation and budge
 ## 5. Official Resources
 
 - **Official Website:** https://siduoprotocol-wq.github.io/SIDUO/
-- **Whitepaper (PDF):** [View Official Whitepaper](./SIDUO_SO_Whitepaper_Official_Bilingual_v1.0_REVISED.pdf)
+- **Whitepaper (PDF):** [View Official Whitepaper](./SIDUO_SO_Whitepaper_Official_Bilingual_v1.1_Final.pdf)
 - **GitHub Repository:** https://github.com/siduoprotocol-wq/SIDUO
 - **BscScan Contract:** https://bscscan.com/address/0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f
 

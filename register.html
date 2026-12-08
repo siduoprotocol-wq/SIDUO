@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="SIDUO community registration reward page">
+<title>SIDUO — Community Rewards</title>
+<style>
+:root{--bg:#090a0d;--panel:#12151b;--panel2:#171b23;--gold:#d6b66b;--gold2:#f0d99c;--text:#f5f3ee;--muted:#a8a9b0;--line:#2b3039;--blue:#8dbbff}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#292319 0%,#101116 36%,var(--bg) 72%);color:var(--text);font:16px/1.65 Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:var(--gold2);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{width:min(100% - 40px,1080px);margin:auto}
+header{border-bottom:1px solid var(--line);background:#090a0ddd;backdrop-filter:blur(14px)}
+.nav{height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.12em;color:var(--text)}
+.mark{width:40px;height:40px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold2);font-weight:900}
+.lang,.btn{border:1px solid var(--gold);border-radius:999px;padding:10px 16px;background:transparent;color:var(--gold2);cursor:pointer;font:inherit}
+.hero{text-align:center;padding:68px 0 30px}
+.eyebrow{color:var(--gold);font-size:12px;letter-spacing:.2em;text-transform:uppercase}
+h1{font-size:clamp(38px,7vw,64px);line-height:1.08;margin:14px 0;color:var(--gold2);letter-spacing:.05em}
+.lead{max-width:680px;margin:14px auto;color:var(--muted);font-size:17px}
+.layout{display:grid;grid-template-columns:1.1fr .9fr;gap:18px;align-items:stretch;margin:26px auto 56px}
+.card{background:linear-gradient(145deg,#171a21,#101218);border:1px solid var(--line);border-radius:20px;padding:26px;min-width:0}
+.reward{display:flex;flex-direction:column;justify-content:center;min-height:250px;background:linear-gradient(145deg,#252117,#14151a);border-color:#645332}
+.reward-label{color:var(--gold);font-size:12px;letter-spacing:.18em}
+.reward-amount{font-size:clamp(52px,8vw,76px);font-weight:850;line-height:1.1;color:var(--gold2);margin:12px 0}
+.muted{color:var(--muted)}
+h2{margin:0 0 12px;color:var(--gold2);font-size:24px}
+label{display:block;margin:18px 0 7px;color:var(--muted);font-size:14px}
+input{width:100%;padding:14px 15px;border-radius:11px;border:1px solid var(--line);background:#0c0e13;color:var(--text);font:inherit;outline:none}
+input:focus{border-color:var(--gold)}
+.btn.primary{display:block;width:100%;margin-top:18px;background:linear-gradient(135deg,#e7ce8e,#b18b42);color:#17130b;font-weight:750;border:0}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.notice{border-left:3px solid var(--gold);padding:12px 14px;background:#d6b66b0c;color:var(--muted);border-radius:0 10px 10px 0;margin-top:16px;font-size:13px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 auto 60px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.step b{display:block;color:var(--gold2);margin-bottom:5px}
+footer{border-top:1px solid var(--line);padding:25px 0 38px;color:var(--muted);font-size:13px}
+.status{margin-top:12px;min-height:24px;color:var(--gold2);font-size:13px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.steps{grid-template-columns:1fr}.hero{padding-top:48px}.card{padding:21px}.nav{height:64px}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="./index.html"><span class="mark">SO</span><span>SIDUO</span></a>
+  <button class="lang" id="langBtn" type="button">English</button>
+</div></header>
+<main class="wrap">
+  <section class="hero">
+    <div class="eyebrow" data-en="SIDUO COMMUNITY REWARDS" data-zh="SIDUO 社区奖励计划">SIDUO 社区奖励计划</div>
+    <h1>JOIN SIDUO</h1>
+    <p class="lead" data-en="Join the SIDUO community and take part in ecosystem activities. Eligible new members may receive a one-time registration reward, subject to verification and the published program rules."
+       data-zh="加入 SIDUO 社区，参与生态活动。符合条件的新用户可申请一次性注册奖励，具体以资格审核及正式公布的活动规则为准。">加入 SIDUO 社区，参与生态活动。符合条件的新用户可申请一次性注册奖励，具体以资格审核及正式公布的活动规则为准。</p>
+  </section>
+
+  <section class="layout">
+    <div class="card reward">
+      <div class="reward-label" data-en="NEW MEMBER REWARD" data-zh="新用户注册奖励">新用户注册奖励</div>
+      <div class="reward-amount">10 SO</div>
+      <div class="muted" data-en="One-time reward per eligible participant" data-zh="每位符合条件的参与者限领取一次">每位符合条件的参与者限领取一次</div>
+      <div class="notice" data-en="Rewards are not automatic at this preview stage. Registration, eligibility checks, and distribution will be enabled after the backend and official rules are completed."
+           data-zh="当前为页面预览阶段，尚未开放真实注册、资格审核或奖励发放。相关功能将在后台系统及正式活动规则完成后启用。">当前为页面预览阶段，尚未开放真实注册、资格审核或奖励发放。相关功能将在后台系统及正式活动规则完成后启用。</div>
+    </div>
+
+    <div class="card">
+      <h2 data-en="Registration" data-zh="注册登记">注册登记</h2>
+      <p class="muted" data-en="The form below is a visual preview only. It does not submit or store any information."
+         data-zh="以下表单仅用于展示页面样式，不会提交或保存任何信息。">以下表单仅用于展示页面样式，不会提交或保存任何信息。</p>
+      <label for="wallet" data-en="BSC wallet address" data-zh="BSC 钱包地址">BSC 钱包地址</label>
+      <input id="wallet" type="text" placeholder="0x..." autocomplete="off" spellcheck="false" disabled>
+      <button class="btn primary" type="button" disabled data-en="Registration opening soon" data-zh="注册功能即将开放">注册功能即将开放</button>
+      <div class="status" data-en="Backend connection is not configured yet." data-zh="后台服务尚未接入。">后台服务尚未接入。</div>
+    </div>
+  </section>
+
+  <section class="steps">
+    <div class="step"><b data-en="01 · Register" data-zh="01 · 注册">01 · 注册</b><span class="muted" data-en="Submit your wallet after registration opens." data-zh="注册开放后提交你的钱包地址。">注册开放后提交你的钱包地址。</span></div>
+    <div class="step"><b data-en="02 · Verify" data-zh="02 · 审核">02 · 审核</b><span class="muted" data-en="The system checks eligibility and duplicate claims." data-zh="系统检查参与资格及重复领取情况。">系统检查参与资格及重复领取情况。</span></div>
+    <div class="step"><b data-en="03 · Distribution" data-zh="03 · 发放">03 · 发放</b><span class="muted" data-en="Approved rewards are recorded and distributed under the official rules." data-zh="审核通过后，按正式规则记录并发放奖励。">审核通过后，按正式规则记录并发放奖励。</span></div>
+  </section>
+</main>
+<footer><div class="wrap">
+  <div><a href="./index.html" data-en="Back to SIDUO official website" data-zh="返回 SIDUO 官网">返回 SIDUO 官网</a></div>
+  <div style="margin-top:8px" data-en="Informational preview only. No investment offer or guarantee of token value." data-zh="本页面为信息展示预览，不构成投资要约，也不保证代币价值。">本页面为信息展示预览，不构成投资要约，也不保证代币价值。</div>
+</div></footer>
+<script>
+const btn=document.getElementById('langBtn');let lang='zh';
+function setLang(next){lang=next;document.documentElement.lang=next;document.querySelectorAll('[data-en]').forEach(el=>{el.textContent=el.dataset[next]||el.textContent});btn.textContent=next==='zh'?'English':'中文'}
+btn.addEventListener('click',()=>setLang(lang==='zh'?'en':'zh'));
+</script>
+</body>
+</html>

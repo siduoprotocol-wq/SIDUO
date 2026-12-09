@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -5,10 +6,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="SIDUO community registration reward page">
 <title>SIDUO — Community Rewards</title>
+
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+
 <style>
-:root{--bg:#090a0d;--panel:#12151b;--panel2:#171b23;--gold:#d6b66b;--gold2:#f0d99c;--text:#f5f3ee;--muted:#a8a9b0;--line:#2b3039;--blue:#8dbbff}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#292319 0%,#101116 36%,var(--bg) 72%);color:var(--text);font:16px/1.65 Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-a{color:var(--gold2);text-decoration:none}a:hover{text-decoration:underline}
+:root{
+  --bg:#090a0d;--panel:#12151b;--panel2:#171b23;
+  --gold:#d6b66b;--gold2:#f0d99c;--text:#f5f3ee;
+  --muted:#a8a9b0;--line:#2b3039;--blue:#8dbbff;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;min-height:100vh;
+  background:radial-gradient(ellipse at 50% -15%,#292319 0%,#101116 36%,var(--bg) 72%);
+  color:var(--text);
+  font:16px/1.65 Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif
+}
+a{color:var(--gold2);text-decoration:none}
+a:hover{text-decoration:underline}
 .wrap{width:min(100% - 40px,1080px);margin:auto}
 header{border-bottom:1px solid var(--line);background:#090a0ddd;backdrop-filter:blur(14px)}
 .nav{height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px}
@@ -30,63 +46,458 @@ label{display:block;margin:18px 0 7px;color:var(--muted);font-size:14px}
 input{width:100%;padding:14px 15px;border-radius:11px;border:1px solid var(--line);background:#0c0e13;color:var(--text);font:inherit;outline:none}
 input:focus{border-color:var(--gold)}
 .btn.primary{display:block;width:100%;margin-top:18px;background:linear-gradient(135deg,#e7ce8e,#b18b42);color:#17130b;font-weight:750;border:0}
+.btn.secondary{display:block;width:100%;margin-top:12px}
 .btn:disabled{opacity:.55;cursor:not-allowed}
 .notice{border-left:3px solid var(--gold);padding:12px 14px;background:#d6b66b0c;color:var(--muted);border-radius:0 10px 10px 0;margin-top:16px;font-size:13px}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 auto 60px}
 .step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
 .step b{display:block;color:var(--gold2);margin-bottom:5px}
 footer{border-top:1px solid var(--line);padding:25px 0 38px;color:var(--muted);font-size:13px}
-.status{margin-top:12px;min-height:24px;color:var(--gold2);font-size:13px}
-@media(max-width:760px){.layout{grid-template-columns:1fr}.steps{grid-template-columns:1fr}.hero{padding-top:48px}.card{padding:21px}.nav{height:64px}}
+.status{margin-top:14px;min-height:42px;color:var(--gold2);font-size:13px;overflow-wrap:anywhere}
+.wallet-info{font-size:13px;color:var(--muted);margin-top:8px;overflow-wrap:anywhere}
+.turnstile-box{margin-top:18px;min-height:65px;overflow:hidden}
+@media(max-width:760px){
+  .layout{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr}
+  .hero{padding-top:48px}
+  .card{padding:21px}
+  .nav{height:64px}
+}
 </style>
 </head>
+
 <body>
-<header><div class="wrap nav">
-  <a class="brand" href="./index.html"><span class="mark">SO</span><span>SIDUO</span></a>
-  <button class="lang" id="langBtn" type="button">English</button>
-</div></header>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="./index.html">
+      <span class="mark">SO</span><span>SIDUO</span>
+    </a>
+    <button class="lang" id="langBtn" type="button">English</button>
+  </div>
+</header>
+
 <main class="wrap">
   <section class="hero">
     <div class="eyebrow" data-en="SIDUO COMMUNITY REWARDS" data-zh="SIDUO 社区奖励计划">SIDUO 社区奖励计划</div>
     <h1>JOIN SIDUO</h1>
-    <p class="lead" data-en="Join the SIDUO community and take part in ecosystem activities. Eligible new members may receive a one-time registration reward, subject to verification and the published program rules."
-       data-zh="加入 SIDUO 社区，参与生态活动。符合条件的新用户可申请一次性注册奖励，具体以资格审核及正式公布的活动规则为准。">加入 SIDUO 社区，参与生态活动。符合条件的新用户可申请一次性注册奖励，具体以资格审核及正式公布的活动规则为准。</p>
+    <p class="lead"
+       data-en="Join the SIDUO community and take part in ecosystem activities. Eligible new members may receive a one-time registration reward, subject to verification and the published program rules."
+       data-zh="加入 SIDUO 社区，参与生态活动。符合条件的新用户可申请一次性注册奖励，具体以资格审核及正式公布的活动规则为准。">
+       加入 SIDUO 社区，参与生态活动。符合条件的新用户可申请一次性注册奖励，具体以资格审核及正式公布的活动规则为准。
+    </p>
   </section>
 
   <section class="layout">
     <div class="card reward">
       <div class="reward-label" data-en="NEW MEMBER REWARD" data-zh="新用户注册奖励">新用户注册奖励</div>
       <div class="reward-amount">10 SO</div>
-      <div class="muted" data-en="One-time reward per eligible participant" data-zh="每位符合条件的参与者限领取一次">每位符合条件的参与者限领取一次</div>
-      <div class="notice" data-en="Rewards are not automatic at this preview stage. Registration, eligibility checks, and distribution will be enabled after the backend and official rules are completed."
-           data-zh="当前为页面预览阶段，尚未开放真实注册、资格审核或奖励发放。相关功能将在后台系统及正式活动规则完成后启用。">当前为页面预览阶段，尚未开放真实注册、资格审核或奖励发放。相关功能将在后台系统及正式活动规则完成后启用。</div>
+      <div class="muted"
+           data-en="One-time reward per eligible participant"
+           data-zh="每位符合条件的参与者限领取一次">
+        每位符合条件的参与者限领取一次
+      </div>
+      <div class="notice"
+           data-en="Registration is subject to verification and approval. Rewards are not automatically transferred when you register."
+           data-zh="注册后需要经过资格审核及管理员批准。提交注册不会自动收到 SO 代币。">
+        注册后需要经过资格审核及管理员批准。提交注册不会自动收到 SO 代币。
+      </div>
     </div>
 
     <div class="card">
       <h2 data-en="Registration" data-zh="注册登记">注册登记</h2>
-      <p class="muted" data-en="The form below is a visual preview only. It does not submit or store any information."
-         data-zh="以下表单仅用于展示页面样式，不会提交或保存任何信息。">以下表单仅用于展示页面样式，不会提交或保存任何信息。</p>
+
+      <p class="muted"
+         data-en="Connect your BSC wallet and submit a signed registration request."
+         data-zh="连接你的 BSC 钱包，并签名提交注册申请。">
+        连接你的 BSC 钱包，并签名提交注册申请。
+      </p>
+
+      <button class="btn primary" id="connectBtn" type="button"
+        data-en="Connect MetaMask Wallet" data-zh="连接 MetaMask 钱包">
+        连接 MetaMask 钱包
+      </button>
+
+      <div class="wallet-info" id="walletInfo"></div>
+
       <label for="wallet" data-en="BSC wallet address" data-zh="BSC 钱包地址">BSC 钱包地址</label>
-      <input id="wallet" type="text" placeholder="0x..." autocomplete="off" spellcheck="false" disabled>
-      <button class="btn primary" type="button" disabled data-en="Registration opening soon" data-zh="注册功能即将开放">注册功能即将开放</button>
-      <div class="status" data-en="Backend connection is not configured yet." data-zh="后台服务尚未接入。">后台服务尚未接入。</div>
+      <input id="wallet" type="text" placeholder="0x..." readonly autocomplete="off">
+
+      <div class="turnstile-box">
+        <div
+          class="cf-turnstile"
+          id="turnstileWidget"
+          data-sitekey="REPLACE_WITH_TURNSTILE_SITE_KEY"
+          data-theme="dark"
+          data-callback="onTurnstileSuccess"
+          data-expired-callback="onTurnstileExpired"
+          data-error-callback="onTurnstileExpired">
+        </div>
+      </div>
+
+      <button class="btn primary" id="registerBtn" type="button" disabled
+        data-en="Register and Sign" data-zh="签名并提交注册">
+        签名并提交注册
+      </button>
+
+      <div class="status" id="status" role="status" aria-live="polite"
+        data-en="Connect your wallet and complete verification to continue."
+        data-zh="请先连接钱包并完成人机验证。">
+        请先连接钱包并完成人机验证。
+      </div>
+
+      <div class="notice"
+        data-en="The signature only verifies wallet ownership. It does not authorize token transfers or spending."
+        data-zh="本次签名仅用于验证钱包所有权，不会授权转账或使用你的代币。">
+        本次签名仅用于验证钱包所有权，不会授权转账或使用你的代币。
+      </div>
     </div>
   </section>
 
   <section class="steps">
-    <div class="step"><b data-en="01 · Register" data-zh="01 · 注册">01 · 注册</b><span class="muted" data-en="Submit your wallet after registration opens." data-zh="注册开放后提交你的钱包地址。">注册开放后提交你的钱包地址。</span></div>
-    <div class="step"><b data-en="02 · Verify" data-zh="02 · 审核">02 · 审核</b><span class="muted" data-en="The system checks eligibility and duplicate claims." data-zh="系统检查参与资格及重复领取情况。">系统检查参与资格及重复领取情况。</span></div>
-    <div class="step"><b data-en="03 · Distribution" data-zh="03 · 发放">03 · 发放</b><span class="muted" data-en="Approved rewards are recorded and distributed under the official rules." data-zh="审核通过后，按正式规则记录并发放奖励。">审核通过后，按正式规则记录并发放奖励。</span></div>
+    <div class="step">
+      <b data-en="01 · Register" data-zh="01 · 注册">01 · 注册</b>
+      <span class="muted" data-en="Connect your wallet and sign the registration message."
+        data-zh="连接钱包并签署注册验证消息。">连接钱包并签署注册验证消息。</span>
+    </div>
+    <div class="step">
+      <b data-en="02 · Verify" data-zh="02 · 审核">02 · 审核</b>
+      <span class="muted" data-en="The system checks eligibility and duplicate claims."
+        data-zh="系统检查参与资格及重复领取情况。">系统检查参与资格及重复领取情况。</span>
+    </div>
+    <div class="step">
+      <b data-en="03 · Distribution" data-zh="03 · 发放">03 · 发放</b>
+      <span class="muted" data-en="Approved rewards are distributed under the official rules."
+        data-zh="审核通过后，按照正式规则发放奖励。">审核通过后，按照正式规则发放奖励。</span>
+    </div>
   </section>
 </main>
-<footer><div class="wrap">
-  <div><a href="./index.html" data-en="Back to SIDUO official website" data-zh="返回 SIDUO 官网">返回 SIDUO 官网</a></div>
-  <div style="margin-top:8px" data-en="Informational preview only. No investment offer or guarantee of token value." data-zh="本页面为信息展示预览，不构成投资要约，也不保证代币价值。">本页面为信息展示预览，不构成投资要约，也不保证代币价值。</div>
-</div></footer>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a href="./index.html" data-en="Back to SIDUO official website" data-zh="返回 SIDUO 官网">
+        返回 SIDUO 官网
+      </a>
+    </div>
+    <div style="margin-top:8px"
+      data-en="Informational page. No investment offer or guarantee of token value."
+      data-zh="本页面仅供信息展示，不构成投资要约，也不保证代币价值。">
+      本页面仅供信息展示，不构成投资要约，也不保证代币价值。
+    </div>
+  </div>
+</footer>
+
 <script>
-const btn=document.getElementById('langBtn');let lang='zh';
-function setLang(next){lang=next;document.documentElement.lang=next;document.querySelectorAll('[data-en]').forEach(el=>{el.textContent=el.dataset[next]||el.textContent});btn.textContent=next==='zh'?'English':'中文'}
-btn.addEventListener('click',()=>setLang(lang==='zh'?'en':'zh'));
+// ==========================================
+// SIDUO 前端配置：部署前必须填写以下三项
+// ==========================================
+
+const SUPABASE_URL = "REPLACE_WITH_SUPABASE_PROJECT_URL";
+const SUPABASE_ANON_KEY = "REPLACE_WITH_SUPABASE_PUBLISHABLE_OR_ANON_KEY";
+const TURNSTILE_SITE_KEY = "REPLACE_WITH_TURNSTILE_SITE_KEY";
+
+// ==========================================
+
+const CHAIN_ID = 56;
+const CHAIN_HEX = "0x38";
+
+const langBtn = document.getElementById("langBtn");
+const connectBtn = document.getElementById("connectBtn");
+const registerBtn = document.getElementById("registerBtn");
+const walletInput = document.getElementById("wallet");
+const walletInfo = document.getElementById("walletInfo");
+const statusBox = document.getElementById("status");
+
+let lang = "zh";
+let currentWallet = "";
+let turnstileToken = "";
+let busy = false;
+
+function setLang(next) {
+  lang = next;
+  document.documentElement.lang = next;
+
+  document.querySelectorAll("[data-en]").forEach(el => {
+    el.textContent = el.dataset[next] || el.textContent;
+  });
+
+  langBtn.textContent = next === "zh" ? "English" : "中文";
+}
+
+langBtn.addEventListener("click", () => {
+  setLang(lang === "zh" ? "en" : "zh");
+});
+
+function say(zh, en) {
+  statusBox.textContent = lang === "zh" ? zh : en;
+}
+
+function configReady() {
+  return (
+    SUPABASE_URL.startsWith("https://") &&
+    !SUPABASE_URL.includes("REPLACE_") &&
+    !SUPABASE_ANON_KEY.includes("REPLACE_") &&
+    !TURNSTILE_SITE_KEY.includes("REPLACE_")
+  );
+}
+
+function resetTurnstile() {
+  turnstileToken = "";
+
+  if (window.turnstile) {
+    try {
+      window.turnstile.reset();
+    } catch (e) {
+      console.warn("Turnstile reset error", e);
+    }
+  }
+}
+
+window.onTurnstileSuccess = function(token) {
+  turnstileToken = token || "";
+  updateRegisterButton();
+};
+
+window.onTurnstileExpired = function() {
+  turnstileToken = "";
+  updateRegisterButton();
+  say("人机验证已过期，请重新验证。", "Verification expired. Please verify again.");
+};
+
+function updateRegisterButton() {
+  registerBtn.disabled = busy || !currentWallet || !turnstileToken;
+}
+
+async function apiRequest(functionName, payload) {
+  const url =
+    `${SUPABASE_URL.replace(/\/$/, "")}/functions/v1/${functionName}`;
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "apikey": SUPABASE_ANON_KEY,
+      "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
+    },
+    body: JSON.stringify(payload)
+  });
+
+  const result = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    const error = new Error(
+      result.error || result.message || `Request failed (${response.status})`
+    );
+    error.status = response.status;
+    throw error;
+  }
+
+  return result;
+}
+
+async function ensureBSC() {
+  const chain = await window.ethereum.request({
+    method: "eth_chainId"
+  });
+
+  if (chain === CHAIN_HEX) return;
+
+  try {
+    await window.ethereum.request({
+      method: "wallet_switchEthereumChain",
+      params: [{ chainId: CHAIN_HEX }]
+    });
+  } catch (error) {
+    if (error.code === 4902) {
+      throw new Error("MetaMask 中尚未添加 BNB Smart Chain 网络。");
+    }
+    throw error;
+  }
+
+  const updatedChain = await window.ethereum.request({
+    method: "eth_chainId"
+  });
+
+  if (updatedChain !== CHAIN_HEX) {
+    throw new Error("请切换到 BNB Smart Chain 网络。");
+  }
+}
+
+async function connectWallet() {
+  if (!window.ethereum) {
+    say("没有检测到 MetaMask，请先安装并解锁 MetaMask。", "MetaMask was not detected. Please install and unlock it.");
+    return;
+  }
+
+  try {
+    await ensureBSC();
+
+    const accounts = await window.ethereum.request({
+      method: "eth_requestAccounts"
+    });
+
+    if (!accounts || !accounts.length) {
+      throw new Error("没有获取到钱包地址。");
+    }
+
+    currentWallet = accounts[0].toLowerCase();
+    walletInput.value = currentWallet;
+    walletInfo.textContent =
+      (lang === "zh" ? "已连接钱包：" : "Connected wallet: ") +
+      currentWallet;
+
+    updateRegisterButton();
+    say("钱包连接成功。请完成人机验证。", "Wallet connected. Please complete verification.");
+  } catch (error) {
+    console.error(error);
+    say(error.message || "钱包连接失败。", error.message || "Wallet connection failed.");
+  }
+}
+
+connectBtn.addEventListener("click", connectWallet);
+
+async function registerWallet() {
+  if (busy) return;
+
+  if (!configReady()) {
+    say("后台配置尚未完成，请联系网站管理员。", "Backend configuration is incomplete.");
+    return;
+  }
+
+  if (!window.ethereum || !currentWallet) {
+    say("请先连接 MetaMask 钱包。", "Please connect MetaMask first.");
+    return;
+  }
+
+  if (!turnstileToken) {
+    say("请先完成人机验证。", "Please complete verification first.");
+    return;
+  }
+
+  busy = true;
+  updateRegisterButton();
+  connectBtn.disabled = true;
+
+  try {
+    await ensureBSC();
+
+    // 再次确认当前钱包没有切换
+    const accounts = await window.ethereum.request({
+      method: "eth_accounts"
+    });
+
+    if (
+      !accounts.length ||
+      accounts[0].toLowerCase() !== currentWallet
+    ) {
+      throw new Error("钱包账户已改变，请重新连接钱包。");
+    }
+
+    say("正在申请签名验证消息……", "Requesting wallet challenge...");
+
+    // 第一步：获取签名挑战
+    const challenge = await apiRequest("wallet-challenge", {
+      wallet: currentWallet,
+      chainId: CHAIN_ID,
+      turnstileToken: turnstileToken
+    });
+
+    if (!challenge.success || !challenge.message || !challenge.nonce) {
+      throw new Error("后台没有返回有效的签名挑战。");
+    }
+
+    // 第二步：让用户签署普通消息
+    say("请在 MetaMask 中确认签名内容……", "Please review and sign the message in MetaMask.");
+
+    const messageHex = "0x" +
+      Array.from(new TextEncoder().encode(challenge.message))
+        .map(byte => byte.toString(16).padStart(2, "0"))
+        .join("");
+
+    const signature = await window.ethereum.request({
+      method: "personal_sign",
+      params: [messageHex, currentWallet]
+    });
+
+    // 第三步：提交签名注册
+    say("签名完成，正在提交注册申请……", "Signature received. Submitting registration...");
+
+    const registration = await apiRequest("wallet-register", {
+      wallet_address: currentWallet,
+      chain_id: CHAIN_ID,
+      nonce: challenge.nonce,
+      signature: signature
+    });
+
+    if (!registration.success) {
+      throw new Error(registration.error || "注册提交失败。");
+    }
+
+    say(
+      "注册申请提交成功！当前状态：等待管理员审核。奖励不会自动发放。",
+      "Registration submitted successfully! Status: Pending admin review. Rewards are not transferred automatically."
+    );
+
+    registerBtn.textContent =
+      lang === "zh" ? "已提交注册申请" : "Registration Submitted";
+    registerBtn.disabled = true;
+
+  } catch (error) {
+    console.error("SIDUO registration error:", error);
+
+    if (error.code === 4001) {
+      say("你取消了 MetaMask 签名。可以重新尝试。", "You cancelled the MetaMask signature. You may try again.");
+    } else if (error.status === 409) {
+      say("这个钱包已经提交过注册申请。", "This wallet has already registered.");
+    } else if (error.status === 429) {
+      say("申请过于频繁，请等待 30 秒后再试。", "Too many requests. Please wait 30 seconds and try again.");
+    } else {
+      say(
+        error.message || "注册失败，请稍后重试。",
+        error.message || "Registration failed. Please try again later."
+      );
+    }
+
+    resetTurnstile();
+
+  } finally {
+    busy = false;
+    connectBtn.disabled = false;
+    updateRegisterButton();
+  }
+}
+
+registerBtn.addEventListener("click", registerWallet);
+
+// 钱包切换时清除旧状态
+if (window.ethereum) {
+  window.ethereum.on("accountsChanged", accounts => {
+    currentWallet = accounts.length ? accounts[0].toLowerCase() : "";
+    walletInput.value = currentWallet;
+    walletInfo.textContent = currentWallet;
+
+    resetTurnstile();
+    registerBtn.textContent =
+      lang === "zh" ? "签名并提交注册" : "Register and Sign";
+
+    updateRegisterButton();
+    say("钱包账户已改变，请重新验证。", "Wallet account changed. Please verify again.");
+  });
+
+  window.ethereum.on("chainChanged", () => {
+    currentWallet = "";
+    walletInput.value = "";
+    walletInfo.textContent = "";
+    resetTurnstile();
+    updateRegisterButton();
+    say("网络已改变，请重新连接 BSC 钱包。", "Network changed. Please reconnect to BSC.");
+  });
+}
+
+// 初始化
+if (!configReady()) {
+  say("页面已加载，等待管理员完成后台配置。", "Page loaded. Waiting for backend configuration.");
+}
 </script>
 </body>
 </html>

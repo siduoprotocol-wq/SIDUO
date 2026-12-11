@@ -4,9 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SIDUO (SO) 会员中心与资产看板</title>
-  <!-- 引入 Ethers.js v6 完整 UMD 脚本文件，并配置备用 CDN 自动降级 -->
-  <script src="https://cloudflare.com"
-          onerror="this.onerror=null;this.src='https://jsdelivr.net';"></script>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f8fafc; max-width: 640px; margin: 40px auto; padding: 20px; }
     .card { background: #1e293b; border-radius: 12px; padding: 24px; margin-bottom: 20px; border: 1px solid #334155; box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
@@ -72,18 +69,46 @@
 
   <script>
     // ================= 配置区 =================
-    const SO_CONTRACT_ADDRESS = "0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f"; 
-    const ADMIN_API_BASE_URL = "https://your-backend-api.com"; 
+    const SO_CONTRACT_ADDRESS = "0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f";
+    const ADMIN_API_BASE_URL = "https://your-backend-api.com";
     // =========================================
 
     const BSC_CHAIN_ID_HEX = "0x38"; // BNB Chain 主网 ChainID (56)
-    const BEP20_ABI = [
-      "function name() view returns (string)",
-      "function symbol() view returns (string)",
-      "function decimals() view returns (uint8)",
-      "function totalSupply() view returns (uint256)",
-      "function balanceOf(address owner) view returns (uint256)"
-    ];
+
+    // 原生辅助函数：直接调用合约只读方法 (eth_call)
+    async function ethCall(data) {
+      return await window.ethereum.request({
+        method: "eth_call",
+        params: [{ to: SO_CONTRACT_ADDRESS, data: data }, "latest"]
+      });
+    }
+
+    // 原生辅助函数：解码合约返回的十六进制字符串 (name / symbol)
+    function decodeHexString(hex) {
+      if (!hex || hex === "0x") return "";
+      const cleanHex = hex.slice(2);
+      if (cleanHex.length >= 128) {
+        const len = parseInt(cleanHex.slice(64, 128), 16);
+        const strHex = cleanHex.slice(128, 128 + len * 2);
+        let result = "";
+        for (let i = 0; i < strHex.length; i += 2) {
+          result += String.fromCharCode(parseInt(strHex.slice(i, i + 2), 16));
+        }
+        return result;
+      }
+      return "";
+    }
+
+    // 原生辅助函数：大整数精度格式化 (替代 ethers.formatUnits)
+    function formatBigIntUnits(hexValue, decimals) {
+      const val = BigInt(hexValue || "0x0");
+      const divisor = 10n ** BigInt(decimals);
+      const integerPart = val / divisor;
+      const fractionPart = val % divisor;
+      const fractionStr = fractionPart.toString().padStart(decimals, "0").slice(0, 4).replace(/0+$/, "");
+      const formattedInt = integerPart.toLocaleString("en-US");
+      return fractionStr ? `${formattedInt}.${fractionStr}` : formattedInt;
+    }
 
     // 模块 3：自动识别并切换到 BNB Chain 主网
     async function ensureBSCNetwork() {
@@ -113,12 +138,8 @@
       }
     }
 
-    // 模块 1 & 2：连接钱包并执行会员签名登录
+    // 模块 1 & 2：原生连接 MetaMask 并执行会员签名登录
     async function handleMemberLogin() {
-      if (typeof window.ethers === "undefined") {
-        alert("Web3 核心库正在加载或网络受限，请刷新页面后重试！");
-        return;
-      }
       if (!window.ethereum) {
         alert("未检测到 MetaMask，请先安装 MetaMask 插件或在钱包内置浏览器中打开！");
         return;
@@ -129,25 +150,32 @@
       btn.innerText = "正在连接并切换主网...";
 
       try {
+        // 1. 请求连接钱包获取地址
+        const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+        const address = accounts[0];
+
+        // 2. 自动切换到 BNB Chain 主网
         await ensureBSCNetwork();
 
-        const provider = new ethers.BrowserProvider(window.ethereum);
-        const signer = await provider.getSigner();
-        const address = await signer.getAddress();
-
-        // 会员签名验证（不消耗 Gas）
+        // 3. 会员签名验证（原生 personal_sign，不消耗 Gas）
         const loginMsg = `欢迎登录 SIDUO (SO) 会员中心\n钱包地址: ${address}\n时间戳: ${new Date().toISOString()}`;
-        const signature = await signer.signMessage(loginMsg);
+        const msgHex = "0x" + Array.from(new TextEncoder().encode(loginMsg))
+          .map(b => b.toString(16).padStart(2, "0")).join("");
 
-        // 更新登录状态 UI
+        const signature = await window.ethereum.request({
+          method: "personal_sign",
+          params: [msgHex, address]
+        });
+
+        // 4. 更新登录状态 UI
         document.getElementById("memberStatus").style.display = "block";
         document.getElementById("userAddressText").innerText = address;
         btn.innerText = "会员已登录";
 
-        // 读取链上数据
-        await loadSOContractData(address, provider);
+        // 5. 读取链上数据
+        await loadSOContractData(address);
 
-        // 模块 7：同步登录信息到管理后台预留接口
+        // 6. 同步登录信息到管理后台预留接口
         syncToAdminBackend(address, signature);
 
       } catch (error) {
@@ -157,31 +185,43 @@
       }
     }
 
-    // 模块 4, 5, 6：查询 SO 实时余额、总发行量及合约信息
-    async function loadSOContractData(userAddress, provider) {
+    // 模块 4, 5, 6：原生查询 SO 实时余额、总发行量及合约信息
+    async function loadSOContractData(userAddress) {
       document.getElementById("assetCard").style.display = "block";
       document.getElementById("contractAddr").innerText = SO_CONTRACT_ADDRESS;
 
       try {
-        const contract = new ethers.Contract(SO_CONTRACT_ADDRESS, BEP20_ABI, provider);
-        const [name, symbol, decimals, rawTotalSupply, rawBalance] = await Promise.all([
-          contract.name(),
-          contract.symbol(),
-          contract.decimals(),
-          contract.totalSupply(),
-          contract.balanceOf(userAddress)
+        // 标准 BEP-20 方法选择器 (4字节函数签名哈希)
+        const SEL_NAME = "0x06fdde03";        // name()
+        const SEL_SYMBOL = "0x95d89b41";      // symbol()
+        const SEL_DECIMALS = "0x313ce567";    // decimals()
+        const SEL_TOTAL_SUPPLY = "0x18160ddd";// totalSupply()
+        const paddedAddr = userAddress.toLowerCase().replace("0x", "").padStart(64, "0");
+        const SEL_BALANCE_OF = "0x70a08231" + paddedAddr; // balanceOf(address)
+
+        const [nameHex, symbolHex, decimalsHex, totalSupplyHex, balanceHex] = await Promise.all([
+          ethCall(SEL_NAME),
+          ethCall(SEL_SYMBOL),
+          ethCall(SEL_DECIMALS),
+          ethCall(SEL_TOTAL_SUPPLY),
+          ethCall(SEL_BALANCE_OF)
         ]);
 
-        const formattedTotal = Number(ethers.formatUnits(rawTotalSupply, decimals)).toLocaleString();
-        const formattedBal = Number(ethers.formatUnits(rawBalance, decimals)).toLocaleString();
+        const name = decodeHexString(nameHex) || "SIDUO";
+        const symbol = decodeHexString(symbolHex) || "SO";
+        const decimals = parseInt(decimalsHex, 16) || 18;
+
+        const formattedTotal = formatBigIntUnits(totalSupplyHex, decimals);
+        const formattedBal = formatBigIntUnits(balanceHex, decimals);
 
         document.getElementById("tokenMeta").innerText = `${name} (${symbol})`;
         document.getElementById("totalSupply").innerText = `${formattedTotal} ${symbol}`;
         document.getElementById("userBalance").innerText = `${formattedBal} ${symbol}`;
 
         // 拼接 BscScan 完整交易记录查询链接
-        document.getElementById("userTxLink").href = `https://bscscan.com{SO_CONTRACT_ADDRESS}?a=${userAddress}`;
-        document.getElementById("contractTxLink").href = `https://bscscan.com{SO_CONTRACT_ADDRESS}`;
+        const explorerBase = "https://bscscan.com" + "/token/";
+        document.getElementById("userTxLink").href = `${explorerBase}${SO_CONTRACT_ADDRESS}?a=${userAddress}`;
+        document.getElementById("contractTxLink").href = `${explorerBase}${SO_CONTRACT_ADDRESS}`;
       } catch (err) {
         console.error(err);
         document.getElementById("userBalance").innerText = "读取失败，请确认当前处于 BSC 主网";
@@ -197,11 +237,3 @@
       }
     }
 
-    // 监听 MetaMask 切换账号或网络事件
-    if (window.ethereum) {
-      window.ethereum.on("accountsChanged", () => window.location.reload());
-      window.ethereum.on("chainChanged", () => window.location.reload());
-    }
-  </script>
-</body>
-</html>

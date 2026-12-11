@@ -1,145 +1,216 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101a2d">
-<title>SIDUO | Official Information Portal</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#0b1220;--panel:#121e31;--panel2:#17263d;--line:#263851;--text:#eef4ff;--muted:#91a4bf;--blue:#69a8ff;--cyan:#59d6d1;--green:#57d6a0;--red:#ff8585}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#1a3150 0,transparent 36%),var(--bg);color:var(--text);font-family:"DM Sans","Noto Sans SC",sans-serif;min-height:100vh}
-a{color:var(--blue);text-decoration:none}.wrap{max-width:1120px;margin:auto;padding:26px 22px 56px}
-header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:34px}.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#79b6ff,#4e68db);display:grid;place-items:center;font-weight:800;color:#081427;letter-spacing:-1px}.brand strong{font-size:19px;letter-spacing:2px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px;margin-top:3px}
-.pill{border:1px solid var(--line);border-radius:999px;padding:8px 12px;color:var(--muted);font-size:12px;display:flex;align-items:center;gap:8px}.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px #57d6a077}
-h1{font-size:clamp(28px,5vw,43px);margin:0 0 10px;letter-spacing:-1.3px}.lead{color:var(--muted);line-height:1.7;max-width:690px;margin:0 0 25px}
-.actions{display:flex;gap:10px;flex-wrap:wrap}.btn{border:0;border-radius:12px;padding:12px 17px;font-weight:700;cursor:pointer;font-size:14px}.primary{background:linear-gradient(135deg,#8bc1ff,#5d91f0);color:#081427}.secondary{background:#1b2b43;color:var(--text);border:1px solid var(--line)}.btn:disabled{opacity:.5;cursor:not-allowed}
-.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:15px;margin-top:25px}.card{background:linear-gradient(145deg,#142239,#101b2d);border:1px solid var(--line);border-radius:18px;padding:20px;min-width:0}.balance{grid-column:span 7}.network{grid-column:span 5}.stat{grid-column:span 4}.wide{grid-column:span 8}.side{grid-column:span 4}
-.kicker{color:var(--muted);font-size:12px;letter-spacing:.5px}.big{font-size:clamp(30px,5vw,44px);font-weight:700;letter-spacing:-1.5px;margin:12px 0 6px;overflow-wrap:anywhere}.sub{color:var(--muted);font-size:12px}.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.label{color:var(--muted);font-size:13px}.value{font-size:14px;font-weight:600;text-align:right;overflow-wrap:anywhere}.divider{height:1px;background:var(--line);margin:15px 0}
-.info{font-size:13px;color:var(--muted);line-height:1.7}.status{margin-top:16px;border:1px solid var(--line);background:#0e1929;border-radius:12px;padding:12px;color:var(--muted);font-size:12px;line-height:1.6}.status.ok{color:var(--green)}.status.err{color:var(--red)}
-.links{display:flex;gap:12px;flex-wrap:wrap;margin-top:15px;font-size:13px}.section-title{font-size:16px;margin:0 0 14px}.notice{border-left:3px solid #e6b45e;padding:11px 13px;background:#2a251a;color:#e8d5ae;border-radius:0 10px 10px 0;font-size:12px;line-height:1.7;margin-top:20px}
-footer{color:#71839e;font-size:11px;line-height:1.8;margin-top:26px;text-align:center}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;overflow-wrap:anywhere}
-@media(max-width:760px){.balance,.network,.stat,.wide,.side{grid-column:span 12}.wrap{padding:20px 15px 42px}header{margin-bottom:26px}.card{padding:17px}}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIDUO (SO) 会员中心与资产看板</title>
+  <!-- 引入 Ethers.js v6 完整官方 CDN -->
+  <script src="https://cloudflare.com"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f8fafc; max-width: 640px; margin: 40px auto; padding: 20px; }
+    .card { background: #1e293b; border-radius: 12px; padding: 24px; margin-bottom: 20px; border: 1px solid #334155; box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
+    h1, h2 { margin-top: 0; color: #facc15; }
+    button { background: #eab308; color: #0f172a; border: none; padding: 14px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 16px; width: 100%; transition: 0.2s; }
+    button:hover { background: #ca8a04; }
+    button:disabled { background: #475569; color: #94a3b8; cursor: not-allowed; }
+    .info-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid #334155; }
+    .info-row:last-child { border-bottom: none; }
+    .label { color: #94a3b8; font-size: 14px; }
+    .value { font-weight: bold; word-break: break-all; text-align: right; max-width: 65%; font-size: 14px; }
+    .btn-link { display: inline-block; margin-top: 12px; color: #38bdf8; text-decoration: none; font-size: 14px; }
+    .btn-link:hover { text-decoration: underline; }
+    .badge { background: #10b981; color: #064e3b; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: bold; }
+    .nav-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; font-size: 14px; }
+    .nav-bar a { color: #94a3b8; text-decoration: none; }
+    .nav-bar a:hover { color: #facc15; }
+  </style>
 </head>
 <body>
-<div class="wrap">
-<header>
-  <div class="brand"><div class="logo">SO</div><div><strong>SIDUO</strong><small>PRIVATE ECOSYSTEM PORTAL</small></div></div>
-  <div class="pill"><span class="dot"></span><span id="networkPill">只读资产门户</span></div>
-</header>
 
-<main>
-  <h1>你的数字资产，<br>一目了然。</h1>
-  <p class="lead">连接个人钱包，查看 BNB Chain 上的 SO 余额、代币合约和公开链上信息。门户不会接触你的私钥，也不会发起转账或交易。</p>
-  <div class="actions">
-    <button class="btn primary" id="connectBtn" disabled>钱包连接暂缓（安全复核中）</button>
-    <button class="btn secondary" id="refreshBtn" disabled>刷新资产</button>
+  <!-- 顶部导航：衔接你的官网首页与注册页 -->
+  <div class="nav-bar">
+    <a href="../index.html">← 返回 SIDUO 官网</a>
+    <a href="../register.html">新会员注册入口 →</a>
   </div>
 
-  <div class="grid">
-    <section class="card balance">
-      <div class="kicker">钱包资产查询</div>
-      <div class="big" id="balance">暂未开放</div>
-      <div class="sub" id="walletShort">钱包连接功能正在进行安全复核，当前不请求钱包权限。</div>
-      <div class="divider"></div>
-      <div class="row"><span class="label">网络</span><span class="value" id="networkName">BNB Smart Chain</span></div>
-      <div class="row" style="margin-top:12px"><span class="label">代币</span><span class="value">SIDUO (SO)</span></div>
-    </section>
-
-    <section class="card network">
-      <div class="kicker">钱包连接状态</div>
-      <div class="big" style="font-size:25px" id="walletState">暂时关闭</div>
-      <p class="info" id="walletHint">MetaMask 安全复核期间，本页面不会请求连接钱包、切换网络或签署消息。</p>
-      <div class="status" id="status">钱包连接功能暂时关闭。公开合约信息仍可查询。</div>
-    </section>
-
-    <section class="card stat">
-      <div class="kicker">SO 总发行量</div><div class="big" id="totalSupply">—</div><div class="sub">通过公共 RPC 读取公开合约数据</div>
-    </section>
-    <section class="card stat">
-      <div class="kicker">代币精度</div><div class="big" id="decimals">—</div><div class="sub">Decimals</div>
-    </section>
-    <section class="card stat">
-      <div class="kicker">当前链 ID</div><div class="big" id="chainId">56</div><div class="sub">BNB Smart Chain Mainnet</div>
-    </section>
-
-    <section class="card wide">
-      <h2 class="section-title">SO 合约信息</h2>
-      <div class="row"><span class="label">代币名称</span><span class="value" id="tokenName">SIDUO</span></div>
-      <div class="divider"></div>
-      <div class="row"><span class="label">代币符号</span><span class="value" id="symbol">SO</span></div>
-      <div class="divider"></div>
-      <div class="label">合约地址</div>
-      <div class="value mono" id="contractAddress" style="text-align:left;margin-top:8px">0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f</div>
-      <div class="links">
-        <a id="contractLink" target="_blank" rel="noopener">在 BscScan 查看合约 ↗</a>
-        <a id="tokenLink" target="_blank" rel="noopener">查看代币持有人 ↗</a>
-      </div>
-    </section>
-
-    <section class="card side">
-      <h2 class="section-title">链上记录</h2>
-      <p class="info">交易记录由区块链浏览器公开提供。本版本不在站内撮合或处理任何交易。</p>
-      <a id="walletLink" href="https://bscscan.com/token/0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f#balances" target="_blank" rel="noopener">在 BscScan 查看公开持有人记录 ↗</a>
-      <div class="divider"></div>
-      <h2 class="section-title">项目介绍</h2>
-      <p class="info">SIDUO 是围绕 SO 代币与未来商业生态建设的项目。本页面当前仅展示公开链上信息；会员、商家联盟、积分和商城功能尚未开放。</p>
-    </section>
+  <!-- 模块 1 & 2：独立网站与会员钱包登录入口 -->
+  <div class="card">
+    <h1>SIDUO (SO) 会员中心</h1>
+    <p style="color: #94a3b8; font-size: 14px; line-height: 1.5;">请连接 MetaMask 钱包，系统将自动识别 BNB Chain 主网并完成会员签名验证。</p>
+    <button id="connectBtn" onclick="handleMemberLogin()">连接 MetaMask 并签名登录</button>
+    <div id="memberStatus" style="margin-top: 16px; display: none;">
+      <span class="badge">✓ 已接入 BNB Chain 主网</span>
+      <p style="font-size: 13px; color: #cbd5e1; margin-bottom: 0; margin-top: 8px; word-break: break-all;">当前会员地址：<span id="userAddressText" style="color: #facc15;"></span></p>
+    </div>
   </div>
 
-  <div class="notice"><strong>安全提示：</strong>当前版本不连接钱包、不请求账户权限、不切换钱包网络、不发起签名、转账或代币授权。请勿向任何人提供助记词、私钥或钱包密码。MetaMask 安全复核完成前，请勿通过其他方式绕过钱包警告。</div>
-  <section class="card" style="margin-top:16px">
-    <h2 class="section-title">隐私与数据说明</h2>
-    <p class="info">当前版本不收集钱包地址，不设置会员账户，也不要求提交个人身份资料。公开合约信息通过公共区块链 RPC 查询；点击 BscScan 链接后，将由第三方区块浏览器提供其页面与隐私规则。页面使用的字体和 ethers 库来自第三方 CDN。后续若增加账户、邀请或会员功能，将在上线前补充独立隐私政策与数据处理说明。</p>
-  </section>
-</main>
-<footer>SIDUO OFFICIAL INFORMATION PORTAL · V1.1<br>仅展示公开链上信息，不构成投资建议、交易服务或资产托管服务。</footer>
-</div>
+  <!-- 模块 4 & 5 & 6：SO 实时余额、总发行量、合约信息及交易记录入口 -->
+  <div class="card" id="assetCard" style="display: none;">
+    <h2>SO 资产与合约概览</h2>
+    <div class="info-row">
+      <span class="label">我的 SO 实时余额</span>
+      <span class="value" id="userBalance" style="color: #facc15; font-size: 18px;">加载中...</span>
+    </div>
+    <div class="info-row">
+      <span class="label">代币名称 / 符号</span>
+      <span class="value" id="tokenMeta">-</span>
+    </div>
+    <div class="info-row">
+      <span class="label">SO 总发行量</span>
+      <span class="value" id="totalSupply">-</span>
+    </div>
+    <div class="info-row">
+      <span class="label">SO 合约地址</span>
+      <span class="value" id="contractAddr" style="font-family: monospace; font-size: 12px;">-</span>
+    </div>
+    <div style="display: flex; justify-content: space-between; margin-top: 12px; padding-top: 8px; border-top: 1px dashed #334155;">
+      <a id="userTxLink" class="btn-link" href="#" target="_blank">↗ 查看我的链上交易记录</a>
+      <a id="contractTxLink" class="btn-link" href="#" target="_blank">↗ 查看合约全局动态</a>
+    </div>
+  </div>
 
-<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.5/dist/ethers.umd.min.js"></script>
-<script>
-(() => {
-  const CONTRACT = "0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f";
-  const EXPLORER = "https://bscscan.com";
-  const ABI = [
-    "function name() view returns (string)",
-    "function symbol() view returns (string)",
-    "function decimals() view returns (uint8)",
-    "function totalSupply() view returns (uint256)"
-  ];
-  const $ = id => document.getElementById(id);
-  function status(msg, type="") { $("status").textContent = msg; $("status").className = "status " + type; }
-  function fmt(v, places=2) {
-    const n = Number(v);
-    if (!Number.isFinite(n)) return String(v);
-    return n.toLocaleString("en-US", {maximumFractionDigits: places});
-  }
-  async function loadPublicContractInfo() {
-    try {
-      if (!window.ethers) throw new Error("读取组件尚未加载");
-      const readProvider = new ethers.JsonRpcProvider("https://bsc-dataseed.binance.org/");
-      const readContract = new ethers.Contract(CONTRACT, ABI, readProvider);
-      const [name, symbol, decimals, supply] = await Promise.all([
-        readContract.name(), readContract.symbol(), readContract.decimals(), readContract.totalSupply()
-      ]);
-      $("tokenName").textContent = name;
-      $("symbol").textContent = symbol;
-      $("decimals").textContent = String(decimals);
-      $("totalSupply").textContent = fmt(ethers.formatUnits(supply, decimals), 2);
-      $("contractAddress").textContent = CONTRACT;
-      $("contractLink").href = `${EXPLORER}/address/${CONTRACT}`;
-      $("tokenLink").href = `${EXPLORER}/token/${CONTRACT}#balances`;
-      status("公开合约信息读取成功。当前未连接任何钱包。", "ok");
-    } catch (e) {
-      status("暂时无法读取公开合约信息，请稍后刷新。" + (e?.message || ""), "err");
+  <script>
+    // ================= 配置区 =================
+    // 已填入你的真实 SO 主网合约地址
+    const SO_CONTRACT_ADDRESS = "0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f"; 
+    // 模块 7：管理后台预留接口域名（后续对接后端或 Supabase 时替换）
+    const ADMIN_API_BASE_URL = "https://your-backend-api.com"; 
+    // =========================================
+
+    const BSC_CHAIN_ID_HEX = "0x38"; // BNB Chain 主网 ChainID (56)
+    const BEP20_ABI = [
+      "function name() view returns (string)",
+      "function symbol() view returns (string)",
+      "function decimals() view returns (uint8)",
+      "function totalSupply() view returns (uint256)",
+      "function balanceOf(address owner) view returns (uint256)"
+    ];
+
+    // 模块 3：自动识别并切换到 BNB Chain 主网
+    async function ensureBSCNetwork() {
+      const currentChainId = await window.ethereum.request({ method: "eth_chainId" });
+      if (currentChainId !== BSC_CHAIN_ID_HEX) {
+        try {
+          await window.ethereum.request({
+            method: "wallet_switchEthereumChain",
+            params: [{ chainId: BSC_CHAIN_ID_HEX }]
+          });
+        } catch (err) {
+          if (err.code === 4902) {
+            await window.ethereum.request({
+              method: "wallet_addEthereumChain",
+              params: [{
+                chainId: BSC_CHAIN_ID_HEX,
+                chainName: "BNB Smart Chain Mainnet",
+                nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 },
+                rpcUrls: ["https://binance.org"],
+                blockExplorerUrls: ["https://bscscan.com"]
+              }]
+            });
+          } else {
+            throw new Error("请手动将 MetaMask 切换到 BNB Smart Chain 主网");
+          }
+        }
+      }
     }
-  }
-  $("connectBtn").disabled = true;
-  $("refreshBtn").disabled = true;
-  loadPublicContractInfo();
-})();
-</script>
+
+    // 模块 1 & 2：连接钱包并执行会员签名登录
+    async function handleMemberLogin() {
+      if (!window.ethereum) {
+        alert("未检测到 MetaMask，请先安装 MetaMask 插件或在钱包内置浏览器中打开！");
+        return;
+      }
+
+      const btn = document.getElementById("connectBtn");
+      btn.disabled = true;
+      btn.innerText = "正在连接并切换主网...";
+
+      try {
+        await ensureBSCNetwork();
+
+        const provider = new ethers.BrowserProvider(window.ethereum);
+        const signer = await provider.getSigner();
+        const address = await signer.getAddress();
+
+        // 会员签名验证（完全免费，不消耗 Gas）
+        const loginMsg = `欢迎登录 SIDUO (SO) 会员中心\n钱包地址: ${address}\n时间戳: ${new Date().toISOString()}`;
+        const signature = await signer.signMessage(loginMsg);
+
+        // 更新登录状态 UI
+        document.getElementById("memberStatus").style.display = "block";
+        document.getElementById("userAddressText").innerText = address;
+        btn.innerText = "会员已登录";
+
+        // 读取链上数据
+        await loadSOContractData(address, provider);
+
+        // 模块 7：同步登录信息到管理后台预留接口
+        syncToAdminBackend(address, signature);
+
+      } catch (error) {
+        alert("操作取消或失败: " + (error.message || error));
+        btn.disabled = false;
+        btn.innerText = "连接 MetaMask 并签名登录";
+      }
+    }
+
+    // 模块 4, 5, 6：查询 SO 实时余额、总发行量及合约信息
+    async function loadSOContractData(userAddress, provider) {
+      document.getElementById("assetCard").style.display = "block";
+      document.getElementById("contractAddr").innerText = SO_CONTRACT_ADDRESS;
+
+      try {
+        const contract = new ethers.Contract(SO_CONTRACT_ADDRESS, BEP20_ABI, provider);
+        const [name, symbol, decimals, rawTotalSupply, rawBalance] = await Promise.all([
+          contract.name(),
+          contract.symbol(),
+          contract.decimals(),
+          contract.totalSupply(),
+          contract.balanceOf(userAddress)
+        ]);
+
+        const formattedTotal = Number(ethers.formatUnits(rawTotalSupply, decimals)).toLocaleString();
+        const formattedBal = Number(ethers.formatUnits(rawBalance, decimals)).toLocaleString();
+
+        document.getElementById("tokenMeta").innerText = `${name} (${symbol})`;
+        document.getElementById("totalSupply").innerText = `${formattedTotal} ${symbol}`;
+        document.getElementById("userBalance").innerText = `${formattedBal} ${symbol}`;
+
+        // 拼接 BscScan 完整交易记录查询链接
+        document.getElementById("userTxLink").href = `https://bscscan.com{SO_CONTRACT_ADDRESS}?a=${userAddress}`;
+        document.getElementById("contractTxLink").href = `https://bscscan.com{SO_CONTRACT_ADDRESS}`;
+      } catch (err) {
+        console.error(err);
+        document.getElementById("userBalance").innerText = "读取失败，请确认当前处于 BSC 主网";
+      }
+    }
+
+    // 模块 7：管理后台预留接口规范
+    async function syncToAdminBackend(address, signature) {
+      try {
+        // 后续接入管理后台 API 时，取消下方注释即可自动上传会员登录日志：
+        /*
+        await fetch(`${ADMIN_API_BASE_URL}/member/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            walletAddress: address,
+            signature: signature,
+            loginTimestamp: Date.now()
+          })
+        });
+        */
+        console.log("管理后台预留接口数据已就绪:", { address, signature });
+      } catch (e) {
+        console.warn("后台接口尚未配置，跳过上报");
+      }
+    }
+
+    // 监听 MetaMask 切换账号或网络事件，自动刷新页面
+    if (window.ethereum) {
+      window.ethereum.on("accountsChanged", () => window.location.reload());
+      window.ethereum.on("chainChanged", () => window.location.reload());
+    }
+  </script>
 </body>
 </html>

@@ -21,6 +21,7 @@
     .nav-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; font-size: 14px; }
     .nav-bar a { color: #94a3b8; text-decoration: none; }
     .nav-bar a:hover { color: #facc15; }
+    .status-tip { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: #0f172a; color: #94a3b8; font-size: 13px; display: none; word-break: break-all; }
   </style>
 </head>
 <body>
@@ -35,7 +36,8 @@
   <div class="card">
     <h1>SIDUO (SO) 会员中心</h1>
     <p style="color: #94a3b8; font-size: 14px; line-height: 1.5;">请连接 MetaMask 钱包，系统将自动识别 BNB Chain 主网并完成会员签名验证。</p>
-    <button id="connectBtn" onclick="handleMemberLogin()">连接 MetaMask 并签名登录</button>
+    <button id="connectBtn" type="button">连接 MetaMask 并签名登录</button>
+    <div id="statusTip" class="status-tip"></div>
     <div id="memberStatus" style="margin-top: 16px; display: none;">
       <span class="badge">✓ 已接入 BNB Chain 主网</span>
       <p style="font-size: 13px; color: #cbd5e1; margin-bottom: 0; margin-top: 8px; word-break: break-all;">当前会员地址：<span id="userAddressText" style="color: #facc15;"></span></p>
@@ -68,22 +70,32 @@
   </div>
 
   <script>
-    // ================= 配置区 =================
     const SO_CONTRACT_ADDRESS = "0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f";
     const ADMIN_API_BASE_URL = "https://your-backend-api.com";
-    // =========================================
+    const BSC_CHAIN_ID_HEX = "0x38";
 
-    const BSC_CHAIN_ID_HEX = "0x38"; // BNB Chain 主网 ChainID (56)
+    function showTip(msg, isError) {
+      const tip = document.getElementById("statusTip");
+      tip.style.display = "block";
+      tip.style.color = isError ? "#f87171" : "#38bdf8";
+      tip.innerText = msg;
+    }
 
-    // 原生辅助函数：直接调用合约只读方法 (eth_call)
-    async function ethCall(data) {
-      return await window.ethereum.request({
+    function getProvider() {
+      if (window.ethereum && window.ethereum.providers) {
+        const mm = window.ethereum.providers.find(p => p.isMetaMask);
+        if (mm) return mm;
+      }
+      return window.ethereum;
+    }
+
+    async function ethCall(provider, data) {
+      return await provider.request({
         method: "eth_call",
         params: [{ to: SO_CONTRACT_ADDRESS, data: data }, "latest"]
       });
     }
 
-    // 原生辅助函数：解码合约返回的十六进制字符串 (name / symbol)
     function decodeHexString(hex) {
       if (!hex || hex === "0x") return "";
       const cleanHex = hex.slice(2);
@@ -99,7 +111,6 @@
       return "";
     }
 
-    // 原生辅助函数：大整数精度格式化 (替代 ethers.formatUnits)
     function formatBigIntUnits(hexValue, decimals) {
       const val = BigInt(hexValue || "0x0");
       const divisor = 10n ** BigInt(decimals);
@@ -110,18 +121,18 @@
       return fractionStr ? `${formattedInt}.${fractionStr}` : formattedInt;
     }
 
-    // 模块 3：自动识别并切换到 BNB Chain 主网
-    async function ensureBSCNetwork() {
-      const currentChainId = await window.ethereum.request({ method: "eth_chainId" });
+    async function ensureBSCNetwork(provider) {
+      const currentChainId = await provider.request({ method: "eth_chainId" });
       if (currentChainId !== BSC_CHAIN_ID_HEX) {
+        showTip("正在请求切换到 BNB Chain 主网，请在钱包中确认...", false);
         try {
-          await window.ethereum.request({
+          await provider.request({
             method: "wallet_switchEthereumChain",
             params: [{ chainId: BSC_CHAIN_ID_HEX }]
           });
         } catch (err) {
           if (err.code === 4902) {
-            await window.ethereum.request({
+            await provider.request({
               method: "wallet_addEthereumChain",
               params: [{
                 chainId: BSC_CHAIN_ID_HEX,
@@ -132,79 +143,73 @@
               }]
             });
           } else {
-            throw new Error("请手动将 MetaMask 切换到 BNB Smart Chain 主网");
+            throw new Error("请在 MetaMask 插件中手动切换到 BNB Smart Chain 主网");
           }
         }
       }
     }
 
-    // 模块 1 & 2：原生连接 MetaMask 并执行会员签名登录
     async function handleMemberLogin() {
-      if (!window.ethereum) {
-        alert("未检测到 MetaMask，请先安装 MetaMask 插件或在钱包内置浏览器中打开！");
+      const provider = getProvider();
+      if (!provider) {
+        showTip("未检测到 MetaMask 钱包，请确认已解锁 MetaMask 插件！", true);
         return;
       }
 
       const btn = document.getElementById("connectBtn");
       btn.disabled = true;
-      btn.innerText = "正在连接并切换主网...";
+      btn.innerText = "请在 MetaMask 弹窗中确认...";
+      showTip("正在唤醒 MetaMask 授权窗口（如未自动弹出，请点击浏览器右上角狐狸图标）...", false);
 
       try {
-        // 1. 请求连接钱包获取地址
-        const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+        const accounts = await provider.request({ method: "eth_requestAccounts" });
         const address = accounts[0];
 
-        // 2. 自动切换到 BNB Chain 主网
-        await ensureBSCNetwork();
+        await ensureBSCNetwork(provider);
 
-        // 3. 会员签名验证（原生 personal_sign，不消耗 Gas）
+        showTip("请在 MetaMask 中签名以验证会员身份（免费，不消耗 Gas）...", false);
         const loginMsg = `欢迎登录 SIDUO (SO) 会员中心\n钱包地址: ${address}\n时间戳: ${new Date().toISOString()}`;
         const msgHex = "0x" + Array.from(new TextEncoder().encode(loginMsg))
           .map(b => b.toString(16).padStart(2, "0")).join("");
 
-        const signature = await window.ethereum.request({
+        const signature = await provider.request({
           method: "personal_sign",
           params: [msgHex, address]
         });
 
-        // 4. 更新登录状态 UI
+        document.getElementById("statusTip").style.display = "none";
         document.getElementById("memberStatus").style.display = "block";
         document.getElementById("userAddressText").innerText = address;
         btn.innerText = "会员已登录";
 
-        // 5. 读取链上数据
-        await loadSOContractData(address);
-
-        // 6. 同步登录信息到管理后台预留接口
+        await loadSOContractData(provider, address);
         syncToAdminBackend(address, signature);
 
       } catch (error) {
-        alert("操作取消或失败: " + (error.message || error));
+        showTip("操作取消或失败: " + (error.message || JSON.stringify(error)), true);
         btn.disabled = false;
         btn.innerText = "连接 MetaMask 并签名登录";
       }
     }
 
-    // 模块 4, 5, 6：原生查询 SO 实时余额、总发行量及合约信息
-    async function loadSOContractData(userAddress) {
+    async function loadSOContractData(provider, userAddress) {
       document.getElementById("assetCard").style.display = "block";
       document.getElementById("contractAddr").innerText = SO_CONTRACT_ADDRESS;
 
       try {
-        // 标准 BEP-20 方法选择器 (4字节函数签名哈希)
-        const SEL_NAME = "0x06fdde03";        // name()
-        const SEL_SYMBOL = "0x95d89b41";      // symbol()
-        const SEL_DECIMALS = "0x313ce567";    // decimals()
-        const SEL_TOTAL_SUPPLY = "0x18160ddd";// totalSupply()
+        const SEL_NAME = "0x06fdde03";
+        const SEL_SYMBOL = "0x95d89b41";
+        const SEL_DECIMALS = "0x313ce567";
+        const SEL_TOTAL_SUPPLY = "0x18160ddd";
         const paddedAddr = userAddress.toLowerCase().replace("0x", "").padStart(64, "0");
-        const SEL_BALANCE_OF = "0x70a08231" + paddedAddr; // balanceOf(address)
+        const SEL_BALANCE_OF = "0x70a08231" + paddedAddr;
 
         const [nameHex, symbolHex, decimalsHex, totalSupplyHex, balanceHex] = await Promise.all([
-          ethCall(SEL_NAME),
-          ethCall(SEL_SYMBOL),
-          ethCall(SEL_DECIMALS),
-          ethCall(SEL_TOTAL_SUPPLY),
-          ethCall(SEL_BALANCE_OF)
+          ethCall(provider, SEL_NAME),
+          ethCall(provider, SEL_SYMBOL),
+          ethCall(provider, SEL_DECIMALS),
+          ethCall(provider, SEL_TOTAL_SUPPLY),
+          ethCall(provider, SEL_BALANCE_OF)
         ]);
 
         const name = decodeHexString(nameHex) || "SIDUO";
@@ -218,22 +223,8 @@
         document.getElementById("totalSupply").innerText = `${formattedTotal} ${symbol}`;
         document.getElementById("userBalance").innerText = `${formattedBal} ${symbol}`;
 
-        // 拼接 BscScan 完整交易记录查询链接
-        const explorerBase = "https://bscscan.com" + "/token/";
+        const explorerBase = "https://bscscan.com";
         document.getElementById("userTxLink").href = `${explorerBase}${SO_CONTRACT_ADDRESS}?a=${userAddress}`;
         document.getElementById("contractTxLink").href = `${explorerBase}${SO_CONTRACT_ADDRESS}`;
       } catch (err) {
         console.error(err);
-        document.getElementById("userBalance").innerText = "读取失败，请确认当前处于 BSC 主网";
-      }
-    }
-
-    // 模块 7：管理后台预留接口规范
-    async function syncToAdminBackend(address, signature) {
-      try {
-        console.log("管理后台预留接口数据已就绪:", { address, signature });
-      } catch (e) {
-        console.warn("后台接口尚未配置，跳过上报");
-      }
-    }
-

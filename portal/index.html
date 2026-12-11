@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SIDUO (SO) 会员中心与资产看板</title>
-  <!-- 引入 Ethers.js v6 完整官方 CDN -->
-  <script src="https://cloudflare.com"></script>
+  <!-- 引入 Ethers.js v6 完整 UMD 脚本文件，并配置备用 CDN 自动降级 -->
+  <script src="https://cloudflare.com"
+          onerror="this.onerror=null;this.src='https://jsdelivr.net';"></script>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f8fafc; max-width: 640px; margin: 40px auto; padding: 20px; }
     .card { background: #1e293b; border-radius: 12px; padding: 24px; margin-bottom: 20px; border: 1px solid #334155; box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
@@ -27,7 +28,7 @@
 </head>
 <body>
 
-  <!-- 顶部导航：衔接你的官网首页与注册页 -->
+  <!-- 顶部导航 -->
   <div class="nav-bar">
     <a href="../index.html">← 返回 SIDUO 官网</a>
     <a href="../register.html">新会员注册入口 →</a>
@@ -71,9 +72,7 @@
 
   <script>
     // ================= 配置区 =================
-    // 已填入你的真实 SO 主网合约地址
     const SO_CONTRACT_ADDRESS = "0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f"; 
-    // 模块 7：管理后台预留接口域名（后续对接后端或 Supabase 时替换）
     const ADMIN_API_BASE_URL = "https://your-backend-api.com"; 
     // =========================================
 
@@ -116,6 +115,10 @@
 
     // 模块 1 & 2：连接钱包并执行会员签名登录
     async function handleMemberLogin() {
+      if (typeof window.ethers === "undefined") {
+        alert("Web3 核心库正在加载或网络受限，请刷新页面后重试！");
+        return;
+      }
       if (!window.ethereum) {
         alert("未检测到 MetaMask，请先安装 MetaMask 插件或在钱包内置浏览器中打开！");
         return;
@@ -132,7 +135,7 @@
         const signer = await provider.getSigner();
         const address = await signer.getAddress();
 
-        // 会员签名验证（完全免费，不消耗 Gas）
+        // 会员签名验证（不消耗 Gas）
         const loginMsg = `欢迎登录 SIDUO (SO) 会员中心\n钱包地址: ${address}\n时间戳: ${new Date().toISOString()}`;
         const signature = await signer.signMessage(loginMsg);
 
@@ -188,25 +191,13 @@
     // 模块 7：管理后台预留接口规范
     async function syncToAdminBackend(address, signature) {
       try {
-        // 后续接入管理后台 API 时，取消下方注释即可自动上传会员登录日志：
-        /*
-        await fetch(`${ADMIN_API_BASE_URL}/member/login`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            walletAddress: address,
-            signature: signature,
-            loginTimestamp: Date.now()
-          })
-        });
-        */
         console.log("管理后台预留接口数据已就绪:", { address, signature });
       } catch (e) {
         console.warn("后台接口尚未配置，跳过上报");
       }
     }
 
-    // 监听 MetaMask 切换账号或网络事件，自动刷新页面
+    // 监听 MetaMask 切换账号或网络事件
     if (window.ethereum) {
       window.ethereum.on("accountsChanged", () => window.location.reload());
       window.ethereum.on("chainChanged", () => window.location.reload());

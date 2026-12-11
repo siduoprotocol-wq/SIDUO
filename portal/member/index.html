@@ -24,6 +24,10 @@ h1{font-size:clamp(27px,5vw,36px);margin:0 0 10px;color:var(--gold2);letter-spac
 .walletcopy strong{display:block;font-size:15px;margin-bottom:5px}
 .walletcopy span{display:block;color:var(--muted);font-size:12px;line-height:1.6}
 .detect{color:#e6c45e;font-size:11px;white-space:nowrap}
+.wallet-state{margin-top:12px;border:1px solid #2b3c56;background:#142239;border-radius:10px;padding:11px 13px;color:var(--muted);font-size:12px;line-height:1.65}
+.wallet-state strong{color:#d8e6f7;font-weight:700}
+.wallet-state.ok{border-color:#28634f;color:#9ee0c4}
+.wallet-state.warn{border-color:#80651b;color:#f1d57c}
 .invite{margin-top:22px}
 label{display:block;font-size:13px;color:#c4cede;margin-bottom:8px}
 input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:10px;background:#101c30;color:var(--text);font-size:14px;outline:none}
@@ -54,11 +58,12 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
     <div class="walletbox">
       <div class="walleticon">🔗</div>
       <div class="walletcopy">
-        <strong>智能识别钱包</strong>
-        <span>自动检测浏览器已安装并注入的钱包，例如 MetaMask、OKX Wallet、Trust Wallet、TokenPocket 等兼容钱包。</span>
+        <strong id="walletTitle">正在检测钱包环境</strong>
+        <span id="walletDesc">只检测浏览器公开提供的钱包信息，不会读取账户地址或请求连接权限。</span>
       </div>
-      <div class="detect">自动识别</div>
+      <div class="detect" id="detectTag">检测中</div>
     </div>
+    <div class="wallet-state" id="walletState" role="status" aria-live="polite">正在检测兼容的钱包插件……</div>
 
     <div class="invite">
       <label for="invite">邀请码（如适用）</label>
@@ -74,7 +79,84 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
       <div class="feature"><b>安全优先</b><span>登录签名与资产交易分离</span></div>
     </div>
   </section>
-  <footer>SIDUO Member Center · BNB Smart Chain<br>当前为入口预览版本。钱包识别、连接、签名验证及会员数据库尚未启用。</footer>
+  <footer>SIDUO Member Center · BNB Smart Chain<br>当前仅启用钱包提供商发现。连接、签名验证及会员数据库尚未启用。</footer>
 </main>
+<script>
+(() => {
+  const title = document.getElementById("walletTitle");
+  const desc = document.getElementById("walletDesc");
+  const tag = document.getElementById("detectTag");
+  const state = document.getElementById("walletState");
+  const providers = new Map();
+  let announced = false;
+
+  function show(message, mode = "") {
+    state.textContent = message;
+    state.className = "wallet-state" + (mode ? " " + mode : "");
+  }
+
+  function addProvider(info, provider) {
+    if (!provider || !info) return;
+    const key = info.uuid || info.rdns || info.name || String(providers.size);
+    if (!providers.has(key)) providers.set(key, { info, provider });
+    announced = true;
+  }
+
+  function detectLegacyProvider() {
+    const eth = window.ethereum;
+    if (!eth) return [];
+    const candidates = Array.isArray(eth.providers) && eth.providers.length
+      ? eth.providers : [eth];
+    return candidates.map((provider, index) => {
+      let name = "兼容 EVM 钱包";
+      if (provider.isMetaMask) name = "MetaMask 兼容钱包";
+      if (provider.isOKXWallet) name = "OKX Wallet";
+      if (provider.isTokenPocket) name = "TokenPocket";
+      if (provider.isTrust) name = "Trust Wallet";
+      return { info: { name, rdns: "legacy-provider-" + index }, provider };
+    });
+  }
+
+  function renderDetected() {
+    const found = [...providers.values()];
+    if (found.length === 1) {
+      const name = found[0].info.name || "兼容钱包";
+      title.textContent = "已检测到钱包：" + name;
+      desc.textContent = "已识别钱包提供商。当前仍处于安全复核阶段，尚未请求连接。";
+      tag.textContent = "已识别";
+      show("检测成功：发现 1 个兼容钱包提供商。尚未读取账户、连接钱包或请求签名。", "ok");
+    } else if (found.length > 1) {
+      title.textContent = "检测到多个兼容钱包";
+      desc.textContent = "浏览器中存在多个钱包提供商；为避免连接错误，系统不会擅自选择其中一个。";
+      tag.textContent = "多个提供商";
+      show("检测到多个钱包插件。当前阶段只报告检测结果，不会自动连接或擅自选择钱包。正式连接时需要明确的钱包选择/确认步骤。", "warn");
+    } else {
+      title.textContent = "暂未检测到钱包";
+      desc.textContent = "请使用已安装兼容钱包扩展的浏览器，或在移动端通过钱包内置浏览器访问。";
+      tag.textContent = "未检测到";
+      show("未发现可用的钱包提供商。此页面不会要求您输入助记词或私钥。", "");
+    }
+  }
+
+  // EIP-6963: wallet providers announce themselves without requesting account access.
+  window.addEventListener("eip6963:announceProvider", (event) => {
+    const detail = event.detail || {};
+    addProvider(detail.info, detail.provider);
+  });
+
+  try {
+    window.dispatchEvent(new Event("eip6963:requestProvider"));
+  } catch (_) {}
+
+  // Give EIP-6963 providers time to announce, then use the legacy injected provider only
+  // if no EIP-6963 provider was found.
+  window.setTimeout(() => {
+    if (!announced) {
+      for (const item of detectLegacyProvider()) addProvider(item.info, item.provider);
+    }
+    renderDetected();
+  }, 1200);
+})();
+</script>
 </body>
 </html>

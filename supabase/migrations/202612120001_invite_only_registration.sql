@@ -43,7 +43,58 @@ declare
 begin
   if lower(p_wallet) !~ '^0x[a-f0-9]{40}$'
      or p_nonce is null or length(p_nonce) > 100
-     or p_invite_code_hash !~ '^[a-f0-9]{64}$' then
+     or p_invite_code_hash is null
+     or p_invite_code_hash !~ '^[a-f0-9]{64}
+    raise exception 'INVALID_REGISTRATION_INPUT';
+  end if;
+
+  select * into v_challenge
+  from public.wallet_challenges
+  where wallet_address = lower(p_wallet)
+  for update;
+
+  if not found
+     or v_challenge.nonce <> p_nonce
+     or v_challenge.expires_at <= now() then
+    raise exception 'CHALLENGE_INVALID_OR_EXPIRED';
+  end if;
+
+  update public.registration_invites
+  set used_count = used_count + 1
+  where code_hash = p_invite_code_hash
+    and is_active = true
+    and used_count < max_uses
+    and (expires_at is null or expires_at > now())
+  returning id into v_invite_id;
+
+  if v_invite_id is null then
+    raise exception 'INVITE_INVALID_OR_EXHAUSTED';
+  end if;
+
+  delete from public.wallet_challenges
+  where wallet_address = lower(p_wallet);
+
+  insert into public.registrations (
+    wallet_address, chain_id, status, reward_amount, invite_id
+  ) values (
+    lower(p_wallet), 56, 'pending', 10, v_invite_id
+  )
+  returning * into v_registration;
+
+  return query select
+    v_registration.id,
+    v_registration.status,
+    v_registration.reward_amount,
+    v_registration.created_at;
+exception
+  when unique_violation then
+    raise exception 'WALLET_ALREADY_REGISTERED';
+end;
+$$;
+
+revoke all on function public.complete_wallet_registration(text, text, text) from public, anon, authenticated;
+grant execute on function public.complete_wallet_registration(text, text, text) to service_role;
+ then
     raise exception 'INVALID_REGISTRATION_INPUT';
   end if;
 

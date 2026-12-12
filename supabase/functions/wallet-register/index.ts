@@ -1,0 +1,117 @@
+import { createClient } from "jsr:@supabase/supabase-js@2";
+import { recoverMessageAddress } from "npm:viem@2";
+
+const ALLOWED_ORIGIN = "https://siduoprotocol-wq.github.io";
+const corsHeaders = {
+  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Content-Type": "application/json",
+  "Vary": "Origin",
+};
+
+function reply(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: corsHeaders });
+}
+
+async function sha256Hex(value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(value.trim());
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { status: 200, headers: corsHeaders });
+  if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
+  if (req.headers.get("Origin") !== ALLOWED_ORIGIN) return reply({ error: "Origin not allowed" }, 403);
+
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SB_SECRET_KEY");
+    if (!supabaseUrl || !serviceKey) return reply({ error: "Server configuration error" }, 500);
+
+    let body: Record<string, unknown>;
+    try { body = await req.json(); } catch { return reply({ error: "Invalid JSON request" }, 400); }
+
+    const wallet = String(body.wallet_address ?? "").toLowerCase();
+    const chainId = Number(body.chain_id);
+    const nonce = String(body.nonce ?? "");
+    const signature = String(body.signature ?? "");
+    const inviteCode = String(body.invite_code ?? "").trim();
+
+    if (!/^0x[a-f0-9]{40}$/.test(wallet)) return reply({ error: "Invalid wallet address" }, 400);
+    if (chainId !== 56) return reply({ error: "Please switch to BNB Smart Chain" }, 400);
+    if (!nonce || nonce.length > 100) return reply({ error: "Invalid registration nonce" }, 400);
+    if (!/^0x[0-9a-fA-F]{130}$/.test(signature)) return reply({ error: "Invalid wallet signature" }, 400);
+    if (!inviteCode || inviteCode.length > 80) return reply({ error: "A valid invitation code is required" }, 400);
+
+    const supabase = createClient(supabaseUrl, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    const { data: challenge, error: challengeError } = await supabase
+      .from("wallet_challenges")
+      .select("nonce, message, expires_at")
+      .eq("wallet_address", wallet)
+      .maybeSingle();
+
+    if (challengeError) {
+      console.error("Challenge lookup error:", challengeError.message);
+      return reply({ error: "Could not verify wallet challenge" }, 500);
+    }
+    if (!challenge || challenge.nonce !== nonce || new Date(challenge.expires_at).getTime() <= Date.now()) {
+      return reply({ error: "Challenge expired or invalid. Please request a new one." }, 400);
+    }
+
+    let recoveredAddress: string;
+    try {
+      recoveredAddress = await recoverMessageAddress({
+        message: challenge.message,
+        signature: signature as `0x${string}`,
+      });
+    } catch {
+      return reply({ error: "Wallet signature verification failed" }, 401);
+    }
+    if (recoveredAddress.toLowerCase() !== wallet) {
+      return reply({ error: "Wallet signature does not match" }, 401);
+    }
+
+    const inviteHash = await sha256Hex(inviteCode);
+    const { data, error } = await supabase.rpc("complete_wallet_registration", {
+      p_wallet: wallet,
+      p_nonce: nonce,
+      p_invite_code_hash: inviteHash,
+    });
+
+    if (error) {
+      const message = error.message ?? "";
+      if (message.includes("INVITE_INVALID_OR_EXHAUSTED")) {
+        return reply({ error: "Invitation code is invalid, inactive, expired, or fully used." }, 403);
+      }
+      if (message.includes("WALLET_ALREADY_REGISTERED")) {
+        return reply({ error: "This wallet has already registered." }, 409);
+      }
+      if (message.includes("CHALLENGE_INVALID_OR_EXPIRED")) {
+        return reply({ error: "Challenge expired or already used. Please request a new one." }, 400);
+      }
+      console.error("Registration RPC error:", message);
+      return reply({ error: "Registration could not be completed." }, 500);
+    }
+
+    const registration = Array.isArray(data) ? data[0] : data;
+    return reply({
+      success: true,
+      message: "Registration submitted for review.",
+      registration: {
+        id: registration.registration_id,
+        wallet_address: wallet,
+        status: registration.status,
+        reward_amount: registration.reward_amount,
+        created_at: registration.created_at,
+      },
+    });
+  } catch (error) {
+    console.error("Registration error:", error);
+    return reply({ error: "Unexpected server error" }, 500);
+  }
+});

@@ -74,7 +74,7 @@ Deno.serve(async (req: Request) => {
       "Purpose: Verify wallet ownership for SIDUO registration.",
       "This signature does not authorize token transfers.",
       "This signature does not grant permission to spend tokens.",
-    ].join("\\n");
+    ].join("\n");
 
     const { error } = await supabase.rpc("issue_wallet_challenge", {
       p_wallet: wallet, p_nonce: nonce, p_message: message, p_expires_at: expiresAt,

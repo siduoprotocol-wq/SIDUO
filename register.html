@@ -119,6 +119,9 @@ footer{border-top:1px solid var(--line);padding:25px 0 38px;color:var(--muted);f
 
       <div class="wallet-info" id="walletInfo"></div>
 
+      <label for="inviteCode" data-en="Invitation code (required)" data-zh="邀请码（必填）">邀请码（必填）</label>
+      <input id="inviteCode" type="text" required maxlength="80" autocomplete="off" placeholder="请输入邀请人提供的邀请码">
+
       <label for="wallet" data-en="BSC wallet address" data-zh="BSC 钱包地址">BSC 钱包地址</label>
       <input id="wallet" type="text" placeholder="0x..." readonly autocomplete="off">
 
@@ -205,6 +208,7 @@ const langBtn = document.getElementById("langBtn");
 const connectBtn = document.getElementById("connectBtn");
 const registerBtn = document.getElementById("registerBtn");
 const walletInput = document.getElementById("wallet");
+const inviteCodeInput = document.getElementById("inviteCode");
 const walletInfo = document.getElementById("walletInfo");
 const statusBox = document.getElementById("status");
 
@@ -369,6 +373,13 @@ async function registerWallet() {
     return;
   }
 
+  const inviteCode = inviteCodeInput.value.trim();
+  if (!inviteCode) {
+    say("请先填写邀请码。", "Please enter your invitation code.");
+    inviteCodeInput.focus();
+    return;
+  }
+
   if (!turnstileToken) {
     say("请先完成人机验证。", "Please complete verification first.");
     return;
@@ -426,7 +437,8 @@ async function registerWallet() {
       wallet_address: currentWallet,
       chain_id: CHAIN_ID,
       nonce: challenge.nonce,
-      signature: signature
+      signature: signature,
+      invite_code: inviteCode
     });
 
     if (!registration.success) {
@@ -441,6 +453,7 @@ async function registerWallet() {
     registerBtn.textContent =
       lang === "zh" ? "已提交注册申请" : "Registration Submitted";
     registerBtn.disabled = true;
+    inviteCodeInput.disabled = true;
 
   } catch (error) {
     console.error("SIDUO registration error:", error);
@@ -449,6 +462,8 @@ async function registerWallet() {
       say("你取消了 MetaMask 签名。可以重新尝试。", "You cancelled the MetaMask signature. You may try again.");
     } else if (error.status === 409) {
       say("这个钱包已经提交过注册申请。", "This wallet has already registered.");
+    } else if (error.status === 403) {
+      say("邀请码无效、已停用或已达到使用次数。请向邀请人核实。", "Invitation code is invalid, inactive, expired, or fully used. Please check with your inviter.");
     } else if (error.status === 429) {
       say("申请过于频繁，请等待 30 秒后再试。", "Too many requests. Please wait 30 seconds and try again.");
     } else {

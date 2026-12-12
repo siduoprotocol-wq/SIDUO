@@ -79,8 +79,9 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
       <input id="invite" type="text" placeholder="如您通过邀请加入，请输入邀请码">
     </div>
 
-    <button class="primary" id="connectBtn" type="button" disabled>连接钱包</button>
-    <p class="note">连接钱包只会请求钱包提供当前账户地址，不会签名、转账或授权代币。多个钱包同时安装时，只显示本浏览器实际检测到的钱包供您确认；不会擅自替您选择。会员注册和签名登录尚未启用。</p>
+    <button class="primary" id="connectBtn" type="button" disabled>连接浏览器钱包</button>
+    <button class="primary" id="reownConnectBtn" type="button" style="margin-top:10px;background:linear-gradient(180deg,#91b8ff,#477bd5);color:#071a36">手机钱包连接（WalletConnect）</button>
+    <p class="note">连接钱包只会请求钱包提供当前账户地址，不会签名、转账或授权代币。手机端可通过 Reown AppKit / WalletConnect 连接兼容钱包；桌面端仍保留浏览器钱包连接。会员注册和签名登录尚未启用。</p>
 
     <div class="features">
       <div class="feature"><b>无需选择品牌</b><span>自动识别当前浏览器可用的钱包</span></div>
@@ -88,7 +89,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
       <div class="feature"><b>安全优先</b><span>登录签名与资产交易分离</span></div>
     </div>
   </section>
-  <footer>SIDUO Member Center · BNB Smart Chain<br>当前版本仅支持钱包发现与账户连接测试；签名登录及会员数据库尚未启用。</footer>
+  <footer>SIDUO Member Center · BNB Smart Chain<br>当前版本支持浏览器钱包发现及 Reown AppKit 钱包连接测试；签名登录及会员数据库尚未启用。</footer>
 </main>
 <script>
 (() => {
@@ -225,5 +226,79 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
   }
 })();
 </script>
+
+<script src="https://cdn.reown.com/appkit/latest/wagmi.js"></script>
+<script>
+(() => {
+  const projectId = "6669a5c9022c2cbaf65e22495c7a8758";
+  const button = document.getElementById("reownConnectBtn");
+  const state = document.getElementById("walletState");
+  const title = document.getElementById("walletTitle");
+  const desc = document.getElementById("walletDesc");
+  const tag = document.getElementById("detectTag");
+  const panel = document.getElementById("connectedPanel");
+
+  function status(message, mode) {
+    state.textContent = message;
+    state.className = "wallet-state" + (mode ? " " + mode : "");
+  }
+
+  if (!window.AppKit || !window.AppKit.createAppKit || !window.AppKit.WagmiAdapter) {
+    button.disabled = true;
+    button.textContent = "手机钱包连接组件暂不可用";
+    status("Reown AppKit 加载失败。您仍可使用上方检测到的浏览器钱包；请检查网络后重试。", "warn");
+    return;
+  }
+
+  const bsc = window.AppKit.networks.bsc;
+  if (!bsc) {
+    button.disabled = true;
+    button.textContent = "网络配置暂不可用";
+    status("未能加载 BNB Smart Chain 网络配置，已停止初始化。", "warn");
+    return;
+  }
+
+  const networks = [bsc];
+  const adapter = new window.AppKit.WagmiAdapter({ networks, projectId });
+  const appKit = window.AppKit.createAppKit({
+    adapters: [adapter],
+    networks,
+    projectId,
+    defaultNetwork: bsc,
+    metadata: {
+      name: "SIDUO Official",
+      description: "SIDUO Member Center",
+      url: "https://siduoprotocol.com",
+      icons: ["https://siduoprotocol.com/favicon.ico"]
+    },
+    features: { analytics: false },
+    themeMode: "dark",
+    themeVariables: {
+      "--w3m-accent": "#e7b93f",
+      "--w3m-border-radius-master": "10px"
+    }
+  });
+
+  appKit.subscribeAccount(account => {
+    if (account && account.isConnected && account.address) {
+      title.textContent = "已连接：Reown / WalletConnect";
+      desc.textContent = "手机钱包已连接。当前仅读取账户地址，不会请求签名或发起交易。";
+      tag.textContent = "已连接";
+      status("手机钱包连接成功。尚未进行会员签名登录。", "ok");
+      panel.hidden = false;
+      panel.textContent = "当前钱包：" + account.address.slice(0, 6) + "..." + account.address.slice(-4);
+      button.textContent = "钱包已连接";
+    } else {
+      button.textContent = "手机钱包连接（WalletConnect）";
+      panel.hidden = true;
+    }
+  });
+
+  button.addEventListener("click", () => {
+    appKit.open({ view: "Connect", namespace: "eip155" });
+  });
+})();
+</script>
+
 </body>
 </html>

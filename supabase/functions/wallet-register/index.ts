@@ -1,17 +1,20 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { recoverMessageAddress } from "npm:viem@2";
 
-const ALLOWED_ORIGIN = "https://siduoprotocol-wq.github.io";
-const corsHeaders = {
-  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+const ALLOWED_ORIGINS = new Set(["https://siduoprotocol.com", "https://www.siduoprotocol.com", "https://siduoprotocol-wq.github.io"]);
+function corsHeaders(origin: string | null) {
+  const allowedOrigin = origin && ALLOWED_ORIGINS.has(origin) ? origin : "https://siduoprotocol.com";
+  return {
+  "Access-Control-Allow-Origin": allowedOrigin,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
   "Vary": "Origin",
-};
+  };
+}
 
-function reply(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), { status, headers: corsHeaders });
+function reply(data: unknown, status = 200, origin: string | null = null) {
+  return new Response(JSON.stringify(data), { status, headers: corsHeaders(origin) });
 }
 
 async function sha256Hex(value: string): Promise<string> {
@@ -21,17 +24,18 @@ async function sha256Hex(value: string): Promise<string> {
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { status: 200, headers: corsHeaders });
-  if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
-  if (req.headers.get("Origin") !== ALLOWED_ORIGIN) return reply({ error: "Origin not allowed" }, 403);
+  const origin = req.headers.get("Origin");
+  if (!origin || !ALLOWED_ORIGINS.has(origin)) return reply({ error: "Origin not allowed" }, 403, origin);
+  if (req.method === "OPTIONS") return new Response("ok", { status: 200, headers: corsHeaders(origin) });
+  if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405, origin);
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SB_SECRET_KEY");
-    if (!supabaseUrl || !serviceKey) return reply({ error: "Server configuration error" }, 500);
+    if (!supabaseUrl || !serviceKey) return reply({ error: "Server configuration error" }, 500, origin);
 
     let body: Record<string, unknown>;
-    try { body = await req.json(); } catch { return reply({ error: "Invalid JSON request" }, 400); }
+    try { body = await req.json(); } catch { return reply({ error: "Invalid JSON request" }, 400, origin); }
 
     const wallet = String(body.wallet_address ?? "").toLowerCase();
     const chainId = Number(body.chain_id);
@@ -39,11 +43,11 @@ Deno.serve(async (req: Request) => {
     const signature = String(body.signature ?? "");
     const inviteCode = String(body.invite_code ?? "").trim();
 
-    if (!/^0x[a-f0-9]{40}$/.test(wallet)) return reply({ error: "Invalid wallet address" }, 400);
-    if (chainId !== 56) return reply({ error: "Please switch to BNB Smart Chain" }, 400);
-    if (!nonce || nonce.length > 100) return reply({ error: "Invalid registration nonce" }, 400);
-    if (!/^0x[0-9a-fA-F]{130}$/.test(signature)) return reply({ error: "Invalid wallet signature" }, 400);
-    if (!inviteCode || inviteCode.length > 80) return reply({ error: "A valid invitation code is required" }, 400);
+    if (!/^0x[a-f0-9]{40}$/.test(wallet)) return reply({ error: "Invalid wallet address" }, 400, origin);
+    if (chainId !== 56) return reply({ error: "Please switch to BNB Smart Chain" }, 400, origin);
+    if (!nonce || nonce.length > 100) return reply({ error: "Invalid registration nonce" }, 400, origin);
+    if (!/^0x[0-9a-fA-F]{130}$/.test(signature)) return reply({ error: "Invalid wallet signature" }, 400, origin);
+    if (!inviteCode || inviteCode.length > 80) return reply({ error: "A valid invitation code is required" }, 400, origin);
 
     const supabase = createClient(supabaseUrl, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
@@ -57,10 +61,10 @@ Deno.serve(async (req: Request) => {
 
     if (challengeError) {
       console.error("Challenge lookup error:", challengeError.message);
-      return reply({ error: "Could not verify wallet challenge" }, 500);
+      return reply({ error: "Could not verify wallet challenge" }, 500, origin);
     }
     if (!challenge || challenge.nonce !== nonce || new Date(challenge.expires_at).getTime() <= Date.now()) {
-      return reply({ error: "Challenge expired or invalid. Please request a new one." }, 400);
+      return reply({ error: "Challenge expired or invalid. Please request a new one." }, 400, origin);
     }
 
     let recoveredAddress: string;
@@ -70,11 +74,14 @@ Deno.serve(async (req: Request) => {
         signature: signature as `0x${string}`,
       });
     } catch {
-      return reply({ error: "Wallet signature verification failed" }, 401);
+      return reply({ error: "Wallet signature verification failed" }, 401, origin);
     }
     if (recoveredAddress.toLowerCase() !== wallet) {
-      return reply({ error: "Wallet signature does not match" }, 401);
+      return reply({ error: "Wallet signature does not match" }, 401, origin);
     }
+
+    const expectedDomain = new URL(origin).host;
+    if (!challenge.message.includes(`Domain: ${expectedDomain}`)) return reply({ error: "Wallet challenge domain mismatch" }, 401, origin);
 
     const inviteHash = await sha256Hex(inviteCode);
     const { data, error } = await supabase.rpc("complete_wallet_registration", {
@@ -86,16 +93,16 @@ Deno.serve(async (req: Request) => {
     if (error) {
       const message = error.message ?? "";
       if (message.includes("INVITE_INVALID_OR_EXHAUSTED")) {
-        return reply({ error: "Invitation code is invalid, inactive, expired, or fully used." }, 403);
+        return reply({ error: "Invitation code is invalid, inactive, expired, or fully used." }, 403, origin);
       }
       if (message.includes("WALLET_ALREADY_REGISTERED")) {
-        return reply({ error: "This wallet has already registered." }, 409);
+        return reply({ error: "This wallet has already registered." }, 409, origin);
       }
       if (message.includes("CHALLENGE_INVALID_OR_EXPIRED")) {
-        return reply({ error: "Challenge expired or already used. Please request a new one." }, 400);
+        return reply({ error: "Challenge expired or already used. Please request a new one." }, 400, origin);
       }
       console.error("Registration RPC error:", message);
-      return reply({ error: "Registration could not be completed." }, 500);
+      return reply({ error: "Registration could not be completed." }, 500, origin);
     }
 
     const registration = Array.isArray(data) ? data[0] : data;
@@ -112,6 +119,6 @@ Deno.serve(async (req: Request) => {
     });
   } catch (error) {
     console.error("Registration error:", error);
-    return reply({ error: "Unexpected server error" }, 500);
+    return reply({ error: "Unexpected server error" }, 500, origin);
   }
 });

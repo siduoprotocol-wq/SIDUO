@@ -2,10 +2,9 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { recoverMessageAddress } from "npm:viem@2";
 
 const ALLOWED_ORIGINS = new Set(["https://siduoprotocol.com", "https://www.siduoprotocol.com", "https://siduoprotocol-wq.github.io"]);
-function corsHeaders(origin: string | null) {
-  const allowedOrigin = origin && ALLOWED_ORIGINS.has(origin) ? origin : "https://siduoprotocol.com";
+function corsHeaders(origin: string) {
   return {
-  "Access-Control-Allow-Origin": allowedOrigin,
+  "Access-Control-Allow-Origin": origin,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
@@ -13,7 +12,7 @@ function corsHeaders(origin: string | null) {
   };
 }
 
-function reply(data: unknown, status = 200, origin: string | null = null) {
+function reply(data: unknown, status: number, origin: string) {
   return new Response(JSON.stringify(data), { status, headers: corsHeaders(origin) });
 }
 
@@ -25,7 +24,12 @@ async function sha256Hex(value: string): Promise<string> {
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
-  if (!origin || !ALLOWED_ORIGINS.has(origin)) return reply({ error: "Origin not allowed" }, 403, origin);
+  if (!origin || !ALLOWED_ORIGINS.has(origin)) {
+    return new Response(JSON.stringify({ error: "Origin not allowed" }), {
+      status: 403,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
   if (req.method === "OPTIONS") return new Response("ok", { status: 200, headers: corsHeaders(origin) });
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405, origin);
 
@@ -116,7 +120,7 @@ Deno.serve(async (req: Request) => {
         reward_amount: registration.reward_amount,
         created_at: registration.created_at,
       },
-    });
+    }, 200, origin);
   } catch (error) {
     console.error("Registration error:", error);
     return reply({ error: "Unexpected server error" }, 500, origin);

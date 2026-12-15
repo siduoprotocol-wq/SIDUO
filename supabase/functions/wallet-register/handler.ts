@@ -28,13 +28,13 @@ export async function handleRegistration(req: Request): Promise<Response> {
     if (!body) return reply({ error: "Invalid JSON request" }, 400, origin);
     const wallet = typeof body.wallet_address === "string" ? body.wallet_address.toLowerCase() : "";
     const chainId = body.chain_id;
-    const nonce = (typeof body.nonce === "string" ? body.nonce : "");
-    const signature = (typeof body.signature === "string" ? body.signature : "");
+    const nonce = typeof body.nonce === "string" ? body.nonce : "";
+    const signature = typeof body.signature === "string" ? body.signature : "";
     const inviteCode = (typeof body.invite_code === "string" ? body.invite_code : "").trim();
 
     if (!/^0x[a-f0-9]{40}$/.test(wallet)) return reply({ error: "Invalid wallet address" }, 400, origin);
     if (chainId !== 56) return reply({ error: "Please switch to BNB Smart Chain" }, 400, origin);
-    if (!nonce || nonce.length > 100) return reply({ error: "Invalid registration nonce" }, 400, origin);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(nonce)) return reply({ error: "Invalid registration nonce" }, 400, origin);
     if (!/^0x[0-9a-fA-F]{130}$/.test(signature)) return reply({ error: "Invalid wallet signature" }, 400, origin);
     if (!inviteCode || inviteCode.length > 80) return reply({ error: "A valid invitation code is required" }, 400, origin);
 

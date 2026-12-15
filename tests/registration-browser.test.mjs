@@ -103,6 +103,9 @@ for (const path of ["/register.html", "/portal/member/index.html"]) {
       assert.ok(await page.isDisabled("#registerBtn"));
       await page.click("#langBtn");
       assert.match(await page.textContent("#status"), /closed/);
+    } else {
+      const back = await page.locator("nav a").getAttribute("href");
+      assert.equal(new URL(back, page.url()).pathname, "/");
     }
     assert.deepEqual(calls, []);
     assert.ok(requests.every(p => [path, "/registration.js", "/favicon.ico"].includes(p)));

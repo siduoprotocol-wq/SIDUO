@@ -1,41 +1,67 @@
-# Invite-only registration setup
+# Invite-only registration
 
-This branch adds an invitation-code gate and hardens the existing wallet RPCs. Do not apply migrations or deploy Edge Functions to production until the registration flow has passed review and end-to-end tests.
+Registration stays closed in source. Neither the test workflow nor a push to
+`feature/member-registration-flow` deploys this project. Do not apply the test
+fixtures to Supabase. They create test roles and a simplified challenge issuer.
 
-## Create an invitation code
+## Automated checks
 
-1. Generate a long, random code offline (at least 32 random bytes; do not commit or send the plaintext code to GitHub).
-2. In the Supabase SQL editor, insert only its SHA-256 hash. The project has `pgcrypto` installed in the `extensions` schema:
+The registration workflow runs on changes to the member or registration pages,
+functions, migrations or test files. See
+[registration-test.yml](../.github/workflows/registration-test.yml) for the exact commands.
+
+- An empty PostgreSQL 17 container receives the minimal pre-existing table and
+  function signatures from `tests/fixture.sql`, then both migrations in timestamp
+  order. Tests cover RLS and privileges, nonce reuse and expiry, invite validity,
+  duplicate rollback and competing submissions from independent connections.
+- Local PostgREST connects only to the temporary database. The Deno tests use
+  ephemeral keys to sign the actual message, verify the recovered address and
+  insert through the registration RPC. Only the hash of the trimmed invite is
+  passed to PostgreSQL. The expected outcome is one pending registration.
+- Chrome runs the checked-in closed pages and a separate in-memory enabled copy.
+  Website and verification requests are intercepted. The enabled copy talks to
+  the same local Edge handlers and PostgREST through the loopback test adapter.
+  Test wallets sign locally. There is no transaction, token approval or payout.
+- Turnstile responses, the wallet extension and the legacy challenge issuer
+  are simulated. These tests do not verify an actual device, external captcha,
+  the existing rate limiter, or a hosted Supabase deployment.
+
+## Staging only
+
+1. Use a separate, reviewed development project with the existing registration,
+   challenge and rate-limit schema and real challenge RPCs already installed.
+   The two migrations in this repository are incremental. Do not start a
+   hosted project from the SQL fixtures.
+2. Apply `202612120001_invite_only_registration.sql` followed by
+   `202612130001_harden_wallet_rpc_search_path.sql` from `migrations/`.
+   Check the restricted grants and RLS using the target roles.
+3. Configure the staging site's exact HTTPS origin in the reviewed allowlist
+   and Turnstile settings. Keep the service key and captcha secret server-side.
+   Deploy **both** wallet functions with their handler files and shared module
+   together. The signable message format is validated exactly, so request a
+   fresh challenge after changing versions. Verify gateway and CORS handling
+   for pre-login calls using a publishable key and no user session.
+4. Only in a separate staging build, supply `endpoint`, `publishableKey` and
+   `siteKey` in the configuration of `registration.js`. The checked-in null
+   configuration disables account access, registration and the widget. Closing
+   the page alone does not disable older deployments or backend endpoints.
+5. Verify real Turnstile, the 30-second challenge rate limit and five-minute
+   expiry, a browser wallet on chain 56, cancellation, duplicate submission
+   and a single pending record. Check account and chain changes during signing.
+   Confirm the member and registration URLs behave as intended on direct visits.
+
+## Creating a test invitation
+
+Generate 32 random bytes on a trusted offline machine, encode them as 64 hex
+characters, and hash that exact text with SHA-256 (UTF-8, no trailing newline).
+Keep the plaintext out of SQL history, logs, commits and screenshots. Use only
+the resulting lowercase hexadecimal digest as a bound parameter in a private
+administrative database session. Set a short expiry and a single use.
 
 ```sql
-insert into public.registration_invites (code_hash, max_uses, expires_at, created_by)
-values (
-  encode(extensions.digest(convert_to('PASTE_RANDOM_CODE_HERE', 'UTF8'), 'sha256'), 'hex'),
-  1,
-  now() + interval '30 days',
-  'ADMIN_WALLET_ADDRESS'
-);
+insert into public.registration_invites (code_hash, max_uses, expires_at)
+values ($1, 1, now() + interval '1 hour');
 ```
 
-3. Give the plaintext code privately to the intended invitee. The database stores only the hash.
-4. Set `max_uses` to the intended number of registrations. Each successful registration consumes exactly one use.
-
-## Registration behavior
-
-- BNB Smart Chain (chain ID 56) only.
-- Cloudflare Turnstile is checked before a wallet challenge is issued.
-- The user signs a one-time, expiring wallet-ownership message.
-- The Edge Function verifies the recovered address.
-- A database RPC atomically validates/consumes the nonce and invitation code and creates a `pending` registration.
-- No token transfer, approval, or automatic reward payout occurs.
-- Registration remains invite-only; approval and reward distribution remain separate admin actions.
-
-## Development deployment order
-
-1. Apply `supabase/migrations/202612130001_harden_wallet_rpc_search_path.sql` to a reviewed Supabase development database. It hardens the existing SECURITY DEFINER RPC search paths and explicitly restricts execution to `service_role`.
-2. Apply `supabase/migrations/202612120001_invite_only_registration.sql` to the same development database.
-3. Deploy `supabase/functions/wallet-register/index.ts` to that development project with JWT verification disabled only because this endpoint performs wallet-signature verification itself and still enforces the allowed Origin.
-4. Confirm the existing `wallet-challenge` function and Turnstile secret are configured for the same official hostname.
-5. Run negative and positive end-to-end tests before any production deployment.
-
-The migrations are committed to the development branch only; they have not been applied to the connected production project.
+Share the plaintext only with the intended tester. Approval and reward
+distribution are separate operations and are outside this flow.

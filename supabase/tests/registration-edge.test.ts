@@ -50,6 +50,9 @@ Deno.test("signed BSC registration against local PostgREST and PostgreSQL", asyn
       assert.equal((await handleRegistration(request({ ...data, signature: wrong }))).status, 401);
       assert.equal((await handleRegistration(request(data,"https://www.siduoprotocol.com"))).status, 401);
       assert.equal((await handleRegistration(request({ ...data, nonce: "wrong" }))).status, 400);
+      assert.equal((await handleRegistration(request({ ...data, nonce: crypto.randomUUID() }))).status, 400);
+      assert.equal((await handleRegistration(request({ ...data, invite_code: ["test-invite-01"] }))).status, 400);
+      assert.equal((await handleRegistration(request({ ...data, chain_id: [56] }))).status, 400);
       assert.equal((await handleRegistration(request({ ...data, invite_code: "invalid" }))).status, 403);
     });
     await t.step("valid signature and invite create a pending record with CORS", async () => {

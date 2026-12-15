@@ -8,7 +8,7 @@
 :root{color-scheme:dark;--bg:#0b0e14;--panel:#151b25;--line:#303b4d;--gold:#e6c77b;--text:#f4f6fa;--muted:#aab5c5;--green:#83d5ae;--yellow:#f0ce75;--red:#f09b9b}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#29334a,#0b0e14 65%);color:var(--text);font:16px/1.7 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
 main{max-width:980px;margin:auto;padding:36px 20px 64px}.top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:28px}.brand{font-weight:850;letter-spacing:.12em;color:var(--gold)}a{color:var(--gold);text-decoration:none}.back{font-size:14px;color:var(--muted)}
-h1{font-size:clamp(30px,5vw,46px);line-height:1.2;margin:10px 0;color:var(--gold)}.sub{color:var(--muted);max-width:780px}.updated{font-size:13px;color:var(--muted);margin:16px 0 26px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.2;margin:10px 0;color:var(--gold)}.sub{color:var(--muted);max-width:780px}.updated{overflow-wrap:anywhere;font-size:13px;color:var(--muted);margin:16px 0 26px}
 .notice{padding:15px 18px;border:1px solid #78632e;background:#2a2417;border-radius:12px;color:#f4dda0;margin:20px 0 28px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card{background:linear-gradient(145deg,#192230,#121822);border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}.card h2{font-size:19px;margin:0 0 12px;color:var(--gold)}.card p{color:var(--muted);margin:8px 0}.tag{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:2px 9px;font-size:12px;margin:2px 4px 2px 0}.done{color:var(--green)}.work{color:var(--yellow)}.blocked{color:var(--red)}
 ul{padding-left:20px;margin:10px 0;color:var(--muted)}li{margin:7px 0}.wide{margin-top:14px}.small{font-size:13px;color:var(--muted)}footer{border-top:1px solid var(--line);margin-top:30px;padding-top:20px;color:var(--muted);font-size:13px}
@@ -19,49 +19,41 @@ ul{padding-left:20px;margin:10px 0;color:var(--muted)}li{margin:7px 0}.wide{marg
 <div class="top"><a class="brand" href="./">SIDUO / SO</a><a class="back" href="./">← 返回官网首页</a></div>
 <div class="small">PROJECT DEVELOPMENT · 项目开发公开进度</div>
 <h1>SIDUO 开发进度</h1>
-<p class="sub">本页面记录会员注册、钱包登录、会员中心与管理后台的实际开发状态。我们将代码提交、数据库执行、测试通过和正式上线分开说明，避免把开发中的功能误认为已经可用。</p>
-<div class="updated">进度核验日期：2026 年 12 月 13 日 · 开发分支：feature/member-registration-flow</div>
-<div class="notice"><strong>重要说明：</strong>以下会员系统仍处于开发与安全验证阶段。开发分支代码尚未等同于官网正式上线；当前页面不代表用户已经可以使用完整会员注册、登录或奖励领取功能。</div>
+<p class="sub">会员注册已在隔离测试环境中跑通。测试钱包签署注册消息后，系统会校验签名和邀请码，生成一条待审核记录。</p>
+<div class="updated">2026 年 12 月 15 日核验 · feature/member-registration-flow</div>
+<div class="notice"><strong>会员注册仍未正式开放。</strong> 请勿通过旧链接连接钱包或签名。本轮测试未使用用户钱包，也未发放 SO。</div>
 <div class="grid">
-<section class="card"><h2>已完成的开发工作</h2>
-<span class="tag done">代码已提交</span>
+<section class="card"><h2>邀请码与数据库</h2>
+<span class="tag done">10 项数据库测试通过</span>
 <ul>
-<li>官网已有中英文项目介绍、SO 代币信息、资源入口及会员中心入口。</li>
-<li>注册页已加入邀请码输入流程。</li>
-<li>开发分支已包含钱包挑战、钱包注册 Edge Function 和邀请码注册数据库迁移文件。</li>
-<li>修复了邀请码迁移 SQL 的语法问题，并修复钱包签名挑战消息的换行格式。</li>
-<li>钱包签名流程设计为一次性 nonce、有效期校验，并明确签名不授权代币转账。</li>
+<li>在临时 PostgreSQL 17 数据库中执行了两份迁移脚本，并核对表和函数的访问权限。</li>
+<li>停用、过期、用完或不存在的邀请码均无法注册。</li>
+<li>两个钱包争用最后一个名额时，只有一个成功。重复注册不会多扣名额。</li>
 </ul></section>
-<section class="card"><h2>数据库当前状态</h2>
-<span class="tag work">部分基础表存在</span>
+<section class="card"><h2>签名与注册接口</h2>
+<span class="tag done">5 个集成测试步骤通过</span>
 <ul>
-<li>Supabase 中已存在 registrations、wallet_challenges、reward_distributions、admin_wallets 等基础表。</li>
-<li>当前数据库尚未发现 registration_invites 邀请码表。</li>
-<li>邀请码注册迁移尚未应用到数据库。</li>
-<li>数据库存在基础会员记录；完整邀请码注册联调尚未通过验证。</li>
+<li>使用临时钱包签名，服务端校验钱包地址、域名、网络、有效期和一次性验证码。</li>
+<li>已验证不匹配的签名、错误的网络和重复使用的签名会被拒绝。</li>
+<li>提交成功后仅创建待审核记录。奖励另行审核。</li>
 </ul></section>
-<section class="card"><h2>仍在开发的功能</h2>
-<span class="tag work">开发中 / 待验证</span>
+<section class="card"><h2>浏览器注册流程</h2>
+<span class="tag done">10 项 Chrome 测试通过</span>
 <ul>
-<li>邀请码创建、使用次数控制及过期校验的数据库联调。</li>
-<li>钱包签名登录与会员身份会话。</li>
-<li>会员中心资料展示、注册状态和 SO 奖励审核状态。</li>
-<li>管理员登录、会员审核、操作审计及奖励记录后台。</li>
-<li>手机钱包内置浏览器的真实设备兼容性测试。</li>
+<li>开发版会员中心和注册直达页默认关闭，访问时不会请求钱包权限。</li>
+<li>在测试中启用页面后，已验证切换钱包或网络、取消签名、签名内容异常和重复点击等情况。</li>
+<li>测试使用模拟钱包扩展、人机验证和简化的签名消息签发服务。</li>
 </ul></section>
-<section class="card"><h2>测试与上线状态</h2>
-<span class="tag blocked">尚未正式上线</span>
+<section class="card"><h2>正式环境与后续工作</h2>
+<span class="tag blocked">尚未上线</span>
 <ul>
-<li>已完成部分代码级检查及 GitHub 文件回读。</li>
-<li>邀请码数据库迁移：未执行。</li>
-<li>完整端到端注册测试：未完成。</li>
-<li>真实手机钱包签名测试：未完成。</li>
-<li>会员中心及管理后台：尚未作为完整功能正式发布。</li>
-<li>SO 奖励发放：不在注册流程中自动执行，仍需独立审核。</li>
+<li>正式数据库尚未执行邀请码迁移。官网旧页面未在本轮更新。</li>
+<li>还需在独立预发布环境验证真实钱包、Turnstile 人机验证和请求频率限制。</li>
+<li>会员登录、个人中心、管理员审核和奖励发放仍未开放。</li>
 </ul></section>
 </div>
-<section class="card wide"><h2>开发原则与安全说明</h2>
-<p>会员身份以钱包地址为基础。登录签名仅用于证明钱包控制权，不请求助记词或私钥，不代表代币授权，也不会触发转账。正式发布前，需要完成数据库权限检查、邀请码并发与防重放测试、异常输入测试及真实钱包测试。</p>
-<p class="small">代码仓库：<a href="https://github.com/siduoprotocol-wq/SIDUO">GitHub / SIDUO</a> · 页面状态以实际核验结果为准。生产环境变更须经授权并完成测试。</p></section>
-<footer>© SIDUO · 本页面用于公开项目开发状态，不构成上线承诺或投资建议。</footer>
+<section class="card wide"><h2>查看测试记录</h2>
+<p><a href="https://github.com/siduoprotocol-wq/SIDUO/actions/runs/49495167117">数据库、签名与浏览器测试 ↗</a>　<a href="https://github.com/siduoprotocol-wq/SIDUO/actions/runs/49494656539">后端类型检查 ↗</a></p>
+<p class="small">以上结果来自隔离测试环境。真实钱包扩展和线上人机验证仍需单独验收。</p></section>
+<footer>© SIDUO · 本页面仅记录开发与测试进度。</footer>
 </main></body></html>

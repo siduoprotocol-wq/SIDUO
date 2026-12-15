@@ -1,0 +1,50 @@
+name: Registration regression tests
+on:
+  push:
+    branches: [feature/member-registration-flow]
+    paths:
+      - "supabase/**"
+      - "register.html"
+      - "portal/member/**"
+      - "tests/**"
+      - ".github/workflows/registration-test.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - "register.html"
+      - "portal/member/**"
+      - "tests/**"
+      - ".github/workflows/registration-test.yml"
+permissions:
+  contents: read
+concurrency:
+  group: registration-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  database:
+    name: PostgreSQL 17 migrations and registration
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: siduo_registration_test
+          POSTGRES_PASSWORD: local-test-only
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d siduo_registration_test"
+          --health-interval 3s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run migrations, permissions, rollback and concurrency tests
+        env:
+          SIDUO_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: node --test supabase/tests/registration-db.test.mjs

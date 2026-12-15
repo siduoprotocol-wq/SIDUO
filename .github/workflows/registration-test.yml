@@ -48,3 +48,24 @@ jobs:
         env:
           SIDUO_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
         run: node --test supabase/tests/registration-db.test.mjs
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Verify the Edge handlers using local PostgREST and ephemeral accounts
+        env:
+          SIDUO_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+          PGPASSWORD: local-test-only
+        run: |
+          set -euo pipefail
+          psql -X -w -v ON_ERROR_STOP=1 -1 -h 127.0.0.1 -p "$SIDUO_TEST_PORT" -U postgres \
+            -d siduo_registration_test -f supabase/tests/edge-fixture.sql
+          docker run --detach --name siduo-postgrest --network host \
+            -e PGRST_DB_URI="postgres://postgres:local-test-only@127.0.0.1:$SIDUO_TEST_PORT/siduo_registration_test" \
+            -e PGRST_JWT_SECRET=siduo-local-only-test-signing-secret-123456 \
+            -e PGRST_DB_ANON_ROLE=anon -e PGRST_SERVER_HOST=127.0.0.1 -e PGRST_SERVER_PORT=3355 \
+            postgrest/postgrest:v14.1
+          trap 'docker logs siduo-postgrest; docker rm -f siduo-postgrest' EXIT
+          curl --fail --retry 10 --retry-connrefused --retry-delay 1 -sS http://127.0.0.1:3355/ -o /dev/null
+          deno test --no-lock --allow-net=127.0.0.1:3355 \
+            --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,TURNSTILE_SECRET_KEY \
+            supabase/tests/registration-edge.test.ts

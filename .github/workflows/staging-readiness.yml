@@ -16,13 +16,16 @@ jobs:
           node --input-type=module <<'JS'
           import { appendFileSync } from "node:fs";
           const base = "https://vzqrbdgdbqfhunuthmiz.supabase.co/functions/v1/";
-          const origin = "https://siduoprotocol.com";
+          const origin = "https://staging.siduoprotocol.com";
           const report = msg => {
             console.log(msg);
             appendFileSync(process.env.GITHUB_STEP_SUMMARY, msg+"\n\n");
           };
           report("SIDUO staging only. Empty POST bodies must be rejected before any wallet or database operation.");
           for (const name of ["wallet-register", "wallet-member", "wallet-admin", "wallet-challenge"]) {
+            const blocked = await fetch(base+name, {method:"OPTIONS", headers:{Origin:"https://siduoprotocol.com"}, redirect:"error",signal:AbortSignal.timeout(15000)});
+            report(name+" production origin HTTP "+blocked.status);
+            if (blocked.status !== 403) process.exitCode = 1;
             const res = await fetch(base+name, {
               method:"POST", headers:{"Content-Type":"application/json", Origin:origin},
               body:"{}",redirect:"error",signal:AbortSignal.timeout(30000)

@@ -4,8 +4,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="SIDUO community registration reward page">
-<title>SIDUO — Community Rewards</title>
+<meta name="description" content="SIDUO invitation-only membership pilot">
+<title>SIDUO — Membership Pilot</title>
 
 <script src="./registration.js" defer></script>
 
@@ -37,9 +37,8 @@ h1{font-size:clamp(38px,7vw,64px);line-height:1.08;margin:14px 0;color:var(--gol
 .lead{max-width:680px;margin:14px auto;color:var(--muted);font-size:17px}
 .layout{display:grid;grid-template-columns:1.1fr .9fr;gap:18px;align-items:stretch;margin:26px auto 56px}
 .card{background:linear-gradient(145deg,#171a21,#101218);border:1px solid var(--line);border-radius:20px;padding:26px;min-width:0}
-.reward{display:flex;flex-direction:column;justify-content:center;min-height:250px;background:linear-gradient(145deg,#252117,#14151a);border-color:#645332}
-.reward-label{color:var(--gold);font-size:12px;letter-spacing:.18em}
-.reward-amount{font-size:clamp(52px,8vw,76px);font-weight:850;line-height:1.1;color:var(--gold2);margin:12px 0}
+.pilot{display:flex;flex-direction:column;justify-content:center;min-height:250px;background:linear-gradient(145deg,#252117,#14151a);border-color:#645332}
+.pilot-label{color:var(--gold);font-size:12px;letter-spacing:.18em}
 .muted{color:var(--muted)}
 h2{margin:0 0 12px;color:var(--gold2);font-size:24px}
 label{display:block;margin:18px 0 7px;color:var(--muted);font-size:14px}
@@ -78,29 +77,21 @@ footer{border-top:1px solid var(--line);padding:25px 0 38px;color:var(--muted);f
 
 <main class="wrap">
   <section class="hero">
-    <div class="eyebrow" data-en="SIDUO COMMUNITY REWARDS" data-zh="SIDUO 社区奖励计划">SIDUO 社区奖励计划</div>
+    <div class="eyebrow" data-en="SIDUO MEMBERSHIP PILOT" data-zh="SIDUO 会员试运行">SIDUO 会员试运行</div>
     <h1>JOIN SIDUO</h1>
     <p class="lead"
-       data-en="Join the SIDUO community and take part in ecosystem activities. Eligible new members may receive a one-time registration reward, subject to verification and the published program rules."
-       data-zh="加入 SIDUO 社区，参与生态活动。符合条件的新用户可申请一次性注册奖励，具体以资格审核及正式公布的活动规则为准。">
-       加入 SIDUO 社区，参与生态活动。符合条件的新用户可申请一次性注册奖励，具体以资格审核及正式公布的活动规则为准。
+       data-en="Registration is by invitation only. Review updates your membership status only; no SO will be distributed in this pilot."
+       data-zh="仅限邀请码试运行。审核只更新会员状态，本次不发放 SO。">
+       仅限邀请码试运行。审核只更新会员状态，本次不发放 SO。
     </p>
   </section>
 
   <section class="layout">
-    <div class="card reward">
-      <div class="reward-label" data-en="NEW MEMBER REWARD" data-zh="新用户注册奖励">新用户注册奖励</div>
-      <div class="reward-amount">10 SO</div>
-      <div class="muted"
-           data-en="One-time reward per eligible participant"
-           data-zh="每位符合条件的参与者限领取一次">
-        每位符合条件的参与者限领取一次
-      </div>
-      <div class="notice"
-           data-en="Registration is subject to verification and approval. Rewards are not automatically transferred when you register."
-           data-zh="注册后需要经过资格审核及管理员批准。提交注册不会自动收到 SO 代币。">
-        注册后需要经过资格审核及管理员批准。提交注册不会自动收到 SO 代币。
-      </div>
+    <div class="card pilot">
+      <div class="pilot-label" data-en="INVITATION ONLY" data-zh="仅限邀请">仅限邀请</div>
+      <p class="muted"
+         data-en="Submit your application with an invitation code and wait for an administrator to review it."
+         data-zh="使用邀请码提交申请，等待管理员审核。">使用邀请码提交申请，等待管理员审核。</p>
     </div>
 
     <div class="card">
@@ -154,13 +145,13 @@ footer{border-top:1px solid var(--line);padding:25px 0 38px;color:var(--muted);f
     </div>
     <div class="step">
       <b data-en="02 · Verify" data-zh="02 · 审核">02 · 审核</b>
-      <span class="muted" data-en="The system checks eligibility and duplicate claims."
-        data-zh="系统检查参与资格及重复领取情况。">系统检查参与资格及重复领取情况。</span>
+      <span class="muted" data-en="An administrator reviews your application."
+        data-zh="管理员审核你的会员申请。">管理员审核你的会员申请。</span>
     </div>
     <div class="step">
-      <b data-en="03 · Distribution" data-zh="03 · 发放">03 · 发放</b>
-      <span class="muted" data-en="Approved rewards are distributed under the official rules."
-        data-zh="审核通过后，按照正式规则发放奖励。">审核通过后，按照正式规则发放奖励。</span>
+      <b data-en="03 · Check status" data-zh="03 · 查看状态">03 · 查看状态</b>
+      <span class="muted" data-en="Sign in to the member portal to see the review result."
+        data-zh="登录会员中心查看审核结果。">登录会员中心查看审核结果。</span>
     </div>
   </section>
 </main>

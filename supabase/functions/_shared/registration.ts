@@ -1,8 +1,15 @@
-export const allowedOrigins = new Set([
+const productionOrigins = new Set([
   "https://siduoprotocol.com",
   "https://www.siduoprotocol.com",
   "https://siduoprotocol-wq.github.io",
 ]);
+export const allowedOrigins = {
+  has(origin: string) {
+    return Deno.env.get("SUPABASE_URL") === "https://vzqrbdgdbqfhunuthmiz.supabase.co"
+      ? origin === "https://staging.siduoprotocol.com"
+      : productionOrigins.has(origin);
+  },
+};
 
 export function headers(origin: string) {
   return {

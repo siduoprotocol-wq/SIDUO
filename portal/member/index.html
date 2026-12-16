@@ -47,6 +47,16 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
 .primary{cursor:pointer}
 .primary:disabled{cursor:not-allowed;opacity:.55}
 @media(max-width:560px){.wrap{padding-top:24px}.card{padding:22px 18px}.features{grid-template-columns:1fr}.detect{white-space:normal;text-align:right}}
+[hidden]{display:none!important}
+#account{overflow-wrap:anywhere;font:14px/1.6 monospace}
+#memberView dl{margin:22px 0;border-block:1px solid var(--line);padding:10px 0}
+#memberView dl div{display:flex;justify-content:space-between;gap:14px;padding:12px 0;font-size:14px}
+#memberView dt{color:var(--muted)}
+#memberView dd{margin:0;text-align:right}
+#reviewStatus{color:var(--gold2);font-weight:700}
+#memberNotice{min-height:1.5em;margin-bottom:12px}
+#memberView button{margin:0 8px 8px 0}
+#memberAccess a{color:var(--gold2)}
 </style>
 </head>
 <body>
@@ -58,6 +68,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
 
   <section class="card">
     <h1>SIDUO (SO) 会员中心</h1>
+    <div id="reviewLock">
     <p class="lead">SIDUO 会员注册功能正在进行安全复核。复核完成并通过测试后，才会开放钱包连接、签名验证与邀请码注册。</p>
 
     <div class="notice">安全复核期间：钱包连接、账户读取、签名登录及注册入口均已关闭。当前页面不会检测钱包提供商，也不会调用任何钱包接口。</div>
@@ -87,29 +98,30 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
       <div class="feature"><b>邀请注册</b><span>开放后按正式规则验证邀请码</span></div>
       <div class="feature"><b>资产隔离</b><span>会员验证与资产交易严格分离</span></div>
     </div>
+    </div>
+    <div id="memberAccess" hidden>
+      <p id="memberNotice" class="lead" role="status" aria-live="polite">使用提交申请时的钱包登录，查看审核进度。</p>
+      <div id="signIn">
+        <div class="notice">请核对钱包中的网站域名和登录用途。登录无需转账、代币授权或助记词。</div>
+        <div id="captcha"></div>
+        <button class="primary" id="login" disabled>连接钱包并签名登录</button>
+        <p class="note">使用 BNB Smart Chain 浏览器钱包。还没有申请？<a href="../../register.html">前往邀请注册</a></p>
+      </div>
+      <div id="memberView" hidden>
+        <div class="walletbox"><div class="walletcopy"><strong>当前钱包</strong><span id="account"></span></div></div>
+        <dl>
+          <div><dt>申请状态</dt><dd id="reviewStatus"></dd></div>
+          <div><dt>提交时间</dt><dd id="submittedAt"></dd></div>
+          <div><dt>审核时间</dt><dd id="reviewedAt"></dd></div>
+        </dl>
+        <button class="provider-choice" id="refresh">刷新状态</button>
+        <button class="provider-choice" id="logout">退出登录</button>
+        <p class="note">登录有效期为 5 分钟。刷新页面或切换钱包会退出本页。审核通过后，奖励发放进度需另行确认。</p>
+      </div>
+    </div>
   </section>
-  <footer>SIDUO Member Center · BNB Smart Chain<br>当前版本处于安全复核阶段；钱包连接、签名登录及会员注册均未开放。</footer>
+  <footer>SIDUO Member Center · BNB Smart Chain</footer>
 </main>
-<script>
-(() => {
-  // Security-review lock: intentionally perform no wallet discovery,
-  // account access, signing, transaction, or token-approval requests.
-  const connectBtn = document.getElementById("connectBtn");
-  const choices = document.getElementById("providerChoices");
-  const connectedPanel = document.getElementById("connectedPanel");
-  if (connectBtn) {
-    connectBtn.disabled = true;
-    connectBtn.textContent = "安全复核期间暂不可连接";
-  }
-  if (choices) {
-    choices.replaceChildren();
-    choices.hidden = true;
-  }
-  if (connectedPanel) {
-    connectedPanel.replaceChildren();
-    connectedPanel.hidden = true;
-  }
-})();
-</script>
+<script src="./member.js" defer></script>
 </body>
 </html>

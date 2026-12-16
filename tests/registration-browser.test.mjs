@@ -6,7 +6,7 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 
 let browser;
 const origin = "https://siduoprotocol.com";
-const pageJS = readFileSync("registration.js", "utf8");
+const memberPath = "/portal/member/index.html";
 before(async () => {
   browser = await chromium.launch({ channel: "chrome", args: ["--host-resolver-rules=MAP * ~NOTFOUND"] });
 });
@@ -53,7 +53,8 @@ async function openPage(t, mode, path = "/register.html") {
     if (url.origin === origin && ["/register.html", "/portal/member/index.html"].includes(name)) {
       return route.fulfill({ path: "." + name, contentType: "text/html; charset=utf-8" });
     }
-    if (url.origin === origin && name === "/registration.js") {
+    if (url.origin === origin && ["/registration.js", "/portal/member/member.js"].includes(name)) {
+      const pageJS = readFileSync("." + name, "utf8");
       // Activating only the in-memory copy keeps every checked-in page closed.
       const enabled = pageJS.replace("const config = null;",
         'const config = {endpoint: "https://test.invalid", siteKey: "dummy", publishableKey: "dummy"};');
@@ -62,7 +63,7 @@ async function openPage(t, mode, path = "/register.html") {
     if (url.href === "https://challenges.cloudflare.com/turnstile/v0/api.js") {
       return route.fulfill({ body: "window.turnstile = { reset() {} };", contentType: "application/javascript" });
     }
-    if (url.origin === "https://test.invalid" && /^\/functions\/v1\/wallet-(register|challenge)$/.test(name)) {
+    if (url.origin === "https://test.invalid" && /^\/functions\/v1\/wallet-(register|challenge|member)$/.test(name)) {
       const result = await fetch("http://127.0.0.1:3388" + name, {
         method: req.method(), body: req.postData(),
         headers: { Origin: req.headers().origin ?? origin, "Content-Type": "application/json" },
@@ -77,7 +78,7 @@ async function openPage(t, mode, path = "/register.html") {
   });
   await page.goto(origin + path);
   t.after(() => assert.deepEqual(errors, []));
-  return { page, calls, requests };
+  return { page, calls, requests, address };
 }
 
 async function attempt(t, mode) {
@@ -104,11 +105,12 @@ for (const path of ["/register.html", "/portal/member/index.html"]) {
       await page.click("#langBtn");
       assert.match(await page.textContent("#status"), /closed/);
     } else {
+      assert.equal(await page.isVisible("#memberAccess"),false);
       const back = await page.locator("nav a").getAttribute("href");
       assert.equal(new URL(back, page.url()).pathname, "/");
     }
     assert.deepEqual(calls, []);
-    assert.ok(requests.every(p => [path, "/registration.js", "/favicon.ico"].includes(p)));
+    assert.ok(requests.every(p => [path, "/registration.js", "/portal/member/member.js", "/favicon.ico"].includes(p)));
   });
 }
 for (const [mode, expected] of [
@@ -141,4 +143,53 @@ test("Chrome to database: one signed pending application, locked after success, 
   assert.ok(await page.isDisabled("#registerBtn"));
   assert.equal(await page.inputValue("#wallet"), "");
   assert.equal(await page.isEnabled("#inviteCode"), true);
+});
+
+async function signIn(page) {
+  await page.evaluate(() => window.memberVerified("ok"));
+  await page.click("#login");
+}
+for (const [mode, notice] of [
+  ["unregistered","暂无注册申请"],["tamper","消息校验失败"],
+  ["account","已改变"],["network","已改变"],["cancel","已取消"],
+]) {
+  test("member login: " + mode, async t => {
+    const { page, calls, requests } = await openPage(t, mode, memberPath);
+    await signIn(page);
+    await page.locator("#memberNotice", {hasText:notice}).waitFor();
+    assert.ok(await page.isHidden("#memberView"));
+    assert.equal(await page.textContent("#account"), "");
+    assert.equal(calls.filter(x => x === "personal_sign").length, mode === "tamper" ? 0 : 1);
+    assert.equal(requests.filter(x => x.endsWith("wallet-member")).length,mode === "unregistered" ? 1 : 0);
+  });
+}
+test("registered member can sign in, refresh without signing, log out and clear on wallet change", async t => {
+  const { page, calls, requests, address } = await openPage(t,"member");
+  await page.click("#connectBtn");
+  await page.waitForFunction(() => document.querySelector("#wallet").value.length === 42);
+  await page.fill("#inviteCode","member-invite");
+  await page.evaluate(() => window.onTurnstileSuccess("ok"));
+  await page.click("#registerBtn");
+  await page.locator("#status", {hasText:"等待管理员审核"}).waitFor();
+  await page.goto(origin + memberPath);
+  await signIn(page);
+  await page.locator("#memberView").waitFor();
+  assert.equal(await page.textContent("#account"),address);
+  assert.equal(await page.textContent("#reviewStatus"),"等待审核");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length),0);
+  await page.click("#refresh");
+  await page.waitForFunction(() => !document.querySelector("#refresh").disabled);
+  assert.equal(calls.filter(m => m === "personal_sign").length,2);
+  assert.equal(requests.filter(p => p.endsWith("wallet-member")).length,2);
+  await page.click("#logout");
+  assert.ok(await page.isHidden("#memberView"));
+  assert.equal(await page.textContent("#account"),"");
+  assert.ok(await page.isDisabled("#login"));
+  await signIn(page);
+  await page.locator("#memberView").waitFor();
+  await page.evaluate(() => window.changeAccount());
+  assert.ok(await page.isHidden("#memberView"));
+  assert.equal(await page.textContent("#reviewStatus"),"");
+  assert.equal(await page.textContent("#account"),"");
 });

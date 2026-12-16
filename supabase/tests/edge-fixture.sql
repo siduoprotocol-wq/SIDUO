@@ -18,7 +18,8 @@ begin
 end $$;
 grant select on public.wallet_challenges to service_role;
 insert into public.registration_invites(code_hash, max_uses, expires_at)
-values (encode(sha256(convert_to('browser-invite','UTF8')),'hex'),1,now()+interval '1 hour'),
+values (encode(sha256(convert_to('member-invite','UTF8')),'hex'),1,now()+interval '1 hour'),
+       (encode(sha256(convert_to('browser-invite','UTF8')),'hex'),1,now()+interval '1 hour'),
        (encode(sha256(convert_to('test-invite-01','UTF8')),'hex'),1,now()+interval '1 hour');
 
 -- Test equivalent of the existing single-use RPC. Keep execute grants from the migration.

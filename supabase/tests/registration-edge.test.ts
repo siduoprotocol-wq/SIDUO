@@ -1,3 +1,4 @@
+import { SignJWT } from "npm:jose@6.1.0";
 import { handleMember } from "../functions/wallet-member/handler.ts";
 import { installLocalServices } from "./local-services.ts";
 import assert from "node:assert/strict";
@@ -98,6 +99,13 @@ Deno.test("signed BSC registration against local PostgREST and PostgreSQL", asyn
       assert.equal((await handleMember(request(query,"https://www.siduoprotocol.com"))).status,401);
       assert.equal((await handleMember(request(query,"https://example.invalid"))).status,403);
       const secret = Deno.env.get("MEMBER_SESSION_SECRET")!;
+      const now = Math.floor(Date.now()/1000);
+      assert.ok(view.expires_at <= (now+300)*1000 && view.expires_at > now*1000);
+      const expired = await new SignJWT({ scope: "self:registration" })
+        .setProtectedHeader({alg:"HS256",typ:"JWT"}).setIssuer("siduo:member-status")
+        .setSubject(view.wallet).setAudience(origin).setIssuedAt(now-100).setExpirationTime(now-1)
+        .sign(new TextEncoder().encode(secret));
+      assert.equal((await handleMember(request({action:"status",session:expired}))).status,401);
       Deno.env.delete("MEMBER_SESSION_SECRET");
       try { assert.equal((await handleMember(request(query))).status,503); }
       finally { Deno.env.set("MEMBER_SESSION_SECRET", secret); }

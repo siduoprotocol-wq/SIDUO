@@ -37,18 +37,39 @@ functions, migrations or test files. See
    Check the restricted grants and RLS using the target roles.
 3. Configure the staging site's exact HTTPS origin in the reviewed allowlist
    and Turnstile settings. Keep the service key and captcha secret server-side.
-   Deploy **both** wallet functions with their handler files and shared module
-   together. The signable message format is validated exactly, so request a
+   Set a dedicated `MEMBER_SESSION_SECRET` on the server (32 random bytes
+   encoded as 64 hex characters). Never reuse a database key or JWT secret.
+   Deploy `wallet-challenge`, `wallet-register` and `wallet-member` with their
+   handlers and shared modules together. The signable message format is validated exactly, so request a
    fresh challenge after changing versions. Verify gateway and CORS handling
    for pre-login calls using a publishable key and no user session.
 4. Only in a separate staging build, supply `endpoint`, `publishableKey` and
-   `siteKey` in the configuration of `registration.js`. The checked-in null
+   `siteKey` in the configuration of `registration.js` and `portal/member/member.js`.
+   The checked-in null
    configuration disables account access, registration and the widget. Closing
    the page alone does not disable older deployments or backend endpoints.
 5. Verify real Turnstile, the 30-second challenge rate limit and five-minute
    expiry, a browser wallet on chain 56, cancellation, duplicate submission
    and a single pending record. Check account and chain changes during signing.
    Confirm the member and registration URLs behave as intended on direct visits.
+
+## Read-only member sign-in
+
+The member page requests a separate `member-login` challenge. It shares the
+existing per-wallet challenge slot and cooldown with registration. Requesting
+a new challenge replaces the previous one. Verify that the hosted
+`consume_wallet_challenge` RPC returns one row with `message` and `valid` and
+consumes a matching nonce atomically. CI uses a test implementation.
+
+Login accepts a signed chain 56 message and reads the signer's registration.
+Only a registered wallet receives a five-minute read-only token. A pending
+application gives access to its status, with no administrative or payment
+rights. A refresh reads the latest status without extending the expiration.
+The token is specific to this endpoint and origin. Do not log request bodies
+or use this token as a Supabase credential. No client storage is used.
+Logout and wallet changes clear the page's in-memory token. A copied token
+remains valid until expiry or server secret rotation. Do not extend this
+read-only mechanism to write actions.
 
 ## Creating a test invitation
 

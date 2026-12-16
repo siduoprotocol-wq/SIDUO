@@ -19,9 +19,9 @@ ul{padding-left:20px;margin:10px 0;color:var(--muted)}li{margin:7px 0}.wide{marg
 <div class="top"><a class="brand" href="./">SIDUO / SO</a><a class="back" href="./">← 返回官网首页</a></div>
 <div class="small">PROJECT DEVELOPMENT · 项目开发公开进度</div>
 <h1>SIDUO 开发进度</h1>
-<p class="sub">会员注册已在隔离测试环境中跑通。测试钱包签署注册消息后，系统会校验签名和邀请码，生成一条待审核记录。</p>
-<div class="updated">2026 年 12 月 15 日核验 · feature/member-registration-flow</div>
-<div class="notice"><strong>会员注册仍未正式开放。</strong> 请勿通过旧链接连接钱包或签名。本轮测试未使用用户钱包，也未发放 SO。</div>
+<p class="sub">隔离测试已跑通邀请注册、钱包登录和本人申请查询。登录后可查看审核状态、申请时间和审核时间。</p>
+<div class="updated">2026 年 12 月 16 日核验 · feature/member-registration-flow</div>
+<div class="notice"><strong>会员注册和登录仍未正式开放。</strong> 请勿通过旧链接连接钱包或签名。本轮测试未使用用户钱包，也未发放 SO。</div>
 <div class="grid">
 <section class="card"><h2>邀请码与数据库</h2>
 <span class="tag done">10 项数据库测试通过</span>
@@ -31,17 +31,18 @@ ul{padding-left:20px;margin:10px 0;color:var(--muted)}li{margin:7px 0}.wide{marg
 <li>两个钱包争用最后一个名额时，只有一个成功。重复注册不会多扣名额。</li>
 </ul></section>
 <section class="card"><h2>签名与注册接口</h2>
-<span class="tag done">5 个集成测试步骤通过</span>
+<span class="tag done">7 个集成测试步骤通过</span>
 <ul>
 <li>使用临时钱包签名，服务端校验钱包地址、域名、网络、有效期和一次性验证码。</li>
 <li>已验证不匹配的签名、错误的网络和重复使用的签名会被拒绝。</li>
-<li>提交成功后仅创建待审核记录。奖励另行审核。</li>
+<li>注册和登录使用不同的签名。登录凭证仅限查询本人的申请，有效期为 5 分钟。</li>
 </ul></section>
 <section class="card"><h2>浏览器注册流程</h2>
-<span class="tag done">10 项 Chrome 测试通过</span>
+<span class="tag done">16 项 Chrome 测试通过</span>
 <ul>
 <li>开发版会员中心和注册直达页默认关闭，访问时不会请求钱包权限。</li>
 <li>在测试中启用页面后，已验证切换钱包或网络、取消签名、签名内容异常和重复点击等情况。</li>
+<li>已验证无需重新签名即可刷新状态。退出或切换账户时，页面清空本人信息。</li>
 <li>测试使用模拟钱包扩展、人机验证和简化的签名消息签发服务。</li>
 </ul></section>
 <section class="card"><h2>正式环境与后续工作</h2>
@@ -49,11 +50,11 @@ ul{padding-left:20px;margin:10px 0;color:var(--muted)}li{margin:7px 0}.wide{marg
 <ul>
 <li>正式数据库尚未执行邀请码迁移。官网旧页面未在本轮更新。</li>
 <li>还需在独立预发布环境验证真实钱包、Turnstile 人机验证和请求频率限制。</li>
-<li>会员登录、个人中心、管理员审核和奖励发放仍未开放。</li>
+<li>会员中心当前仅在测试中展示本人申请进度。管理员审核和奖励发放仍未开放。</li>
 </ul></section>
 </div>
 <section class="card wide"><h2>查看测试记录</h2>
-<p><a href="https://github.com/siduoprotocol-wq/SIDUO/actions/runs/49495167117">数据库、签名与浏览器测试 ↗</a>　<a href="https://github.com/siduoprotocol-wq/SIDUO/actions/runs/49494656539">后端类型检查 ↗</a></p>
+<p><a href="https://github.com/siduoprotocol-wq/SIDUO/actions/runs/49687336124">数据库、签名与浏览器测试 ↗</a>　<a href="https://github.com/siduoprotocol-wq/SIDUO/actions/runs/49687084266">后端类型检查 ↗</a></p>
 <p class="small">以上结果来自隔离测试环境。真实钱包扩展和线上人机验证仍需单独验收。</p></section>
 <footer>© SIDUO · 本页面仅记录开发与测试进度。</footer>
 </main></body></html>

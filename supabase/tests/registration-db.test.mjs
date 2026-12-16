@@ -28,6 +28,7 @@ before(async () => {
     "./fixture.sql",
     "../migrations/202612120001_invite_only_registration.sql",
     "../migrations/202612130001_harden_wallet_rpc_search_path.sql",
+    "../migrations/20261216010231_signed_member_review.sql",
   ].map(path => readFile(new URL(path, import.meta.url), "utf8")));
   await sql("begin;\n" + sources.join("\n") + "\ncommit;");
 });
@@ -116,3 +117,29 @@ for (const same of [true,false]) {
     assert.equal(await sql(`select count(*) from wallet_challenges where wallet_address in ('${wallet(first)}','${wallet(second)}')`), same ? "0" : "1");
   });
 }
+
+test("review checks roles, binds the applicant and atomically records one decision", async () => {
+  const admin = wallet(32), applicant = wallet(33), inactive = wallet(34);
+  await sql(`insert into admin_wallets(wallet_address,role,is_active) values
+    ('${admin}','admin',true),('${inactive}','admin',false)`);
+  const id = await sql(`insert into registrations(wallet_address,chain_id) values ('${applicant}',56) returning id`);
+  const review = (who,action,whoFor,nonce,ttl=0) => sql(`select review_member_application(
+    '${who}','${action}','${id}','${whoFor}',repeat('${nonce}',32),now()-interval '${ttl} seconds')`, "service_role");
+  for (const role of ['authenticated','anon']) {
+    assert.equal(await sql(`select has_function_privilege('${role}',
+      'public.review_member_application(text,text,uuid,text,text,timestamptz)','execute')`),"f");
+  }
+  await assert.rejects(review(inactive,'approve',applicant,'b'),/ADMIN_REQUIRED/);
+  await assert.rejects(review(admin,'approve',admin,'b'),/INVALID_REVIEW/);
+  await assert.rejects(review(admin,'approve',wallet(35),'b'),/REVIEW_CONFLICT/);
+  await assert.rejects(review(admin,'approve',applicant,'b',180),/REVIEW_EXPIRED/);
+  const queue = () => sql(`select review_member_application('${admin}','queue',null,null,repeat('a',32),now())`,"service_role");
+  assert.ok(JSON.parse(await queue()).some(row=>row.id===id));
+  await assert.rejects(queue(),/REVIEW_CONFLICT/);
+  await assert.rejects(review(admin,'approve',applicant,'a'),/REVIEW_CONFLICT/);
+  const race = await Promise.allSettled([review(admin,'approve',applicant,'c'),review(admin,'reject',applicant,'d')]);
+  assert.equal(race.filter(x=>x.status==="fulfilled").length,1);
+  assert.match(race.find(x=>x.status==="rejected").reason.message,/REVIEW_CONFLICT/);
+  assert.equal(await sql(`select count(*) from admin_audit_log where registration_id='${id}'`),"1");
+  assert.equal(await sql(`select reviewed_by from registrations where id='${id}'`),admin);
+});

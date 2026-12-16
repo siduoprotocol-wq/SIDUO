@@ -44,3 +44,6 @@ jobs:
 
       - name: Check wallet-member
         run: deno check supabase/functions/wallet-member/index.ts
+
+      - name: Check wallet-admin
+        run: deno check supabase/functions/wallet-admin/index.ts

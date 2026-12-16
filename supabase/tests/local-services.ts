@@ -19,6 +19,7 @@ export async function installLocalServices() {
   Deno.env.set("SUPABASE_URL", rest);
   Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", await localToken());
   Deno.env.set("TURNSTILE_SECRET_KEY", "test");
+  Deno.env.set("MEMBER_SESSION_SECRET", (crypto.randomUUID()+crypto.randomUUID()).replaceAll("-", ""));
   const fetchLocal = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
     const req = new Request(input, init);

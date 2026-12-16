@@ -1,3 +1,4 @@
+import { handleMember } from "../functions/wallet-member/handler.ts";
 import { installLocalServices } from "./local-services.ts";
 import assert from "node:assert/strict";
 import { generatePrivateKey, privateKeyToAccount } from "npm:viem@2.58.13/accounts";
@@ -68,6 +69,45 @@ Deno.test("signed BSC registration against local PostgREST and PostgreSQL", asyn
     });
     await t.step("the same signed message cannot be used twice", async () => {
       assert.equal((await handleRegistration(request(data))).status, 400);
+    });
+    await t.step("sign-in is separate from registration and verifies the exact account and origin", async () => {
+      const loginChallenge = await (await handleChallenge(request({ ...issue, purpose: "member-login" }))).json();
+      assert.ok(loginChallenge.message.includes("Sign in to SIDUO"));
+      const login = { action: "login", wallet: account.address, chainId: 56, nonce: loginChallenge.nonce,
+        signature: await account.signMessage({ message: loginChallenge.message }) };
+      const wrong = await other.signMessage({ message: loginChallenge.message });
+      assert.equal((await handleMember(request({ ...login, signature: wrong }))).status, 401);
+      assert.equal((await handleMember(request({ ...login, signature }))).status, 401);
+      assert.equal((await handleMember(request(login,"https://www.siduoprotocol.com"))).status, 401);
+      assert.equal((await handleRegistration(request({ ...data, nonce: login.nonce, signature: login.signature }))).status, 400);
+      const attempts = await Promise.all([handleMember(request(login)),handleMember(request(login))]);
+      assert.deepEqual(attempts.map(r => r.status).sort(), [200,401]);
+      const success = attempts.find(r => r.ok)!;
+      assert.equal(success.headers.get("cache-control"),"no-store");
+      const view = await success.json();
+      assert.equal(view.wallet,account.address.toLowerCase());
+      assert.equal(view.registration.status,"pending");
+      assert.deepEqual(Object.keys(view.registration).sort(), ["created_at","reviewed_at","status"]);
+      assert.equal((await handleMember(request(login))).status,401);
+      const query = { action: "status", session: view.session };
+      const current = await handleMember(request(query));
+      assert.equal(current.status,200);
+      assert.deepEqual((await current.json()).registration,view.registration);
+      assert.equal((await handleMember(request({ ...query, wallet: other.address }))).status,400);
+      assert.equal((await handleMember(request({ ...query, session: view.session+"x" }))).status,401);
+      assert.equal((await handleMember(request(query,"https://www.siduoprotocol.com"))).status,401);
+      assert.equal((await handleMember(request(query,"https://example.invalid"))).status,403);
+      const secret = Deno.env.get("MEMBER_SESSION_SECRET")!;
+      Deno.env.delete("MEMBER_SESSION_SECRET");
+      try { assert.equal((await handleMember(request(query))).status,503); }
+      finally { Deno.env.set("MEMBER_SESSION_SECRET", secret); }
+    });
+    await t.step("unregistered signer receives no session or application", async () => {
+      const challenge = await (await handleChallenge(request({ ...issue, wallet: other.address, purpose: "member-login" }))).json();
+      const response = await handleMember(request({ action: "login", wallet: other.address, chainId: 56,
+        nonce: challenge.nonce, signature: await other.signMessage({ message: challenge.message }) }));
+      assert.equal(response.status,404);
+      assert.equal((await response.json()).session,undefined);
     });
   } finally {
     restore();

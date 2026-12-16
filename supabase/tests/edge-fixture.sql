@@ -20,3 +20,15 @@ grant select on public.wallet_challenges to service_role;
 insert into public.registration_invites(code_hash, max_uses, expires_at)
 values (encode(sha256(convert_to('browser-invite','UTF8')),'hex'),1,now()+interval '1 hour'),
        (encode(sha256(convert_to('test-invite-01','UTF8')),'hex'),1,now()+interval '1 hour');
+
+-- Test equivalent of the existing single-use RPC. Keep execute grants from the migration.
+create or replace function public.consume_wallet_challenge(p_wallet text, p_nonce text)
+returns table(message text,valid boolean) language plpgsql security definer
+set search_path=pg_catalog,public as $$
+begin
+  return query delete from public.wallet_challenges as c
+    where c.wallet_address=lower(p_wallet) and c.nonce=p_nonce and c.expires_at>now()
+    returning c.message,true;
+  if not found then return query select null::text,false; end if;
+end $$;
+grant select (wallet_address,chain_id,status,created_at,reviewed_at) on public.registrations to service_role;

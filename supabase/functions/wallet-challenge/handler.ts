@@ -1,3 +1,4 @@
+import { memberSecret, loginMessage } from "../_shared/member.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { allowedOrigins, headers, readInput, registrationMessage, reply } from "../_shared/registration.ts";
 const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
@@ -20,6 +21,11 @@ export async function handleChallenge(req: Request): Promise<Response> {
 
     const body = await readInput(req);
     if (!body) return reply({ error: "Invalid JSON request" }, 400, origin);
+    const login = body.purpose === "member-login";
+    if (body.purpose !== undefined && !login && body.purpose !== "registration") {
+      return reply({ error: "Unknown purpose" }, 400, origin);
+    }
+    if (login && !memberSecret()) return reply({ error: "Login unavailable" }, 503, origin);
     const wallet = typeof body.wallet === "string" ? body.wallet.toLowerCase() : "";
     const chainId = body.chainId;
     const token = typeof body.turnstileToken === "string" ? body.turnstileToken : "";
@@ -41,9 +47,9 @@ export async function handleChallenge(req: Request): Promise<Response> {
     if (result.success !== true || result.hostname !== expectedHost) return reply({ error: "Captcha verification failed" }, 403, origin);
 
     const supabase = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
-    const nonce = crypto.randomUUID();
+    const nonce = login ? crypto.randomUUID().replaceAll("-", "") : crypto.randomUUID();
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
-    const message = registrationMessage(origin, wallet, nonce, expiresAt);
+    const message = (login ? loginMessage : registrationMessage)(origin, wallet, nonce, expiresAt);
 
     const { error } = await supabase.rpc("issue_wallet_challenge", {
       p_wallet: wallet, p_nonce: nonce, p_message: message, p_expires_at: expiresAt,

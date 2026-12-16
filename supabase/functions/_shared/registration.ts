@@ -10,6 +10,7 @@ export function headers(origin: string) {
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Content-Type": "application/json",
+    "Cache-Control": "no-store",
     "Vary": "Origin",
   };
 }

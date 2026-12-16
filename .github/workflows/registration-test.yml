@@ -7,6 +7,7 @@ on:
       - "register.html"
       - "registration.js"
       - "portal/member/**"
+      - "portal/admin/**"
       - "tests/**"
       - ".github/workflows/registration-test.yml"
   pull_request:
@@ -16,6 +17,7 @@ on:
       - "register.html"
       - "registration.js"
       - "portal/member/**"
+      - "portal/admin/**"
       - "tests/**"
       - ".github/workflows/registration-test.yml"
 permissions:
@@ -79,4 +81,5 @@ jobs:
           server=$!
           trap 'kill "$server" || true; docker logs siduo-postgrest; docker rm -f siduo-postgrest' EXIT
           curl --fail --retry 15 --retry-connrefused --retry-delay 1 -sS http://127.0.0.1:3388/health -o /dev/null
+          export SIDUO_BROWSER_TEST_PORT="$SIDUO_TEST_PORT"
           node --test tests/registration-browser.test.mjs

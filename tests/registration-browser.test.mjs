@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { before, after, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -6,6 +7,8 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 
 let browser;
 const origin = "https://siduoprotocol.com";
+const adminPath = "/portal/admin/index.html";
+const adminOrigin = "http://127.0.0.1:3355";
 const memberPath = "/portal/member/index.html";
 before(async () => {
   browser = await chromium.launch({ channel: "chrome", args: ["--host-resolver-rules=MAP * ~NOTFOUND"] });
@@ -50,20 +53,20 @@ async function openPage(t, mode, path = "/register.html") {
     const url = new URL(req.url());
     const name = url.pathname;
     requests.push(name);
-    if (url.origin === origin && ["/register.html", "/portal/member/index.html"].includes(name)) {
+    if (url.origin === origin && ["/register.html", memberPath, adminPath].includes(name)) {
       return route.fulfill({ path: "." + name, contentType: "text/html; charset=utf-8" });
     }
-    if (url.origin === origin && ["/registration.js", "/portal/member/member.js"].includes(name)) {
+    if (url.origin === origin && ["/registration.js", "/portal/member/member.js", "/portal/admin/admin.js"].includes(name)) {
       const pageJS = readFileSync("." + name, "utf8");
       // Activating only the in-memory copy keeps every checked-in page closed.
       const enabled = pageJS.replace("const config = null;",
         'const config = {endpoint: "https://test.invalid", siteKey: "dummy", publishableKey: "dummy"};');
-      return route.fulfill({ body: mode === "closed" ? pageJS : enabled, contentType: "application/javascript; charset=utf-8" });
+      return route.fulfill({ body: mode === "closed" ? pageJS : enabled.replace("https://test.invalid",name.includes("/admin/") ? adminOrigin : "https://test.invalid"), contentType: "application/javascript; charset=utf-8" });
     }
     if (url.href === "https://challenges.cloudflare.com/turnstile/v0/api.js") {
       return route.fulfill({ body: "window.turnstile = { reset() {} };", contentType: "application/javascript" });
     }
-    if (url.origin === "https://test.invalid" && /^\/functions\/v1\/wallet-(register|challenge|member)$/.test(name)) {
+    if ([adminOrigin, "https://test.invalid"].includes(url.origin) && /^\/functions\/v1\/wallet-(register|challenge|member|admin)$/.test(name)) {
       const result = await fetch("http://127.0.0.1:3388" + name, {
         method: req.method(), body: req.postData(),
         headers: { Origin: req.headers().origin ?? origin, "Content-Type": "application/json" },
@@ -192,4 +195,60 @@ test("registered member can sign in, refresh without signing, log out and clear 
   assert.ok(await page.isHidden("#memberView"));
   assert.equal(await page.textContent("#reviewStatus"),"");
   assert.equal(await page.textContent("#account"),"");
+});
+
+// Credentials and roles below exist only inside the disposable Actions database.
+function testSQL(statement) {
+  const port = process.env.SIDUO_BROWSER_TEST_PORT;
+  assert.match(port,/^[0-9]{1,5}$/);
+  return execFileSync("psql",["-X","-Atqw","-v","ON_ERROR_STOP=1","-h","127.0.0.1","-p",port,
+    "-U","postgres","-d","siduo_registration_test","-c",statement],
+    {encoding:"utf8",env:{PATH:process.env.PATH,PGPASSWORD:"local-test-only"}}).trim();
+}
+test("review build: direct admin URL stays closed", async t => {
+  const {page,calls,requests} = await openPage(t,"closed",adminPath);
+  assert.ok(await page.isDisabled("#load"));
+  assert.deepEqual(calls,[]);
+  assert.equal(requests.filter(x=>x.endsWith("wallet-admin")).length,0);
+});
+test("a signed request from a non-admin cannot retrieve any applicants", async t => {
+  const {page} = await openPage(t,"not-admin",adminPath);
+  await page.click("#load");
+  await page.locator("#notice",{hasText:"没有审核权限"}).waitFor();
+  assert.equal(await page.locator("article").count(),0);
+});
+test("member registers, reviewer signs, member refreshes and no payment is issued", async t => {
+  const member = await openPage(t,"application");
+  const admin = await openPage(t,"reviewer",adminPath);
+  assert.match(admin.address,/^0x[a-f0-9]{40}$/);
+  assert.match(member.address,/^0x[a-f0-9]{40}$/);
+  testSQL(`insert into admin_wallets(wallet_address,role) values ('${admin.address}','admin');
+    insert into registration_invites(code_hash) values(encode(sha256(convert_to('review-invite','UTF8')),'hex'))`);
+  await member.page.click("#connectBtn");
+  await member.page.fill("#inviteCode","review-invite");
+  await member.page.evaluate(() => window.onTurnstileSuccess("ok"));
+  await member.page.click("#registerBtn");
+  await member.page.locator("#status",{hasText:"等待管理员审核"}).waitFor();
+  await member.page.goto(origin+memberPath);
+  await signIn(member.page);
+  await member.page.locator("#reviewStatus",{hasText:"等待审核"}).waitFor();
+  const {page} = admin;
+  await page.click("#load");
+  const row = page.locator("article",{hasText:member.address});
+  await row.waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await row.getByText("通过",{exact:true}).click();
+  await page.click("#cancel");
+  assert.equal(admin.calls.filter(x=>x==="personal_sign").length,1);
+  await row.getByText("通过",{exact:true}).click();
+  await page.click("#sign");
+  await page.locator("#notice",{hasText:"已通过申请"}).waitFor();
+  await member.page.click("#refresh");
+  await member.page.locator("#reviewStatus",{hasText:"已通过审核"}).waitFor();
+  assert.equal(testSQL(`select count(*) from admin_audit_log a join registrations r on r.id=a.registration_id
+    where a.admin_wallet='${admin.address}' and a.action='member_approve'
+    and r.wallet_address='${member.address}' and r.status='approved'`),"1");
+  assert.deepEqual(admin.calls.filter(x=>!["personal_sign","eth_chainId","eth_accounts","eth_requestAccounts"].includes(x)),[]);
+  await page.click("#exit");
+  assert.equal(await page.locator("article").count(),0);
 });

@@ -16,5 +16,5 @@ for (const path of ["register.html","registration.js","portal/member/index.html"
   mkdirSync(dirname(dir+"/"+path),{recursive:true});
   writeFileSync(dir+"/"+path,data);
 }
-writeFileSync(dir+"/index.html",'<meta charset="utf-8"><title>SIDUO 测试环境</title><h1>SIDUO 测试环境</h1><a href="./register.html">邀请注册</a> · <a href="./portal/member/">会员登录</a>');
+writeFileSync(dir+"/index.html",readFileSync("tests/staging-home.html"));
 writeFileSync(dir+"/robots.txt","User-agent: *\nDisallow: /\n");

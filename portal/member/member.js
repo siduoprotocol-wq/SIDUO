@@ -1,0 +1,161 @@
+(() => {
+  "use strict";
+  // Set public values only at build time on a reviewed host.
+  const config = location.origin === "https://siduoprotocol.com" ? {"endpoint":"https://iboscmmfdiqrmahbeeqg.supabase.co","siteKey":"0x4AAAAAAGm24om0ixpgoVu7","publishableKey":"sb_publishable_7cgdLQ94jjtyKlFRC-FV7A_Kne79Z7e"} : null;
+  if (!config?.siteKey || !config.publishableKey || !config.endpoint) return;
+  const el = id => document.getElementById(id);
+  const say = message => el("memberNotice").textContent = message;
+  const login = el("login");
+  const refresh = el("refresh");
+  const fields = ["account", "reviewStatus", "submittedAt", "reviewedAt"];
+  const names = {pending:"等待审核", approved:"已通过审核", rejected:"未通过审核", paid:"已标记发放"};
+  const date = value => value ? new Date(value).toLocaleString("zh-CN", {hour12:false}) : "尚未审核";
+  let provider, timer, session, address, deadline;
+  let token = "", version = 0, busy = false;
+  function render() {
+    login.disabled = busy || !token || Boolean(session);
+    refresh.disabled = busy || !session;
+    el("signIn").hidden = Boolean(session);
+    el("memberView").hidden = !session;
+  }
+  function resetCaptcha() {
+    token = "";
+    try { window.turnstile?.reset(); } catch { /* not ready */ }
+  }
+  function clear(message) {
+    version++;
+    clearTimeout(timer);
+    for (const event of ["accountsChanged", "chainChanged", "disconnect"]) {
+      provider?.removeListener?.(event, changed);
+    }
+    provider = session = address = deadline = undefined;
+    busy = false;
+    for (const id of fields) el(id).textContent = "";
+    render();
+    resetCaptcha();
+    render();
+    say(message);
+  }
+  function changed() { clear("账户或网络已改变，请重新登录。"); }
+  function expired() { clear("登录已过期，请重新登录。"); }
+  el("logout").onclick = () => clear("已退出本页。");
+  window.addEventListener("pagehide", () => clear("请重新登录。"));
+  document.addEventListener("visibilitychange", () => {
+    if (session && Date.now() >= deadline) expired();
+  });
+  async function post(route, body) {
+    const response = await fetch(config.endpoint + "/functions/v1/" + route, {
+      method: "POST", headers: { "Content-Type": "application/json", apikey: config.publishableKey },
+      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(20000),
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) throw Object.assign(new Error(), { status: response.status, route });
+    return response.json();
+  }
+  function validate(challenge, wallet) {
+    const { message, nonce, expires_at: end } = challenge;
+    const expiry = Date.parse(end);
+    if (challenge.success !== true || challenge.wallet !== wallet || challenge.chainId !== 56 ||
+        !/^[0-9a-f]{32}$/.test(nonce) || typeof message !== "string" ||
+        !Number.isFinite(expiry) || expiry <= Date.now() || expiry > Date.now()+360000 ||
+        new Date(expiry).toISOString() !== end) return false;
+    const signer = message.split("\n")[1];
+    return signer?.toLowerCase() === wallet && message === [
+      location.host + " wants you to sign in with your Ethereum account:", signer, "",
+      "Sign in to SIDUO to view your registration status. No transfers or token approvals.", "",
+      "URI: " + location.origin + "/portal/member/", "Version: 1", "Chain ID: 56", "Nonce: " + nonce,
+      "Issued At: " + new Date(expiry - 300000).toISOString(), "Expiration Time: " + end,
+    ].join("\n");
+  }
+  async function check(id) {
+    if (id !== version) throw new Error();
+    const wallet = provider;
+    const [accounts, chain] = await Promise.all([
+      wallet.request({ method:"eth_accounts" }), wallet.request({ method:"eth_chainId" }),
+    ]);
+    if (id !== version) throw new Error();
+    if (wallet !== window.ethereum || accounts?.[0]?.toLowerCase() !== address || chain !== "0x38") {
+      throw new Error("wallet");
+    }
+  }
+  function display(data) {
+    const record = data.registration;
+    if (data.wallet !== address || !record || !Object.hasOwn(names, record.status) ||
+        !Number.isFinite(data.expires_at) || data.expires_at <= Date.now()) throw new Error();
+    el("account").textContent = address;
+    el("reviewStatus").textContent = names[record.status];
+    el("submittedAt").textContent = date(record.created_at);
+    el("reviewedAt").textContent = date(record.reviewed_at);
+    say("我的注册申请");
+  }
+  async function update(signingIn) {
+    if (busy || (signingIn ? session || !token : !session)) return;
+    const id = version;
+    busy = true;
+    render();
+    try {
+      if (signingIn) {
+        provider = window.ethereum;
+        if (!provider?.request || !provider.on) return clear("请先安装或解锁兼容的浏览器钱包。");
+        say("请确认连接申请注册时使用的钱包。");
+        const accounts = await provider.request({ method:"eth_requestAccounts" });
+        if (id !== version) return;
+        address = accounts?.[0]?.toLowerCase();
+        if (!/^0x[a-f0-9]{40}$/.test(address)) throw new Error("wallet");
+        for (const event of ["accountsChanged", "chainChanged", "disconnect"]) provider.on(event,changed);
+        await check(id);
+        if (id !== version || !token) throw new Error();
+        const challenge = await post("wallet-challenge", { wallet: address, chainId: 56,
+          purpose:"member-login", turnstileToken:token });
+        await check(id);
+        if (id !== version || !validate(challenge,address)) throw new Error("message");
+        say("请在钱包中核对并签署登录消息。");
+        const hex = Array.from(new TextEncoder().encode(challenge.message), b => b.toString(16).padStart(2,"0")).join("");
+        const signature = await provider.request({ method:"personal_sign", params:["0x"+hex,address] });
+        await check(id);
+        if (id !== version || Date.now() >= Date.parse(challenge.expires_at)) throw new Error();
+        const result = await post("wallet-member", { action:"login",wallet:address,chainId:56,nonce:challenge.nonce,signature });
+        await check(id);
+        if (id !== version || typeof result.session !== "string" || !result.session) throw new Error();
+        display(result);
+        session = result.session;
+        token = "";
+        deadline = Math.min(Date.now()+300000,result.expires_at);
+        timer = setTimeout(expired,deadline-Date.now());
+      } else {
+        await check(id);
+        if (id !== version || Date.now() >= deadline) throw new Error();
+        const data = await post("wallet-member", { action:"status",session });
+        await check(id);
+        if (id === version) display(data);
+      }
+    } catch (error) {
+      if (id !== version) return;
+      if (error.code === 4001) clear("已取消钱包操作。");
+      else if (error.message === "wallet") clear("请检查钱包账户并切换到 BNB Smart Chain。");
+      else if (error.message === "message") clear("登录消息校验失败，已停止签名。");
+      else if (error.status === 404 && error.route === "wallet-member") clear("该钱包暂无注册申请。");
+      else if (error.status === 429) clear("请求过于频繁，请等待 30 秒后重试。");
+      else if (error.status === 403) clear("人机验证失败，请重试。");
+      else if (error.status === 401) clear("登录验证失效，请重新登录。");
+      else clear("暂时无法查看申请，请稍后重新登录。");
+    } finally {
+      if (id === version) { busy = false; render(); }
+    }
+  }
+  el("reviewLock").hidden = true;
+  el("memberAccess").hidden = false;
+  login.onclick = () => update(true);
+  refresh.onclick = () => update(false);
+  const widget = el("captcha");
+  widget.className = "cf-turnstile";
+  window.memberVerified = value => { token = value || ""; render(); };
+  window.memberExpired = () => { token = ""; render(); };
+  Object.assign(widget.dataset, { sitekey:config.siteKey, callback:"memberVerified",
+    expiredCallback:"memberExpired", errorCallback:"memberExpired", size:"flexible" });
+  const script = document.createElement("script");
+  script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+  script.onerror = () => say("暂时无法加载人机验证，请刷新页面。");
+  document.head.append(script);
+  render();
+})();

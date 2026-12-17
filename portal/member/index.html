@@ -47,183 +47,81 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
 .primary{cursor:pointer}
 .primary:disabled{cursor:not-allowed;opacity:.55}
 @media(max-width:560px){.wrap{padding-top:24px}.card{padding:22px 18px}.features{grid-template-columns:1fr}.detect{white-space:normal;text-align:right}}
+[hidden]{display:none!important}
+#account{overflow-wrap:anywhere;font:14px/1.6 monospace}
+#memberView dl{margin:22px 0;border-block:1px solid var(--line);padding:10px 0}
+#memberView dl div{display:flex;justify-content:space-between;gap:14px;padding:12px 0;font-size:14px}
+#memberView dt{color:var(--muted)}
+#memberView dd{margin:0;text-align:right}
+#reviewStatus{color:var(--gold2);font-weight:700}
+#memberNotice{min-height:1.5em;margin-bottom:12px}
+#memberView button{margin:0 8px 8px 0}
+#memberAccess a{color:var(--gold2)}
 </style>
 </head>
 <body>
 <main class="wrap">
   <nav class="top">
     <div class="brand"><span class="logo">SO</span><span>SIDUO <small style="display:block;font-size:9px;color:#91a1b8;font-weight:500;letter-spacing:.22em">MEMBER CENTER</small></span></div>
-    <a href="../">← 返回 SIDUO 官网</a>
+    <a href="../../">← 返回 SIDUO 官网</a>
   </nav>
 
   <section class="card">
     <h1>SIDUO (SO) 会员中心</h1>
-    <p class="lead">连接您的 Web3 钱包，即可创建或登录 SIDUO 会员账户。系统会自动识别当前可用的钱包，无需手动选择钱包品牌。</p>
+    <div id="reviewLock">
+    <p class="lead">SIDUO 会员注册功能正在进行安全复核。复核完成并通过测试后，才会开放钱包连接、签名验证与邀请码注册。</p>
 
-    <div class="notice">安全复核期间：钱包连接与签名登录暂未开放。当前页面不会调用钱包权限，也不会请求签名。</div>
+    <div class="notice">安全复核期间：钱包连接、账户读取、签名登录及注册入口均已关闭。当前页面不会检测钱包提供商，也不会调用任何钱包接口。</div>
 
     <div class="walletbox">
       <div class="walleticon">🔗</div>
       <div class="walletcopy">
-        <strong id="walletTitle">正在检测钱包环境</strong>
-        <span id="walletDesc">只检测浏览器公开提供的钱包信息，不会读取账户地址或请求连接权限。</span>
+        <strong id="walletTitle">安全复核中</strong>
+        <span id="walletDesc">暂不检测钱包、读取账户或请求任何连接权限。</span>
       </div>
-      <div class="detect" id="detectTag">检测中</div>
+      <div class="detect" id="detectTag">暂未开放</div>
     </div>
-    <div class="wallet-state" id="walletState" role="status" aria-live="polite">正在检测兼容的钱包插件……</div>
+    <div class="wallet-state warn" id="walletState" role="status" aria-live="polite">安全复核尚未完成。请勿在任何页面输入助记词或私钥。</div>
     <div id="providerChoices" class="provider-choices" hidden aria-label="检测到的钱包"></div>
     <div id="connectedPanel" class="wallet-state ok" hidden></div>
 
     <div class="invite">
-      <label for="invite">邀请码（如适用）</label>
-      <input id="invite" type="text" placeholder="如您通过邀请加入，请输入邀请码">
+      <label for="invite">邀请码（暂未开放）</label>
+      <input id="invite" type="text" disabled autocomplete="off" placeholder="注册开放后再填写">
     </div>
 
-    <button class="primary" id="connectBtn" type="button" disabled>连接钱包</button>
-    <p class="note">连接钱包只会请求钱包提供当前账户地址，不会签名、转账或授权代币。多个钱包同时安装时，只显示本浏览器实际检测到的钱包供您确认；不会擅自替您选择。会员注册和签名登录尚未启用。</p>
+    <button class="primary" id="connectBtn" type="button" disabled>安全复核期间暂不可连接</button>
+    <p class="note">当前版本不执行钱包发现、账户读取、签名、转账或代币授权。注册开放时间以官网公告为准。</p>
 
     <div class="features">
-      <div class="feature"><b>无需选择品牌</b><span>自动识别当前浏览器可用的钱包</span></div>
-      <div class="feature"><b>自动注册</b><span>首次安全验证通过后创建账户</span></div>
-      <div class="feature"><b>安全优先</b><span>登录签名与资产交易分离</span></div>
+      <div class="feature"><b>安全复核</b><span>完成钱包与登录流程安全检查后再开放</span></div>
+      <div class="feature"><b>邀请注册</b><span>开放后按正式规则验证邀请码</span></div>
+      <div class="feature"><b>资产隔离</b><span>会员验证与资产交易严格分离</span></div>
+    </div>
+    </div>
+    <div id="memberAccess" hidden>
+      <p id="memberNotice" class="lead" role="status" aria-live="polite">使用提交申请时的钱包登录，查看审核进度。</p>
+      <div id="signIn">
+        <div class="notice">请核对钱包中的网站域名和登录用途。登录无需转账、代币授权或助记词。</div>
+        <div id="captcha"></div>
+        <button class="primary" id="login" disabled>连接钱包并签名登录</button>
+        <p class="note">使用 BNB Smart Chain 浏览器钱包。还没有申请？<a href="../../register.html">前往邀请注册</a></p>
+      </div>
+      <div id="memberView" hidden>
+        <div class="walletbox"><div class="walletcopy"><strong>当前钱包</strong><span id="account"></span></div></div>
+        <dl>
+          <div><dt>申请状态</dt><dd id="reviewStatus"></dd></div>
+          <div><dt>提交时间</dt><dd id="submittedAt"></dd></div>
+          <div><dt>审核时间</dt><dd id="reviewedAt"></dd></div>
+        </dl>
+        <button class="provider-choice" id="refresh">刷新状态</button>
+        <button class="provider-choice" id="logout">退出登录</button>
+        <p class="note">登录有效期为 5 分钟。刷新页面或切换钱包会退出本页。审核通过后，奖励发放进度需另行确认。</p>
+      </div>
     </div>
   </section>
-  <footer>SIDUO Member Center · BNB Smart Chain<br>当前版本仅支持钱包发现与账户连接测试；签名登录及会员数据库尚未启用。</footer>
+  <footer>SIDUO Member Center · BNB Smart Chain</footer>
 </main>
-<script>
-(() => {
-  const title = document.getElementById("walletTitle");
-  const desc = document.getElementById("walletDesc");
-  const tag = document.getElementById("detectTag");
-  const state = document.getElementById("walletState");
-  const choices = document.getElementById("providerChoices");
-  const connectBtn = document.getElementById("connectBtn");
-  const connectedPanel = document.getElementById("connectedPanel");
-  const providers = new Map();
-  let selectedKey = null;
-  let connected = false;
-
-  function show(message, mode = "") {
-    state.textContent = message;
-    state.className = "wallet-state" + (mode ? " " + mode : "");
-  }
-
-  function addProvider(info, provider) {
-    if (!provider || !info) return;
-    const key = info.uuid || info.rdns || info.name || ("provider-" + providers.size);
-    if (!providers.has(key)) providers.set(key, { info, provider, key });
-  }
-
-  function detectLegacyProvider() {
-    const eth = window.ethereum;
-    if (!eth) return [];
-    const candidates = Array.isArray(eth.providers) && eth.providers.length ? eth.providers : [eth];
-    return candidates.map((provider, index) => {
-      let name = "兼容 EVM 钱包";
-      if (provider.isMetaMask) name = "MetaMask";
-      if (provider.isOKXWallet) name = "OKX Wallet";
-      if (provider.isTokenPocket) name = "TokenPocket";
-      if (provider.isTrust) name = "Trust Wallet";
-      return { info: { name, rdns: "legacy-provider-" + index }, provider };
-    });
-  }
-
-  function shortAddress(address) {
-    return address.slice(0, 6) + "..." + address.slice(-4);
-  }
-
-  async function connect(item) {
-    if (!item || connected) return;
-    connectBtn.disabled = true;
-    choices.querySelectorAll("button").forEach(button => button.disabled = true);
-    show("正在向您选择的钱包请求连接。请在钱包弹窗中确认账户连接。");
-    try {
-      const accounts = await item.provider.request({ method: "eth_requestAccounts" });
-      if (!Array.isArray(accounts) || !accounts[0]) throw new Error("钱包未返回账户地址。");
-      connected = true;
-      const address = accounts[0];
-      title.textContent = "已连接：" + (item.info.name || "兼容钱包");
-      desc.textContent = "钱包账户已连接。当前仅读取账户地址，不会请求签名或发起交易。";
-      tag.textContent = "已连接";
-      show("钱包连接成功。尚未进行会员签名登录。", "ok");
-      connectedPanel.hidden = false;
-      connectedPanel.textContent = "当前钱包：" + (item.info.name || "兼容钱包") + " · " + shortAddress(address);
-      connectBtn.textContent = "钱包已连接";
-      connectBtn.disabled = true;
-    } catch (error) {
-      const message = error && error.code === 4001
-        ? "您取消了钱包连接。页面没有获得账户访问权限。"
-        : "钱包连接失败：" + ((error && error.message) || "未知错误");
-      show(message, "warn");
-      connectBtn.disabled = false;
-      choices.querySelectorAll("button").forEach(button => button.disabled = false);
-    }
-  }
-
-  function renderDetected() {
-    const found = [...providers.values()];
-    choices.replaceChildren();
-    choices.hidden = true;
-    connectedPanel.hidden = true;
-    connectBtn.disabled = true;
-
-    if (found.length === 1) {
-      const item = found[0];
-      selectedKey = item.key;
-      title.textContent = "已检测到钱包：" + (item.info.name || "兼容钱包");
-      desc.textContent = "已识别当前可用钱包。点击下方按钮后，钱包会询问是否允许连接。";
-      tag.textContent = "已识别 1 个";
-      show("检测成功：发现 1 个钱包。尚未连接或读取账户。", "ok");
-      connectBtn.disabled = false;
-      connectBtn.textContent = "连接 " + (item.info.name || "钱包");
-    } else if (found.length > 1) {
-      title.textContent = "检测到多个钱包";
-      desc.textContent = "只列出当前浏览器实际检测到的钱包，请确认要连接的一个。";
-      tag.textContent = "多个钱包";
-      show("发现 " + found.length + " 个钱包提供商。为避免误连，请您选择；页面不会自动替您连接。", "warn");
-      found.forEach(item => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "provider-choice";
-        button.textContent = item.info.name || "兼容钱包";
-        button.addEventListener("click", () => connect(item));
-        choices.appendChild(button);
-      });
-      choices.hidden = false;
-      connectBtn.textContent = "请先确认钱包";
-    } else {
-      title.textContent = "暂未检测到钱包";
-      desc.textContent = "请使用已安装兼容钱包扩展的浏览器，或在移动端通过钱包内置浏览器访问。";
-      tag.textContent = "未检测到";
-      show("未发现可用的钱包提供商。请勿在网页中输入助记词或私钥。");
-      connectBtn.textContent = "暂未发现可连接的钱包";
-    }
-  }
-
-  window.addEventListener("eip6963:announceProvider", event => {
-    const detail = event.detail || {};
-    addProvider(detail.info, detail.provider);
-  });
-
-  try { window.dispatchEvent(new Event("eip6963:requestProvider")); } catch (_) {}
-
-  window.setTimeout(() => {
-    if (providers.size === 0) {
-      for (const item of detectLegacyProvider()) addProvider(item.info, item.provider);
-    }
-    renderDetected();
-  }, 1200);
-
-  if (window.ethereum && typeof window.ethereum.on === "function") {
-    window.ethereum.on("accountsChanged", accounts => {
-      if (connected && (!accounts || !accounts.length)) {
-        connected = false;
-        connectedPanel.hidden = true;
-        show("钱包账户已断开。刷新页面可重新检测并连接。", "warn");
-      }
-    });
-  }
-})();
-</script>
+<script src="./member.js?v=invite-pilot-20261217" defer></script>
 </body>
 </html>

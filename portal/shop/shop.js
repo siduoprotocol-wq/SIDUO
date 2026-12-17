@@ -1,0 +1,108 @@
+(() => {
+ "use strict";
+ const config = null;
+ if (!config || location.origin!=="https://staging.siduoprotocol.com" ||
+     config.endpoint!=="https://vzqrbdgdbqfhunuthmiz.supabase.co" ||
+     !/^sb_publishable_[A-Za-z0-9_-]{20,120}$/.test(config.publishableKey)) return;
+ const el=id=>document.getElementById(id), note=s=>el("status").textContent=s;
+ const states={placed:"已提交",preparing:"处理中",fulfilled:"已完成",cancelled:"已取消"};
+ let version=0,busy=false,provider;
+ const pending=new Map();
+ function clearPanels(){el("items").replaceChildren();el("orders").replaceChildren();}
+ function reset(){version++;clearPanels();note("钱包或网络已切换，请重新签名查看。");}
+ function bind(next){
+  if(provider===next)return;
+  for(const event of ["accountsChanged","chainChanged","disconnect"])provider?.removeListener?.(event,reset);
+  provider=next;
+  for(const event of ["accountsChanged","chainChanged","disconnect"])provider?.on?.(event,reset);
+ }
+ const wallets=window.SIDUOWalletPicker?.create(el("walletPicker"),()=>{bind(undefined);reset();});
+ function node(tag,s){const e=document.createElement(tag);if(s!==undefined)e.textContent=s;return e;}
+ function button(text,action,disabled=false){const e=node("button",text);e.disabled=disabled;e.onclick=action;return e;}
+ function busyUI(state){
+  for(const id of ["member","admin","walletPicker"])el(id).disabled=state;
+  if(state)document.querySelectorAll("#items button,#orders button").forEach(b=>{b.disabled=true;});
+ }
+ async function act(op,args,render,requestKey){
+  if(busy)return;
+  const selected=wallets?.current();
+  if(!selected){note("请先选择已安装的测试钱包。");return;}
+  const start=version;
+  let pendingId;
+  const isRead=op==="member_dashboard"||op==="admin_dashboard";
+  busy=true;busyUI(true);
+  let sent=false;
+  clearPanels();
+  try{
+   bind(selected);
+   const accounts=await selected.request({method:"eth_requestAccounts"});
+   const address=accounts?.[0]?.toLowerCase();
+   if(!/^0x[a-f0-9]{40}$/.test(address??""))throw Error("WALLET");
+   async function verify(){
+    if(start!==version||wallets.current()!==selected)throw Error("WALLET");
+    const [current,chain]=await Promise.all([selected.request({method:"eth_accounts"}),selected.request({method:"eth_chainId"})]);
+    if(start!==version||wallets.current()!==selected||current?.[0]?.toLowerCase()!==address||chain!=="0x38")throw Error("WALLET");
+   }
+   await verify();
+   if(requestKey!==undefined){
+    pendingId=address+"|"+op+"|"+requestKey;
+    if(!pending.has(pendingId))pending.set(pendingId,crypto.randomUUID());
+    args=[...args,pending.get(pendingId)];
+   }
+   const nonce=crypto.randomUUID().replaceAll("-",""), issued=new Date().toISOString();
+   const message=["SIDUO Member Shop","Site: "+location.origin,"Service: "+new URL(config.endpoint).origin,
+    "Chain ID: 56","Wallet: "+address,"Action: "+op,"Parameters: "+JSON.stringify(args),"Nonce: "+nonce,
+    "Issued At: "+issued,"Valid for 120 seconds. No token transfers, approvals or payment."].join("\n");
+   const hex=Array.from(new TextEncoder().encode(message),v=>v.toString(16).padStart(2,"0")).join("");
+   note("请在测试钱包核对操作并签名，不需要付款或授权。");
+   const signature=await selected.request({method:"personal_sign",params:["0x"+hex,address]});
+   await verify();
+   if(Date.now()-Date.parse(issued)>=120000)throw Error("SHOP_SIGNATURE_INVALID");
+   sent=true;
+   const r=await fetch(config.endpoint+"/functions/v1/wallet-shop",{method:"POST",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(20000),
+    headers:{"Content-Type":"application/json",apikey:config.publishableKey},body:JSON.stringify({wallet:address,operation:op,args,nonce,issued,signature})});
+   const body=await r.json();
+   if(!r.ok){if(pendingId&&r.status<500)pending.delete(pendingId);throw Error(body.error||"SHOP_UNAVAILABLE");}
+   if(pendingId)pending.delete(pendingId);
+   await verify();
+   if(isRead)render(body.data);
+   else note("已完成测试操作。请重新签名查看最新状态。");
+  }catch(error){
+   if(pendingId&&!sent)pending.delete(pendingId);
+   if(start!==version)return;
+   if(error.code===4001)note("已取消签名。");
+   else if(error.message==="WALLET")note("请核对钱包，并切换到 BNB Smart Chain。");
+   else note(({
+     MEMBER_REQUIRED:"此钱包尚未通过会员审核。",ADMIN_REQUIRED:"此钱包没有商城管理员权限。",
+     ITEM_UNAVAILABLE:"测试库存不足，订单未提交。",SHOP_SIGNATURE_INVALID:"签名已过期或不匹配，请重试。",
+     INVALID_ORDER_TRANSITION:"订单状态已变化，请刷新。",INVALID_STOCK_BALANCE:"调整后库存不能小于零。"
+   })[error.message]??"结果待确认，重新查看状态后再继续。");
+  }finally{busy=false;busyUI(false);}
+ }
+ function render(view,adm){
+  if(!Array.isArray(view?.items)||!Array.isArray(view?.orders))throw Error("SHOP_UNAVAILABLE");
+  el("items-title").textContent=adm?"库存管理":"测试商品";
+  el("orders-title").textContent=adm?"后台订单":"我的订单";
+  for(const item of view.items){
+   const card=node("article");card.className="card";card.append(node("h3",item.title));
+   card.append(node("p",adm?"可用库存："+item.available:item.in_stock?"有库存":"暂无库存"));
+   if(adm)for(const delta of [1,-1])card.append(button(delta>0?"补货 +1":"减少 −1",()=>act("adjust",[item.sku,delta],null,item.sku+"|"+delta),delta<0&&!item.available));
+   else card.append(button("提交 1 件测试订单",()=>act("place",[item.sku,1],null,item.sku),!item.in_stock));
+   el("items").append(card);
+  }
+  for(const order of view.orders){
+   const card=node("article");card.className="card";card.append(node("h3",states[order.status]??order.status),node("p",order.sku+" × "+order.quantity),node("p","编号："+order.id.slice(0,8)));
+   if(adm&&["placed","preparing"].includes(order.status)){
+    const next=order.status==="placed"?"preparing":"fulfilled";
+    card.append(button(next==="preparing"?"开始处理":"完成订单",()=>act("advance",[order.id,next])),
+      button("取消并返还库存",()=>{if(window.confirm("取消这笔测试订单并返还库存？"))act("advance",[order.id,"cancelled"]);}));
+   }
+   el("orders").append(card);
+  }
+  if(!view.orders.length)el("orders").append(node("p","暂无测试订单。"));
+  note(adm?"已打开商城后台。":"已加载你的商城和订单。");
+ }
+ el("member").onclick=()=>act("member_dashboard",[],d=>render(d,false));
+ el("admin").onclick=()=>act("admin_dashboard",[],d=>render(d,true));
+ busyUI(false);note("请选择钱包，签名查看会员商城或后台。");
+})();

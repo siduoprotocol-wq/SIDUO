@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>SIDUO 会员商城 · 预发布候选</title><link rel="stylesheet" href="./shop.css">
+<script src="../../wallet-picker.js?v=shop-20261217" defer></script><script src="./shop.js?v=shop-20261217" defer></script></head>
+<body><main><header><p class="label">SIDUO / 会员商城</p><h1>会员商城</h1><p>预发布候选 · 仅测试商品 · 不收款，不发放 SO</p></header>
+<section class="roles">
+<label for="walletPicker">选择测试钱包</label>
+<select id="walletPicker"><option value="">请选择已安装的钱包</option></select>
+<div class="row"><button id="member" disabled>签名查看会员商城</button><button id="admin" disabled>签名打开商城后台</button></div>
+</section>
+<p id="status" class="status" role="status" aria-live="polite">商城尚未启用。</p>
+<section><h2 id="items-title">商品</h2><div id="items" class="grid"></div></section>
+<section><h2 id="orders-title">订单</h2><div id="orders" class="grid"></div></section>
+</main></body></html>

@@ -72,7 +72,7 @@
       if (current !== epoch || provider !== window.ethereum || addresses?.[0]?.toLowerCase() !== owner || chain !== "0x38") throw new Error("wallet");
     };
     busy = issue.disabled = load.disabled = true;
-    if (action === "invite_issue") hideInvite();
+    if (action === "invite_issue_3h") hideInvite();
     try {
       if (!owner) {
         provider = window.ethereum;
@@ -86,13 +86,13 @@
       await check();
       if (current !== epoch) return;
       const id = row?.id ?? null, applicant = row?.wallet_address ?? null;
-      if (action !== "queue" && action !== "invite_issue" && (!/^[0-9a-f-]{36}$/.test(id) || !/^0x[a-f0-9]{40}$/.test(applicant))) throw new Error();
+      if (action !== "queue" && action !== "invite_issue_3h" && (!/^[0-9a-f-]{36}$/.test(id) || !/^0x[a-f0-9]{40}$/.test(applicant))) throw new Error();
       const nonce = crypto.randomUUID().replaceAll("-",""), issued = new Date().toISOString();
       const message = [
         "SIDUO Member Review", "Site: "+location.origin, "Service: "+new URL(config.endpoint).origin,
         "Chain ID: 56", "Admin: "+owner, "Action: "+action,
         "Application: "+(id ?? "-"), "Applicant: "+(applicant ?? "-"),
-        ...(action === "invite_issue" ? ["Invite: one use, valid for 60 minutes"] : []),
+        ...(action === "invite_issue_3h" ? ["Invite: one use, valid for 180 minutes"] : []),
         "Nonce: "+nonce, "Issued At: "+issued, "Valid for 120 seconds. No token transfers or approvals.",
       ].join("\n");
       say("请在钱包中核对操作内容并签名。");
@@ -110,7 +110,7 @@
       await check();
       if (current !== epoch) return;
       if (action === "queue") show(result);
-      else if (action === "invite_issue") {
+      else if (action === "invite_issue_3h") {
         const expires = new Date(result?.expiresAt);
         if (!/^[a-f0-9]{64}$/.test(result?.code ?? "") || !Number.isFinite(expires.getTime())) throw new Error();
         el("invite-code").textContent = result.code;
@@ -140,7 +140,7 @@
     }
   }
   issue.disabled = load.disabled = false;
-  issue.onclick = () => run("invite_issue");
+  issue.onclick = () => run("invite_issue_3h");
   load.onclick = () => run("queue");
   say("请使用管理员钱包签名查询。");
 })();

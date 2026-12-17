@@ -6,10 +6,11 @@
      !/^sb_publishable_[A-Za-z0-9_-]{20,120}$/.test(config.publishableKey)) return;
  const el=id=>document.getElementById(id), note=s=>el("status").textContent=s;
  const states={placed:"已提交",preparing:"处理中",fulfilled:"已完成",cancelled:"已取消"};
- let version=0,busy=false,provider;
+ let version=0,busy=false,provider,adminSession,sessionTimer;
  const pending=new Map(), drafts=new Map();
  function clearPanels(){el("items").replaceChildren();el("orders").replaceChildren();}
- function reset(){version++;drafts.clear();clearPanels();note("钱包或网络已切换，请重新签名查看。");}
+ function leave(){clearTimeout(sessionTimer);sessionTimer=undefined;adminSession=undefined;}
+ function reset(message="钱包或网络已切换，请重新签名查看。"){version++;leave();drafts.clear();clearPanels();note(typeof message==="string"?message:"钱包或网络已切换，请重新签名查看。");if(!busy)busyUI(false);}
  function bind(next){
   if(provider===next)return;
   for(const event of ["accountsChanged","chainChanged","disconnect"])provider?.removeListener?.(event,reset);
@@ -20,28 +21,35 @@
  function node(tag,s){const e=document.createElement(tag);if(s!==undefined)e.textContent=s;return e;}
  function button(text,action,disabled=false){const e=node("button",text);e.disabled=disabled;e.onclick=action;return e;}
  function busyUI(state){
-  for(const id of ["member","admin","walletPicker"])el(id).disabled=state;
+  for(const id of ["member","admin","walletPicker","logout"])el(id).disabled=state;
+  el("admin").textContent=adminSession?"刷新后台":"签名登录后台";
+  el("logout").hidden=!adminSession;
   if(state)document.querySelectorAll("#items button,#orders button").forEach(b=>{b.disabled=true;});
  }
+ const sessionOps=new Set(["admin_dashboard","product","adjust","advance"]);
  async function act(op,args,render,requestKey){
   if(busy)return;
   const selected=wallets?.current();
   if(!selected){note("请先选择已安装的测试钱包。");return;}
+  const usingSession=sessionOps.has(op);
+  if(usingSession&&(!adminSession||Date.now()>=adminSession.expiresAt)){reset("后台登录已过期，请重新签名登录。");return;}
+  const currentSession=usingSession?adminSession:null;
   const start=version;
   let pendingId;
-  const isRead=op==="member_dashboard"||op==="admin_dashboard";
+  const isRead=op==="member_dashboard"||op==="admin_sign_in"||op==="admin_dashboard";
   busy=true;busyUI(true);
   let sent=false;
   clearPanels();
+  function current(){return start===version&&wallets.current()===selected&&(!usingSession||adminSession===currentSession);}
   try{
    bind(selected);
-   const accounts=await selected.request({method:"eth_requestAccounts"});
+   const accounts=await selected.request({method:usingSession?"eth_accounts":"eth_requestAccounts"});
    const address=accounts?.[0]?.toLowerCase();
-   if(!/^0x[a-f0-9]{40}$/.test(address??""))throw Error("WALLET");
+   if(!/^0x[a-f0-9]{40}$/.test(address??"")||(usingSession&&currentSession.address!==address))throw Error("WALLET");
    async function verify(){
-    if(start!==version||wallets.current()!==selected)throw Error("WALLET");
-    const [current,chain]=await Promise.all([selected.request({method:"eth_accounts"}),selected.request({method:"eth_chainId"})]);
-    if(start!==version||wallets.current()!==selected||current?.[0]?.toLowerCase()!==address||chain!=="0x38")throw Error("WALLET");
+    if(!current())throw Error("WALLET");
+    const [addresses,chain]=await Promise.all([selected.request({method:"eth_accounts"}),selected.request({method:"eth_chainId"})]);
+    if(!current()||addresses?.[0]?.toLowerCase()!==address||chain!=="0x38")throw Error("WALLET");
    }
    await verify();
    if(requestKey!==undefined){
@@ -49,32 +57,68 @@
     if(!pending.has(pendingId))pending.set(pendingId,crypto.randomUUID());
     args=[...args,pending.get(pendingId)];
    }
-   const nonce=crypto.randomUUID().replaceAll("-",""), issued=new Date().toISOString();
-   const message=["SIDUO Member Shop","Site: "+location.origin,"Service: "+new URL(config.endpoint).origin,
-    "Chain ID: 56","Wallet: "+address,"Action: "+op,"Parameters: "+JSON.stringify(args),"Nonce: "+nonce,
-    "Issued At: "+issued,"Valid for 120 seconds. No token transfers, approvals or payment."].join("\n");
-   const hex=Array.from(new TextEncoder().encode(message),v=>v.toString(16).padStart(2,"0")).join("");
-   note("请在测试钱包核对操作并签名，不需要付款或授权。");
-   const signature=await selected.request({method:"personal_sign",params:["0x"+hex,address]});
-   await verify();
-   if(Date.now()-Date.parse(issued)>=120000)throw Error("SHOP_SIGNATURE_INVALID");
-   sent=true;
-   const r=await fetch(config.endpoint+"/functions/v1/wallet-shop",{method:"POST",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(20000),
-    headers:{"Content-Type":"application/json",apikey:config.publishableKey},body:JSON.stringify({wallet:address,operation:op,args,nonce,issued,signature})});
-   const body=await r.json();
-   if(!r.ok){if(pendingId&&r.status<500)pending.delete(pendingId);throw Error(body.error||"SHOP_UNAVAILABLE");}
+   async function send(payload,token){
+    const headers={"Content-Type":"application/json",apikey:config.publishableKey};
+    if(token)headers["x-siduo-shop-session"]=token;
+    const response=await fetch(config.endpoint+"/functions/v1/wallet-shop",{method:"POST",cache:"no-store",credentials:"omit",redirect:"error",
+      signal:AbortSignal.timeout(20000),headers,body:JSON.stringify(payload)});
+    const body=await response.json();
+    if(!response.ok){
+     const error=Error(body.error||"SHOP_UNAVAILABLE");error.status=response.status;throw error;
+    }
+    return body;
+   }
+   let body;
+   if(usingSession){
+    sent=true;
+    body=await send({operation:op,args},currentSession.token);
+   }else{
+    const nonce=crypto.randomUUID().replaceAll("-",""), issued=new Date().toISOString();
+    const scope=op==="admin_sign_in"?["Starts a 10-minute admin session for test products, inventory and test orders."]:[];
+    const message=["SIDUO Member Shop","Site: "+location.origin,"Service: "+new URL(config.endpoint).origin,
+     "Chain ID: 56","Wallet: "+address,"Action: "+op,"Parameters: "+JSON.stringify(args),"Nonce: "+nonce,
+     "Issued At: "+issued,"Valid for 120 seconds. No token transfers, approvals or payment.",...scope].join("\n");
+    const hex=Array.from(new TextEncoder().encode(message),v=>v.toString(16).padStart(2,"0")).join("");
+    note(op==="admin_sign_in"?"请在钱包签名登录。登录后 10 分钟内无需重复签名。":"请在测试钱包核对操作并签名，不需要付款或授权。");
+    const signature=await selected.request({method:"personal_sign",params:["0x"+hex,address]});
+    await verify();
+    if(Date.now()-Date.parse(issued)>=120000)throw Error("SHOP_SIGNATURE_INVALID");
+    sent=true;
+    body=await send({wallet:address,operation:op,args,nonce,issued,signature});
+   }
    if(pendingId)pending.delete(pendingId);
    await verify();
+   if(op==="admin_sign_in"){
+    const {token,expiresAt}=body.session??{};
+    if(typeof token!=="string"||token.length<100||token.length>180||!Number.isSafeInteger(expiresAt)||expiresAt<=Date.now()||expiresAt>Date.now()+660000)
+     throw Error("SHOP_ADMIN_SESSION_UNAVAILABLE");
+    adminSession={token,expiresAt,address};
+    const keep=adminSession;
+    sessionTimer=setTimeout(()=>{if(adminSession===keep)reset("后台登录已过期，请重新签名登录。");},expiresAt-Date.now());
+   }
    if(isRead)render(body.data);
-   else note(op==="product"?"商品设置已保存。请重新签名打开后台核对状态。":"已完成测试操作。请重新签名查看最新状态。");
+   else{
+    try{
+     const fresh=await send({operation:"admin_dashboard",args:[]},currentSession.token);
+     await verify();renderDashboard(fresh.data,true);
+     note("操作已保存，后台已更新。");
+    }catch(error){
+     if(start!==version)return;
+     if(error.message==="SHOP_ADMIN_SESSION_EXPIRED"||error.message==="ADMIN_REQUIRED")reset("操作已保存；如需继续，请重新签名登录。");
+     else note("操作已保存，但列表未刷新。点「刷新后台」即可，不用重新签名。");
+    }
+   }
   }catch(error){
-   if(pendingId&&!sent)pending.delete(pendingId);
+   if(pendingId&&(!sent||(sent&&error.status>=400&&error.status<500)))pending.delete(pendingId);
    if(start!==version)return;
-   if(error.code===4001)note("已取消签名。");
+   if(usingSession&&["SHOP_ADMIN_SESSION_EXPIRED","ADMIN_REQUIRED","WALLET"].includes(error.message)){
+    reset(error.message==="ADMIN_REQUIRED"?"当前钱包没有商城管理员权限。":"后台已退出，请选对钱包和网络后重新签名。");
+   }else if(error.code===4001)note("已取消签名。");
    else if(error.message==="WALLET")note("请核对钱包，并切换到 BNB Smart Chain。");
    else note(({
      MEMBER_REQUIRED:"此钱包尚未通过会员审核。",ADMIN_REQUIRED:"此钱包没有商城管理员权限。",
      ITEM_UNAVAILABLE:"测试库存不足，订单未提交。",INVALID_PRODUCT:"商品信息无效，未保存。",SHOP_SIGNATURE_INVALID:"签名已过期或不匹配，请重试。",
+     SHOP_ADMIN_SESSION_UNAVAILABLE:"后台登录暂不可用。请稍后再试。",
      INVALID_ORDER_TRANSITION:"订单状态已变化，请刷新。",INVALID_STOCK_BALANCE:"调整后库存不能小于零。"
    })[error.message]??"结果待确认，重新查看状态后再继续。");
   }finally{busy=false;busyUI(false);}
@@ -99,7 +143,7 @@
   };
   return form;
  }
- function render(view,adm){
+ function renderDashboard(view,adm){
   if(!Array.isArray(view?.items)||!Array.isArray(view?.orders))throw Error("SHOP_UNAVAILABLE");
   el("items-title").textContent=adm?"库存管理":"测试商品";
   el("orders-title").textContent=adm?"后台订单":"我的订单";
@@ -128,8 +172,9 @@
   if(!view.orders.length)el("orders").append(node("p","暂无测试订单。"));
   note(adm?"已打开商城后台。":"已加载你的商城和订单。");
  }
- el("member").onclick=()=>act("member_dashboard",[],d=>render(d,false));
- el("admin").onclick=()=>act("admin_dashboard",[],d=>render(d,true));
+ el("member").onclick=()=>{if(adminSession)reset("已退出后台。");return act("member_dashboard",[],d=>renderDashboard(d,false));};
+ el("admin").onclick=()=>act(adminSession?"admin_dashboard":"admin_sign_in",[],d=>renderDashboard(d,true));
+ el("logout").onclick=()=>reset("已退出后台。");
  busyUI(false);note("请选择钱包，签名查看会员商城或后台。");
 })();
 

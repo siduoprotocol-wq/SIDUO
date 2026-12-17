@@ -25,7 +25,7 @@
       const label = document.createElement("summary"), wallet = document.createElement("code"), list = document.createElement("dl");
       wallet.textContent = row.wallet_address;
       label.append(wallet);
-      for (const [key,value] of [["钱包地址",row.wallet_address],["网络","BNB Smart Chain"],["审核状态","已通过"],["申请时间",date(row.created_at)],["审核时间",date(row.reviewed_at)]]) {
+      for (const [key,value] of [["钱包地址",row.wallet_address],["网络","BNB Smart Chain"],["审核状态","已通过"],["邀请人钱包",walletPattern.test(row.inviter_wallet ?? "") ? row.inviter_wallet : "未记录会员邀请"],["申请时间",date(row.created_at)],["审核时间",date(row.reviewed_at)]]) {
         const dt = document.createElement("dt"), dd = document.createElement("dd");
         dt.textContent = key; dd.textContent = value;
         list.append(dt,dd);

@@ -19,12 +19,13 @@ export async function handleAdmin(req: Request): Promise<Response> {
     if (!body) return fail(400);
     const { admin, action, id, applicant, nonce, issued, signature } = body;
     if (typeof admin !== "string" || !address.test(admin) ||
-        typeof action !== "string" || !["queue","approve","reject","invite_issue"].includes(action) ||
+        typeof action !== "string" || !["queue","approve","reject","invite_issue","invite_issue_3h"].includes(action) ||
         typeof nonce !== "string" || !/^[a-f0-9]{32}$/.test(nonce) ||
         typeof issued !== "string" || !Number.isFinite(Date.parse(issued)) ||
         new Date(issued).toISOString() !== issued || typeof signature !== "string" ||
         !/^0x[a-fA-F0-9]{130}$/.test(signature)) return fail(400);
-    if ((action === "queue" || action === "invite_issue") ? (id !== null || applicant !== null) :
+    const isInvite = action === "invite_issue" || action === "invite_issue_3h";
+    if ((action === "queue" || isInvite) ? (id !== null || applicant !== null) :
         (typeof id !== "string" || !uuid.test(id) || typeof applicant !== "string" ||
           !address.test(applicant) || applicant === admin)) return fail(400);
     const age = Date.now()-Date.parse(issued);
@@ -33,7 +34,7 @@ export async function handleAdmin(req: Request): Promise<Response> {
       "SIDUO Member Review", "Site: "+origin, "Service: "+new URL(endpoint).origin,
       "Chain ID: 56", "Admin: "+admin, "Action: "+action,
       "Application: "+(id ?? "-"), "Applicant: "+(applicant ?? "-"),
-      ...(action === "invite_issue" ? ["Invite: one use, valid for 60 minutes"] : []),
+      ...(isInvite ? [action === "invite_issue_3h" ? "Invite: one use, valid for 180 minutes" : "Invite: one use, valid for 60 minutes"] : []),
       "Nonce: "+nonce, "Issued At: "+issued, "Valid for 120 seconds. No token transfers or approvals.",
     ].join("\n");
     try {
@@ -41,11 +42,11 @@ export async function handleAdmin(req: Request): Promise<Response> {
       if (signer.toLowerCase() !== admin) return fail(401);
     } catch { return fail(401); }
     const db = createClient(endpoint,key,{auth:{autoRefreshToken:false,persistSession:false}});
-    if (action === "invite_issue") {
+    if (isInvite) {
       const toHex = (bytes: Uint8Array) => Array.from(bytes, b => b.toString(16).padStart(2,"0")).join("");
       const code = toHex(crypto.getRandomValues(new Uint8Array(32)));
       const hash = toHex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code))));
-      const {data,error} = await db.rpc("issue_member_invite", {
+      const {data,error} = await db.rpc(action === "invite_issue_3h" ? "issue_member_invite_3h" : "issue_member_invite", {
         p_admin:admin,p_nonce:nonce,p_issued_at:issued,p_code_hash:hash,
       });
       if (error) {

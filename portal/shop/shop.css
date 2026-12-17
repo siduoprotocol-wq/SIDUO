@@ -6,3 +6,5 @@
 .product-form input{width:100%;font:inherit;color:inherit;border:1px solid #52698a;background:#0b1729;border-radius:.5rem;padding:.65rem}
 .product-form button{justify-self:start}
 .card p{overflow-wrap:anywhere}
+.status{min-block-size:3.2em}
+#draft-box:not(:empty){margin-bottom:1rem}

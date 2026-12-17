@@ -5,14 +5,16 @@ const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}
 const match=(x,re)=>typeof x==="string"&&re.test(x);
 const whole=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
 const reads=new Set(["catalog","orders","admin_orders","inventory","member_dashboard","admin_dashboard","admin_sign_in","member_sign_in"]);
-const adminOps=new Set(["admin_dashboard","product","adjust","advance","listing_review","listing_gate_set"]),memberOps=new Set(["member_dashboard","place","listing_save","listing_withdraw"]);
+const adminOps=new Set(["admin_dashboard","product","adjust","advance","listing_review","listing_gate_set","store_policy_set"]),memberOps=new Set(["member_dashboard","place","listing_save","listing_withdraw","store_open","store_view"]);
 function allowed(op,a){
  if(!Array.isArray(a))return false;
  if(reads.has(op))return a.length===0;
  if(op==="place")return a.length===3&&match(a[0],skuPattern)&&whole(a[1],1,20)&&match(a[2],uuid);
  if(op==="adjust")return a.length===3&&match(a[0],skuPattern)&&whole(a[1],-100000,100000)&&a[1]!==0&&match(a[2],uuid);
  if(op==="product")return a.length===3&&match(a[0],skuPattern)&&typeof a[1]==="string"&&a[1].trim().length>0&&a[1].length<=120&&!/[\x00-\x1f\x7f]/.test(a[1])&&typeof a[2]==="boolean";
- if(op==="listing_gate_set")return a.length===2&&typeof a[0]==="string"&&/^(0|[1-9][0-9]{0,7})(\.[0-9]{1,18})?$/.test(a[0])&&whole(a[1],0,999999999);
+ if(op==="store_open")return a.length===1&&typeof a[0]==="string"&&a[0].trim().length>0&&[...a[0].trim()].length<=60&&!/[\x00-\x1f\x7f]/.test(a[0]);
+ if(op==="store_view")return a.length===1&&match(a[0],uuid);
+ if(op==="store_policy_set"||op==="listing_gate_set")return a.length===2&&typeof a[0]==="string"&&/^(0|[1-9][0-9]{0,7})(\.[0-9]{1,18})?$/.test(a[0])&&whole(a[1],0,999999999);
  if(op==="listing_save")return a.length===4&&match(a[0],uuid)&&whole(a[1],0,999999999)&&a.slice(2).every((v,i)=>typeof v==="string"&&v.trim().length>0&&[...v.trim()].length<=(i?500:100)&&!/[\x00-\x1f\x7f]/.test(v));
  if(op==="listing_withdraw")return a.length===2&&match(a[0],uuid)&&whole(a[1],1,999999999);
  if(op==="listing_review")return a.length===3&&match(a[0],uuid)&&whole(a[1],1,999999999)&&["approved","rejected"].includes(a[2]);
@@ -26,7 +28,7 @@ export function shopMessage(origin,service,wallet,operation,args,nonce,issued){
   ...(operation==="admin_sign_in"?["Starts an admin session for test products, inventory and test orders. Active use renews it; it expires after 30 minutes idle or 24 hours total."]:
       operation==="member_sign_in"?["Starts a member session for products and your own test orders. Active use renews it; it expires after 30 minutes idle or 24 hours total."]:[])].join("\n");
 }
-const conflict=new Set(["SHOP_SIGNATURE_REPLAY","ITEM_UNAVAILABLE","REQUEST_CONFLICT","INVALID_STOCK_BALANCE","INVALID_ORDER_TRANSITION","ORDER_NOT_FOUND","LISTING_CHANGED","LISTING_GATE_CHANGED","LISTING_GATE_UNSET","LISTING_SO_LOW"]);
+const conflict=new Set(["SHOP_SIGNATURE_REPLAY","ITEM_UNAVAILABLE","REQUEST_CONFLICT","INVALID_STOCK_BALANCE","INVALID_ORDER_TRANSITION","ORDER_NOT_FOUND","LISTING_CHANGED","LISTING_GATE_CHANGED","LISTING_GATE_UNSET","LISTING_SO_LOW","STORE_GATE_CHANGED","STORE_GATE_UNSET","STORE_SO_LOW","STORE_ALREADY_OPEN","STORE_NOT_FOUND"]);
 async function readBounded(req) {
  if(req.headers.get("Content-Type")?.split(";")[0]!=="application/json"||!req.body)return null;
  const reader=req.body.getReader();
@@ -79,8 +81,8 @@ export function createShopHandler({origin,endpoint,recover,dispatch,adminSession
    if(error){
     if(["ADMIN_REQUIRED","MEMBER_REQUIRED"].includes(error.message))return fail(403,error.message);
     if(error.message==="SHOP_SIGNATURE_INVALID")return fail(401,"SHOP_SIGNATURE_INVALID");
-    if(["INVALID_LISTING","INVALID_LISTING_GATE"].includes(error.message))return fail(400,error.message);
-    if(error.message==="LISTING_CHAIN_UNAVAILABLE")return fail(503,error.message);
+    if(["INVALID_LISTING","INVALID_LISTING_GATE","INVALID_STORE","INVALID_STORE_GATE"].includes(error.message))return fail(400,error.message);
+    if(["LISTING_CHAIN_UNAVAILABLE","STORE_CHAIN_UNAVAILABLE"].includes(error.message))return fail(503,error.message);
     if(conflict.has(error.message))return fail(409,error.message);
     return fail(503,"SHOP_UNAVAILABLE");
    }

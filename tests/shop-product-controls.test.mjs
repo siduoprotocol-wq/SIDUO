@@ -19,6 +19,7 @@ function ui(){
  const products=[{sku:"alpha-bag",title:"测试帆布袋",available:1,is_active:true},{sku:"empty-bag",title:"空库存",available:0,is_active:false}];
  function flatten(el){return [el,...el.children.flatMap(flatten)];}
  function reply({operation,args}){
+  if(operation==="place")return {id:"some-test-order",status:"placed"};
   if(operation==="adjust"){
    const [sku,delta]=args;const item=products.find(p=>p.sku===sku);item.available+=delta;return {sku,available:item.available};
   }
@@ -32,17 +33,18 @@ function ui(){
  }
  vm.runInNewContext(src,{document:{getElementById:get,createElement:x=>new El(x),createDocumentFragment:()=>new El("fragment"),querySelectorAll:()=>[...flatten(get("draft-box")),...flatten(get("items")),...flatten(get("orders"))].filter(x=>x.tag==="button")},
  window:{confirm:()=>true,SIDUOWalletPicker:{create:()=>({current:()=>provider})}},location:{origin:"https://staging.siduoprotocol.com"},fetch:async(url,req)=>{
-  const d=JSON.parse(req.body);requests.push(d);
+  const d=JSON.parse(req.body);requests.push({...d,sessionHeader:req.headers["x-siduo-shop-session"]});
   if(held?.action===d.operation){
    const wait=held;held=null;
    const fail=await wait.promise;
    if(fail)return {ok:false,status:503,json:async()=>({error:"SHOP_UNAVAILABLE"})};
   }
-  const isSignIn=d.operation==="admin_sign_in";
+  const isSignIn=d.operation==="admin_sign_in"||d.operation==="member_sign_in";
   if(isSignIn)assert.ok(d.signature);
-  if(["admin_dashboard","product","adjust","advance"].includes(d.operation)){assert.equal(d.signature,undefined);assert.ok(req.headers["x-siduo-shop-session"]);}
-  const data=reply(isSignIn?{...d,operation:"admin_dashboard"}:d);
-  return {ok:true,json:async()=>isSignIn?{data,session:{token:"k".repeat(150),expiresAt:Date.now()+600000}}:{data}};
+  if(["admin_dashboard","member_dashboard","product","adjust","advance","place"].includes(d.operation)){assert.equal(d.signature,undefined);assert.ok(req.headers["x-siduo-shop-session"]);}
+  const data=reply(isSignIn?{...d,operation:d.operation==="admin_sign_in"?"admin_dashboard":"member_dashboard"}:d);
+  return {ok:true,json:async()=>isSignIn?{data,session:{token:"k".repeat(168),expiresAt:Date.now()+1790000}}:
+    req.headers["x-siduo-shop-session"]?{data,session:{token:"r".repeat(168),expiresAt:Date.now()+1800000}}:{data}};
  },crypto:{randomUUID},URL,AbortSignal,TextEncoder,setTimeout:()=>1,clearTimeout:()=>{}});
  const entries=()=>[...flatten(get("draft-box")),...flatten(get("items"))];const productButton=label=>entries().find(el=>el.tag==="button"&&el.textContent===label);
  return {get,entries,productButton,products,requests,listeners,count:()=>[signatures,connectPrompts],
@@ -112,4 +114,17 @@ test("failed stock adjustment leaves cards intact and restores button states",as
  assert.equal(up.disabled,true);settle(true);await action;
  assert.equal(u.entries().find(x=>x.tag==="article"),before);
  assert.equal(up.disabled,false);assert.equal(u.productButton("上架测试商品").disabled,true);
+});
+
+test("member signs in once, refreshes and places a test order without another signature",async()=>{
+ const u=ui();await u.get("member").onclick();
+ const card=u.entries().find(x=>x.tag==="article");
+ await u.get("member").onclick();assert.equal(u.entries().find(x=>x.tag==="article"),card);
+ assert.deepEqual(u.count(),[1,1]);
+ await u.productButton("提交 1 件测试订单").onclick();
+ const order=u.requests.findLast(x=>x.operation==="place");
+ assert.deepEqual(order.args.slice(0,2),["alpha-bag",1]);assert.match(order.args[2],/^[0-9a-f-]{36}$/);
+ assert.deepEqual(u.count(),[1,1]);assert.equal(order.sessionHeader,"r".repeat(168));assert.match(u.get("status").textContent,/不付款、?不发货/);
+ assert.ok(!u.entries().some(x=>x.tag==="form"));
+ await u.get("admin").onclick();assert.deepEqual(u.count(),[2,2]);
 });

@@ -1,0 +1,41 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="SIDUO SO 主网参数与独立核验入口。无需连接钱包。">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SO 链上透明 · SIDUO</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1423;--surface:#142338;--line:#344967;--text:#edf3fc;--muted:#afc0d8;--gold:#f7d783;font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans CJK SC",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text)}a{color:var(--gold);text-underline-offset:.23em}a:focus-visible{outline:3px solid var(--gold);outline-offset:5px}
+.wrap{width:min(70rem,100% - 2rem);margin-inline:auto}header{border-bottom:1px solid var(--line);padding:1rem 0}header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.brand{letter-spacing:.18em;font-weight:800;text-decoration:none;color:var(--text)}main{padding-block:3rem 2.5rem}
+.kicker{font-size:.82rem;letter-spacing:.09em;color:var(--gold);font-weight:700}h1{font-size:clamp(2.15rem,7vw,4.25rem);line-height:1.1;margin:.4rem 0 0}h2{font-size:1.32rem;margin:0 0 .65rem}
+.en{color:var(--muted);margin:.25rem 0}.intro{max-width:46rem}.tag{display:inline-block;border:1px solid var(--line);padding:.2rem .6rem;border-radius:2rem;color:var(--muted);font-size:.84rem}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;margin:1.6rem 0}.card,.panel{background:var(--surface);border:1px solid var(--line);border-radius:1rem;padding:1rem}
+dt{font-weight:650}dd{margin:.35rem 0 0;font-size:clamp(1.2rem,3.4vw,2.35rem);line-height:1.23;font-weight:740;font-variant-numeric:tabular-nums}.hint{color:var(--muted);font-size:.9rem;margin:.4rem 0 0}
+.panel{margin:1rem 0}.links{display:flex;gap:1rem 1.5rem;flex-wrap:wrap}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}.meta{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.meta p{margin:.4rem 0}
+footer{padding:1rem 0 2rem;color:var(--muted);border-top:1px solid var(--line);font-size:.88rem}time{white-space:normal}
+@media(max-width:44rem){.grid{grid-template-columns:1fr 1fr}.card:first-child{grid-column:1/-1}.meta{grid-template-columns:1fr}main{padding-top:2rem}}
+@media(max-width:23rem){.grid{grid-template-columns:1fr}.card:first-child{grid-column:auto}}
+.action{color:#0b1423;background:var(--gold);border:0;border-radius:.55rem;padding:.62rem 1rem;font:inherit;font-weight:700;cursor:pointer}.action:disabled{opacity:.65;cursor:wait}.action:focus-visible{outline:3px solid var(--text);outline-offset:4px}
+</style></head><body>
+<header><div class="wrap"><a class="brand" href="https://siduoprotocol.com/">SIDUO</a><span class="tag">无需钱包 / No wallet</span></div></header>
+<main class="wrap">
+<div class="intro"><div class="kicker">BNB SMART CHAIN MAINNET · CHAIN ID 56</div>
+<h1>SO 链上透明</h1><p class="en" lang="en">SO On-chain Transparency</p>
+<p>查看 SO 的主网合约和已核验参数，也可通过区块浏览器独立核对。无需连接钱包、签名或交易。</p>
+<p class="en" lang="en">Review previously verified mainnet parameters, or check them in a block explorer. No wallet connection, signature or transaction is required.</p></div>
+<dl class="grid">
+<div class="card"><dt>已核验总量 <span lang="en">/ Verified total supply</span></dt><dd>80,000,000 SO</dd><p class="hint">不等于流通量 / Not circulating supply</p></div>
+<div class="card"><dt>代币符号 <span lang="en">/ Symbol</span></dt><dd>SO</dd></div>
+<div class="card"><dt>精度 <span lang="en">/ Decimals</span></dt><dd>18</dd></div>
+</dl>
+<section class="panel" aria-labelledby="verify">
+<h2 id="verify">独立核验 <span lang="en">/ Verify independently</span></h2>
+<p><strong>合约 / Contract</strong><br><code class="mono">0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f</code></p>
+<p><strong>参考值核验日期 / Reference values checked</strong><br><time datetime="2026-12-17">2026-12-17</time></p>
+<p class="hint">打开代币页面后，核对主网、完整地址与 Total Supply（总量）。 / Open the token page and compare the network, full address and total supply.</p>
+<div class="links"><a href="https://bscscan.com/token/0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f">查看代币 / Token on BscScan</a><a href="https://bscscan.com/address/0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f#code">查看合约 / Contract on BscScan</a><a href="https://docs.bnbchain.org/bnb-smart-chain/developers/json_rpc/json-rpc-endpoint/">节点文档 / BNB Chain RPC</a></div>
+</section>
+<section class="panel" aria-labelledby="notes"><h2 id="notes">口径说明 <span lang="en">/ How to read this</span></h2>
+<p>页面上方是已核验的参考值，不是实时行情。总量不代表流通量、锁仓、储备或审计结果。合约设计及分配规划见现有 <a href="https://siduoprotocol.com/SIDUO_SO_Whitepaper_Official_Bilingual_v1.1_Final.pdf">SO 白皮书 v1.1</a>。</p>
+<p class="en" lang="en">The figures above are verified reference values, not a live market feed. Total supply does not establish circulating supply, lockups, reserves or an audit result. See the <a href="https://siduoprotocol.com/SIDUO_SO_Whitepaper_Official_Bilingual_v1.1_Final.pdf">SO whitepaper v1.1</a> for contract design and planned allocations.</p></section>
+</main><footer><div class="wrap">SIDUO · 公开链上数据 / Public on-chain data</div></footer></body></html>

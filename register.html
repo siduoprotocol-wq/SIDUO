@@ -7,7 +7,8 @@
 <meta name="description" content="SIDUO invitation-only membership pilot">
 <title>SIDUO — Membership Pilot</title>
 
-<script src="./registration.js?v=member-referral-20261217" defer></script>
+<script src="./wallet-picker.js?v=wallet-picker-20261217" defer></script>
+<script src="./registration.js?v=wallet-picker-20261217" defer></script>
 
 <style>
 :root{
@@ -103,9 +104,11 @@ footer{border-top:1px solid var(--line);padding:25px 0 38px;color:var(--muted);f
         注册开放后，需要使用 BSC 钱包和邀请码提交申请。
       </p>
 
-      <button class="btn primary" id="connectBtn" type="button" disabled
-        data-en="Connect MetaMask Wallet" data-zh="连接 MetaMask 钱包">
-        连接 MetaMask 钱包
+      <div class="wallet-choice" style="margin:12px 0;"><label for="walletPicker" data-zh="选择钱包" data-en="Choose a wallet">选择钱包</label>
+<select id="walletPicker" style="max-width:100%;padding:8px;"><option value="" data-zh="请选择已安装的钱包" data-en="Select an installed wallet">请选择已安装的钱包</option></select></div>
+<button class="btn primary" id="connectBtn" type="button" disabled
+        data-en="Connect Wallet" data-zh="连接钱包">
+        连接钱包
       </button>
 
       <div class="wallet-info" id="walletInfo"></div>

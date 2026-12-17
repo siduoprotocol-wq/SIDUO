@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const config = location.origin === "https://siduoprotocol.com" ? {"endpoint":"https://iboscmmfdiqrmahbeeqg.supabase.co","siteKey":"0x4AAAAAAGm24om0ixpgoVu7","publishableKey":"sb_publishable_7cgdLQ94jjtyKlFRC-FV7A_Kne79Z7e"} : null;
+  const config = null;
   if (!config?.endpoint || !config.publishableKey) return;
   const el = id => document.getElementById(id);
   const list = el("queue"), dialog = el("confirm"), load = el("load");
@@ -14,6 +14,9 @@
   }
   el("invite-hide").onclick = hideInvite;
   let owner, provider, busy = false, epoch = 0, timer;
+  const wallets=window.SIDUOWalletPicker?.create(el("walletPicker"),()=>{
+    if (provider || owner || busy) clear("已切换钱包，请重新签名。");
+  });
   function clear(message) {
     epoch++;
     clearTimeout(timer);
@@ -98,14 +101,14 @@
     const check = async () => {
       if (current !== epoch) throw new Error();
       const [addresses,chain] = await Promise.all([provider.request({method:"eth_accounts"}),provider.request({method:"eth_chainId"})]);
-      if (current !== epoch || provider !== window.ethereum || addresses?.[0]?.toLowerCase() !== owner || chain !== "0x38") throw new Error("wallet");
+      if (current !== epoch || provider !== wallets?.current() || addresses?.[0]?.toLowerCase() !== owner || chain !== "0x38") throw new Error("wallet");
     };
     busy = ledger.disabled = issue.disabled = load.disabled = true;
     if (action === "invite_issue_3h") hideInvite();
     try {
       if (!owner) {
-        provider = window.ethereum;
-        if (!provider?.request || !provider.on) throw new Error("wallet");
+        provider = wallets?.current();
+        if (!provider?.request || !provider.on) return say(wallets?.hasChoices() ? "请先选择管理员钱包。" : "请先安装或解锁兼容的管理员钱包。");
         const accounts = await provider.request({method:"eth_requestAccounts"});
         if (current !== epoch) return;
         owner = accounts?.[0]?.toLowerCase();

@@ -2,7 +2,7 @@
   "use strict";
   // Review builds are closed. Only a reviewed build may supply public settings.
   // No runtime override via URL parameters, storage or wallet injection.
-  const config = location.origin === "https://siduoprotocol.com" ? {"endpoint":"https://iboscmmfdiqrmahbeeqg.supabase.co","siteKey":"0x4AAAAAAGm24om0ixpgoVu7","publishableKey":"sb_publishable_7cgdLQ94jjtyKlFRC-FV7A_Kne79Z7e"} : null;
+  const config = null;
   const byId = id => document.getElementById(id);
   const connect = byId("connectBtn");
   const submit = byId("registerBtn");
@@ -41,6 +41,11 @@
   let connecting = false;
   let revision = 0;
   const submitted = new Set();
+  const wallets = window.SIDUOWalletPicker?.create(byId("walletPicker"), () => {
+    if (!provider && !wallet && !connecting) return;
+    unwatch();
+    invalidate();
+  });
   function render() {
     const done = submitted.has(wallet);
     connect.disabled = busy || connecting;
@@ -69,11 +74,15 @@
   function onChainChanged(chain) {
     if (wallet && chain !== "0x38") invalidate();
   }
-  function watch(next) {
-    if (provider === next) return;
+  function unwatch() {
     provider?.removeListener?.("accountsChanged", onAccountsChanged);
     provider?.removeListener?.("chainChanged", onChainChanged);
     provider?.removeListener?.("disconnect", invalidate);
+    provider = undefined;
+  }
+  function watch(next) {
+    if (provider === next) return;
+    unwatch();
     provider = next;
     provider.on?.("accountsChanged", onAccountsChanged);
     provider.on?.("chainChanged", onChainChanged);
@@ -81,9 +90,10 @@
   }
   connect.addEventListener("click", async () => {
     if (busy || connecting) return;
-    const selected = window.ethereum;
+    const selected = wallets?.current();
     if (!selected?.request) {
-      say("没有检测到浏览器钱包，请先安装或解锁钱包。", "Install or unlock a browser wallet to continue.");
+      if (wallets?.hasChoices()) say("请先选择浏览器钱包。", "Select a browser wallet first.");
+      else say("没有检测到兼容浏览器钱包，请先安装或解锁。", "Install or unlock a compatible browser wallet.");
       return;
     }
     connecting = true;
@@ -95,14 +105,16 @@
       if (await selected.request({ method: "eth_chainId" }) !== "0x38") {
         await selected.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x38" }] });
       }
+      if (revision !== start || selected !== wallets.current()) return;
       const addresses = await selected.request({ method: "eth_requestAccounts" });
       const chain = await selected.request({ method: "eth_chainId" });
-      if (revision !== start || selected !== window.ethereum || chain !== "0x38" ||
+      if (revision !== start || selected !== wallets.current() || chain !== "0x38" ||
           !/^0x[0-9a-f]{40}$/i.test(addresses?.[0] ?? "")) throw new Error();
       wallet = addresses[0].toLowerCase();
       if (submitted.has(wallet)) say("这个钱包已经提交过注册申请。", "This wallet has already registered.");
       else say("钱包已连接，请填写邀请码并完成人机验证。", "Connected. Enter your invitation code and complete verification.");
     } catch {
+      if (revision !== start) return;
       wallet = "";
       say("未连接钱包，请确认账户和 BNB Smart Chain 网络。", "Check the account and BNB Smart Chain network, then reconnect.");
     } finally {
@@ -154,7 +166,7 @@
     const address = wallet;
     const selected = provider;
     const proof = token;
-    const unchanged = () => revision === start && address === wallet && window.ethereum === selected;
+    const unchanged = () => revision === start && address === wallet && wallets?.current() === selected;
     async function checkWallet() {
       if (!unchanged()) throw new Error();
       const [accounts, chain] = await Promise.all([

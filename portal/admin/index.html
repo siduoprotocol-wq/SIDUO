@@ -23,12 +23,15 @@ code{display:block;overflow-wrap:anywhere;font-size:14px;margin:6px 0 14px}
 dialog{width:min(490px,90%);border:1px solid #566681;border-radius:16px;background:#14233b;color:white;padding:24px}
 dialog::backdrop{background:#0009}
 </style>
-<script src="./admin.js?v=invite-ledger-20261217" defer></script>
+<script src="../../wallet-picker.js?v=wallet-picker-20261217" defer></script>
+<script src="./admin.js?v=wallet-picker-20261217" defer></script>
 </head>
 <body><main>
 <nav><strong>SIDUO　/　管理后台</strong><a href="../../">返回官网</a></nav>
 <header><h1>会员申请审核</h1><div class="row"><button id="load" class="primary" disabled>签名查看待审核申请</button><button id="issue" disabled>签名生成邀请码</button><button id="invite-ledger" disabled>签名查看邀请码台账</button><button id="exit" hidden>退出</button></div></header>
 <p>仅限已授权的管理员钱包。每次查询和审核均需单独签名。通过申请不会发放 SO。</p>
+<div class="wallet-choice" style="margin:12px 0;"><label for="walletPicker" data-zh="选择钱包" data-en="Choose a wallet">选择钱包</label>
+<select id="walletPicker" style="max-width:100%;padding:8px;"><option value="" data-zh="请选择已安装的钱包" data-en="Select an installed wallet">请选择已安装的钱包</option></select></div>
 <div id="notice" role="status" aria-live="polite">审核入口尚未开放。</div>
 <section id="invite-result" hidden aria-label="一次性邀请码"><code id="invite-code"></code><p id="invite-expiry"></p><button id="invite-hide">隐藏邀请码</button></section>
 <section id="queue" aria-label="待审核申请"></section>

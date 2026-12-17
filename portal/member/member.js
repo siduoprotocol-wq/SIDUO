@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   // Set public values only at build time on a reviewed host.
-  const config = location.origin === "https://siduoprotocol.com" ? {"endpoint":"https://iboscmmfdiqrmahbeeqg.supabase.co","siteKey":"0x4AAAAAAGm24om0ixpgoVu7","publishableKey":"sb_publishable_7cgdLQ94jjtyKlFRC-FV7A_Kne79Z7e"} : null;
+  const config = null;
   if (!config?.siteKey || !config.publishableKey || !config.endpoint) return;
   const el = id => document.getElementById(id);
   const say = message => el("memberNotice").textContent = message;
@@ -15,6 +15,9 @@
   const date = value => value ? new Date(value).toLocaleString("zh-CN", {hour12:false}) : "尚未审核";
   let provider, timer, session, address, deadline;
   let token = "", version = 0, busy = false;
+  const wallets=window.SIDUOWalletPicker?.create(el("walletPicker"),()=>{
+    if (provider || session || busy) clear("已切换钱包，请用新选择的钱包重新登录。");
+  });
   function render() {
     login.disabled = busy || !token || Boolean(session);
     refresh.disabled = busy || !session;
@@ -86,7 +89,7 @@
       wallet.request({ method:"eth_accounts" }), wallet.request({ method:"eth_chainId" }),
     ]);
     if (id !== version) throw new Error();
-    if (wallet !== window.ethereum || accounts?.[0]?.toLowerCase() !== address || chain !== "0x38") {
+    if (wallet !== wallets?.current() || accounts?.[0]?.toLowerCase() !== address || chain !== "0x38") {
       throw new Error("wallet");
     }
   }
@@ -109,8 +112,8 @@
     render();
     try {
       if (signingIn) {
-        provider = window.ethereum;
-        if (!provider?.request || !provider.on) return clear("请先安装或解锁兼容的浏览器钱包。");
+        provider = wallets?.current();
+        if (!provider?.request || !provider.on) return say(wallets?.hasChoices() ? "请先选择浏览器钱包。" : "请先安装或解锁兼容的浏览器钱包。");
         say("请确认连接申请注册时使用的钱包。");
         const accounts = await provider.request({ method:"eth_requestAccounts" });
         if (id !== version) return;

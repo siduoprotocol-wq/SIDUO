@@ -143,3 +143,17 @@ test("review checks roles, binds the applicant and atomically records one decisi
   assert.equal(await sql(`select count(*) from admin_audit_log where registration_id='${id}'`),"1");
   assert.equal(await sql(`select reviewed_by from registrations where id='${id}'`),admin);
 });
+
+
+test("release preflight catches absent reviewers and mixed-case wallet records", async () => {
+  const preflight = await readFile(new URL("../checks/admin-review-readiness.sql", import.meta.url), "utf8");
+  const runPreflight = fixture => sql("begin; delete from public.admin_wallets; " + fixture + "\n" + preflight + "\nrollback;");
+  const normalized = wallet(90);
+  const historical = "0x" + wallet(91).slice(2).toUpperCase();
+  assert.equal(await runPreflight(""), "f|0|0");
+  const row = (address, role, active) =>
+    `insert into public.admin_wallets(wallet_address, role, is_active) values ('${address}', '${role}', ${active});`;
+  assert.equal(await runPreflight(row(historical, "super_admin", true)), "f|1|1");
+  assert.equal(await runPreflight(row(normalized, "admin", true) + row(historical, "super_admin", true)), "f|2|1");
+  assert.equal(await runPreflight(row(normalized, "admin", true) + row(historical, "super_admin", false)), "t|1|0");
+});

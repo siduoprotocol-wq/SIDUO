@@ -86,3 +86,13 @@ values ($1, 1, now() + interval '1 hour');
 
 Share the plaintext only with the intended tester. Approval and reward
 distribution are separate operations and are outside this flow.
+
+## Before publishing the admin review page
+
+Run [admin-review-readiness.sql](checks/admin-review-readiness.sql) with an
+authorized connection to the intended project. Publish only if
+`reviewer_ready` is true. A false result means there is no enabled reviewer or
+an enabled reviewer's stored address is not in canonical lowercase form.
+Check existing grants and correct data separately; this query changes nothing
+and returns no addresses. The registration CI suite checks both outcomes using
+a disposable database.

@@ -129,7 +129,7 @@
     } catch (e) {
       if (current !== epoch) return;
       if (e.status === 403) clear("当前钱包没有审核权限。");
-      else if (e.status === 429) clear("每位管理员每小时只能生成一枚邀请码。");
+      else if (e.status === 429) clear("请求太频繁，请稍后重试。");
       else if (e.status === 409) clear("申请状态已变化或签名已用过，请重新查询。");
       else if (e.status === 401) clear("签名无效或已过期，请重新验证。");
       else if (e.code === 4001) clear("已取消签名。");

@@ -19,13 +19,15 @@ export async function handleAdmin(req: Request): Promise<Response> {
     if (!body) return fail(400);
     const { admin, action, id, applicant, nonce, issued, signature } = body;
     if (typeof admin !== "string" || !address.test(admin) ||
-        typeof action !== "string" || !["queue","approve","reject","invite_issue","invite_issue_3h"].includes(action) ||
+        typeof action !== "string" || !["queue","approve","reject","invite_issue","invite_issue_3h","invite_list","invite_revoke"].includes(action) ||
         typeof nonce !== "string" || !/^[a-f0-9]{32}$/.test(nonce) ||
         typeof issued !== "string" || !Number.isFinite(Date.parse(issued)) ||
         new Date(issued).toISOString() !== issued || typeof signature !== "string" ||
         !/^0x[a-fA-F0-9]{130}$/.test(signature)) return fail(400);
     const isInvite = action === "invite_issue" || action === "invite_issue_3h";
-    if ((action === "queue" || isInvite) ? (id !== null || applicant !== null) :
+    const isLedger = action === "invite_list" || action === "invite_revoke";
+    if ((action === "queue" || isInvite || action === "invite_list") ? (id !== null || applicant !== null) :
+        action === "invite_revoke" ? (typeof id !== "string" || !uuid.test(id) || applicant !== null) :
         (typeof id !== "string" || !uuid.test(id) || typeof applicant !== "string" ||
           !address.test(applicant) || applicant === admin)) return fail(400);
     const age = Date.now()-Date.parse(issued);
@@ -33,7 +35,8 @@ export async function handleAdmin(req: Request): Promise<Response> {
     const message = [
       "SIDUO Member Review", "Site: "+origin, "Service: "+new URL(endpoint).origin,
       "Chain ID: 56", "Admin: "+admin, "Action: "+action,
-      "Application: "+(id ?? "-"), "Applicant: "+(applicant ?? "-"),
+      "Application: "+((isLedger ? null : id) ?? "-"), "Applicant: "+(applicant ?? "-"),
+      ...(isLedger ? ["Invite ID: "+(id ?? "-")] : []),
       ...(isInvite ? [action === "invite_issue_3h" ? "Invite: one use, valid for 180 minutes" : "Invite: one use, valid for 60 minutes"] : []),
       "Nonce: "+nonce, "Issued At: "+issued, "Valid for 120 seconds. No token transfers or approvals.",
     ].join("\n");
@@ -42,6 +45,18 @@ export async function handleAdmin(req: Request): Promise<Response> {
       if (signer.toLowerCase() !== admin) return fail(401);
     } catch { return fail(401); }
     const db = createClient(endpoint,key,{auth:{autoRefreshToken:false,persistSession:false}});
+    if (isLedger) {
+      const {data,error}=await db.rpc("manage_member_invites",{
+        p_admin:admin,p_action:action,p_invite_id:id,p_nonce:nonce,p_issued_at:issued,
+      });
+      if (error) {
+        if (error.message === "ADMIN_REQUIRED") return fail(403);
+        if (error.message === "REVIEW_EXPIRED") return fail(401);
+        if (error.message === "REVIEW_CONFLICT") return fail(409);
+        return fail(503);
+      }
+      return reply({result:data},200,origin);
+    }
     if (isInvite) {
       const toHex = (bytes: Uint8Array) => Array.from(bytes, b => b.toString(16).padStart(2,"0")).join("");
       const code = toHex(crypto.getRandomValues(new Uint8Array(32)));

@@ -6,6 +6,7 @@
   const list = el("queue"), dialog = el("confirm"), load = el("load");
   const say = text => el("notice").textContent = text;
   const issue = el("issue"), inviteResult = el("invite-result");
+  const ledger = el("invite-ledger"), inviteList = el("invite-list");
   function hideInvite() {
     inviteResult.hidden = true;
     el("invite-code").textContent = "";
@@ -19,12 +20,13 @@
     for (const name of ["accountsChanged","chainChanged","disconnect"]) provider?.removeListener?.(name,changed);
     provider = owner = undefined;
     hideInvite();
+    inviteList.replaceChildren();
     list.replaceChildren();
     dialog.close();
     el("sign").onclick = null;
     el("identity").textContent = "";
     el("exit").hidden = true;
-    busy = issue.disabled = load.disabled = false;
+    busy = ledger.disabled = issue.disabled = load.disabled = false;
     say(message);
   }
   function changed() { clear("钱包账户或网络已变更，请重新验证。"); }
@@ -36,6 +38,7 @@
     el("sign").onclick = null;
   };
   function show(rows) {
+    inviteList.replaceChildren();
     list.replaceChildren();
     for (const row of rows) {
       const article = document.createElement("article");
@@ -63,6 +66,32 @@
     }
     say(rows.length ? "已加载 " + rows.length + " 份待审核申请，每次最多显示 50 份。" : "暂无可审核申请。");
   }
+  function showLedger(rows) {
+    list.replaceChildren();
+    inviteList.replaceChildren();
+    const states={unused:"未用",used:"已用",expired:"已过期",revoked:"已撤销"};
+    for (const row of rows) {
+      if (!/^[a-f0-9-]{36}$/.test(row.id) || !Object.hasOwn(states,row.state)) throw new Error();
+      const article=document.createElement("article"), title=document.createElement("strong"), date=document.createElement("p");
+      title.textContent=states[row.state]+" · 编号 "+row.id.slice(-8);
+      date.textContent="创建："+new Date(row.created_at).toLocaleString("zh-CN")+" · 到期："+(row.expires_at?new Date(row.expires_at).toLocaleString("zh-CN"):"未设");
+      article.append(title,date);
+      if (row.revocable===true) {
+        const button=document.createElement("button");
+        button.textContent="撤销未用码";
+        button.onclick=()=>{
+          if (busy) return;
+          el("question").textContent="撤销这枚未使用的邀请码？";
+          el("identity").textContent=row.id;
+          el("sign").onclick=()=>{dialog.close();run("invite_revoke",row,article);};
+          dialog.showModal();
+        };
+        article.append(button);
+      }
+      inviteList.append(article);
+    }
+    say(rows.length?"已显示最新 "+rows.length+" 枚邀请码，不显示邀请码内容。":"暂无邀请码。");
+  }
   async function run(action, row, article) {
     if (busy) return;
     const current = epoch;
@@ -71,7 +100,7 @@
       const [addresses,chain] = await Promise.all([provider.request({method:"eth_accounts"}),provider.request({method:"eth_chainId"})]);
       if (current !== epoch || provider !== window.ethereum || addresses?.[0]?.toLowerCase() !== owner || chain !== "0x38") throw new Error("wallet");
     };
-    busy = issue.disabled = load.disabled = true;
+    busy = ledger.disabled = issue.disabled = load.disabled = true;
     if (action === "invite_issue_3h") hideInvite();
     try {
       if (!owner) {
@@ -86,12 +115,15 @@
       await check();
       if (current !== epoch) return;
       const id = row?.id ?? null, applicant = row?.wallet_address ?? null;
-      if (action !== "queue" && action !== "invite_issue_3h" && (!/^[0-9a-f-]{36}$/.test(id) || !/^0x[a-f0-9]{40}$/.test(applicant))) throw new Error();
+      const isLedger=action==="invite_list" || action==="invite_revoke";
+      if (action==="invite_revoke" && !/^[0-9a-f-]{36}$/.test(id)) throw new Error();
+      if (!isLedger && action !== "queue" && action !== "invite_issue_3h" && (!/^[0-9a-f-]{36}$/.test(id) || !/^0x[a-f0-9]{40}$/.test(applicant))) throw new Error();
       const nonce = crypto.randomUUID().replaceAll("-",""), issued = new Date().toISOString();
       const message = [
         "SIDUO Member Review", "Site: "+location.origin, "Service: "+new URL(config.endpoint).origin,
         "Chain ID: 56", "Admin: "+owner, "Action: "+action,
-        "Application: "+(id ?? "-"), "Applicant: "+(applicant ?? "-"),
+        "Application: "+((isLedger ? null : id) ?? "-"), "Applicant: "+(applicant ?? "-"),
+        ...(isLedger ? ["Invite ID: "+(id ?? "-")] : []),
         ...(action === "invite_issue_3h" ? ["Invite: one use, valid for 180 minutes"] : []),
         "Nonce: "+nonce, "Issued At: "+issued, "Valid for 120 seconds. No token transfers or approvals.",
       ].join("\n");
@@ -110,6 +142,12 @@
       await check();
       if (current !== epoch) return;
       if (action === "queue") show(result);
+      else if (action === "invite_list") showLedger(result);
+      else if (action === "invite_revoke") {
+        if (result?.id!==id || result?.state!=="revoked") throw new Error();
+        article.remove();
+        say("未使用的邀请码已撤销。可重新签名查询台账。");
+      }
       else if (action === "invite_issue_3h") {
         const expires = new Date(result?.expiresAt);
         if (!/^[a-f0-9]{64}$/.test(result?.code ?? "") || !Number.isFinite(expires.getTime())) throw new Error();
@@ -136,11 +174,12 @@
       else if (e.message === "wallet") clear("请检查钱包账户和 BNB Smart Chain 网络。");
       else clear("无法确认操作结果，请重新查询申请状态。");
     } finally {
-      if (current === epoch) busy = issue.disabled = load.disabled = false;
+      if (current === epoch) busy = ledger.disabled = issue.disabled = load.disabled = false;
     }
   }
-  issue.disabled = load.disabled = false;
+  ledger.disabled = issue.disabled = load.disabled = false;
   issue.onclick = () => run("invite_issue_3h");
   load.onclick = () => run("queue");
+  ledger.onclick = () => run("invite_list");
   say("请使用管理员钱包签名查询。");
 })();

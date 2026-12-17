@@ -1,0 +1,40 @@
+name: Staging configuration check
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/member-registration-flow]
+    paths:
+      - ".github/workflows/staging-readiness.yml"
+permissions: {}
+jobs:
+  readiness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Check staging only with empty requests
+        run: |
+          node --input-type=module <<'JS'
+          import { appendFileSync } from "node:fs";
+          const base = "https://vzqrbdgdbqfhunuthmiz.supabase.co/functions/v1/";
+          const origin = "https://staging.siduoprotocol.com";
+          const report = msg => {
+            console.log(msg);
+            appendFileSync(process.env.GITHUB_STEP_SUMMARY, msg+"\n\n");
+          };
+          report("SIDUO staging only. Empty POST bodies must be rejected before any wallet or database operation.");
+          for (const name of ["wallet-register", "wallet-member", "wallet-admin", "wallet-challenge"]) {
+            const blocked = await fetch(base+name, {method:"OPTIONS", headers:{Origin:"https://siduoprotocol.com"}, redirect:"error",signal:AbortSignal.timeout(15000)});
+            report(name+" production origin HTTP "+blocked.status);
+            if (blocked.status !== 403) process.exitCode = 1;
+            const res = await fetch(base+name, {
+              method:"POST", headers:{"Content-Type":"application/json", Origin:origin},
+              body:"{}",redirect:"error",signal:AbortSignal.timeout(30000)
+            });
+            const cors = res.headers.get("access-control-allow-origin") === origin;
+            report(name+" HTTP "+res.status+" CORS "+cors);
+            if (!cors || res.status !== 400) {
+              console.log("::warning::"+name+" staging configuration needs review");
+              process.exitCode = 1;
+            }
+          }
+          JS

@@ -1,0 +1,49 @@
+name: Supabase Edge Functions Type Check
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - feature/**
+    paths:
+      - "supabase/functions/**"
+      - ".github/workflows/edge-functions-check.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "supabase/functions/**"
+      - ".github/workflows/edge-functions-check.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: edge-functions-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  typecheck:
+    name: Deno type check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Check wallet-challenge
+        run: deno check supabase/functions/wallet-challenge/index.ts
+
+      - name: Check wallet-register
+        run: deno check supabase/functions/wallet-register/index.ts
+
+      - name: Check wallet-member
+        run: deno check supabase/functions/wallet-member/index.ts
+
+      - name: Check wallet-admin
+        run: deno check supabase/functions/wallet-admin/index.ts

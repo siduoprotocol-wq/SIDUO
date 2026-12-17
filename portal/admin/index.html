@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>申请审核 · SIDUO</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10192d;color:#edf4ff;font:15px/1.65 system-ui,"PingFang SC",sans-serif}
+main{width:min(850px,92%);margin:5vh auto}
+nav,header,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+nav{padding-bottom:18px;border-bottom:1px solid #37465c}
+strong,h1{color:#ffcf58}
+h1{font-size:clamp(26px,5vw,36px);margin:24px 0 4px}
+a,p,small{color:#b8c8df}
+button{font:inherit;font-weight:600;padding:10px 16px;border:1px solid #526683;background:#23334f;color:white;border-radius:9px;cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.56}
+.primary{background:#ffcf58;color:#172039;border-color:#ffcf58}
+article,#notice{border:1px solid #344660;background:#1a2942;padding:16px;border-radius:14px;margin:14px 0}
+#notice{color:#c9e5ff}
+code{display:block;overflow-wrap:anywhere;font-size:14px;margin:6px 0 14px}
+dialog{width:min(490px,90%);border:1px solid #566681;border-radius:16px;background:#14233b;color:white;padding:24px}
+dialog::backdrop{background:#0009}
+</style>
+<script src="./admin.js" defer></script>
+</head>
+<body><main>
+<nav><strong>SIDUO　/　管理后台</strong><a href="../../">返回官网</a></nav>
+<header><h1>会员申请审核</h1><div class="row"><button id="load" class="primary" disabled>签名查看待审核申请</button><button id="exit" hidden>退出</button></div></header>
+<p>仅限已授权的管理员钱包。每次查询和审核均需单独签名。通过申请不会发放 SO。</p>
+<div id="notice" role="status" aria-live="polite">审核入口尚未开放。</div>
+<section id="queue" aria-label="待审核申请"></section>
+<dialog id="confirm"><h2 id="question"></h2><p>请核对申请钱包和编号。提交后本页无法撤销。</p><code id="identity"></code>
+<div class="row"><button id="cancel">取消</button><button id="sign" class="primary">核对并签名</button></div></dialog>
+</main></body></html>

@@ -1,0 +1,85 @@
+name: Registration regression tests
+on:
+  push:
+    branches: [feature/member-registration-flow]
+    paths:
+      - "supabase/**"
+      - "register.html"
+      - "registration.js"
+      - "portal/member/**"
+      - "portal/admin/**"
+      - "tests/**"
+      - ".github/workflows/registration-test.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - "register.html"
+      - "registration.js"
+      - "portal/member/**"
+      - "portal/admin/**"
+      - "tests/**"
+      - ".github/workflows/registration-test.yml"
+permissions:
+  contents: read
+concurrency:
+  group: registration-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  database:
+    name: PostgreSQL 17 migrations and registration
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: siduo_registration_test
+          POSTGRES_PASSWORD: local-test-only
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d siduo_registration_test"
+          --health-interval 3s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run migrations, permissions, rollback and concurrency tests
+        env:
+          SIDUO_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: node --test supabase/tests/registration-db.test.mjs
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Install browser test dependencies
+        run: npm install --prefix tests --ignore-scripts --no-save --no-audit --no-fund playwright-core@1.56.1 viem@2.58.13
+      - name: Verify registration from Chrome through the Edge handlers to PostgreSQL
+        env:
+          SIDUO_TEST_PORT: ${{ job.services.postgres.ports[5432] }}
+          PGPASSWORD: local-test-only
+        run: |
+          set -euo pipefail
+          psql -X -w -v ON_ERROR_STOP=1 -1 -h 127.0.0.1 -p "$SIDUO_TEST_PORT" -U postgres \
+            -d siduo_registration_test -f supabase/tests/edge-fixture.sql
+          docker run --detach --name siduo-postgrest --network host \
+            -e PGRST_DB_URI="postgres://postgres:local-test-only@127.0.0.1:$SIDUO_TEST_PORT/siduo_registration_test" \
+            -e PGRST_JWT_SECRET=siduo-local-only-test-signing-secret-123456 \
+            -e PGRST_DB_ANON_ROLE=anon -e PGRST_SERVER_HOST=127.0.0.1 -e PGRST_SERVER_PORT=3355 \
+            postgrest/postgrest:v14.1
+          trap 'docker logs siduo-postgrest; docker rm -f siduo-postgrest' EXIT
+          curl --fail --retry 10 --retry-connrefused --retry-delay 1 -sS http://127.0.0.1:3355/ -o /dev/null
+          deno test --no-lock --allow-net=127.0.0.1:3355 \
+            --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,TURNSTILE_SECRET_KEY,MEMBER_SESSION_SECRET \
+            supabase/tests/registration-edge.test.ts
+          deno run --no-lock --allow-net=127.0.0.1:3355,127.0.0.1:3388 \
+            --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,TURNSTILE_SECRET_KEY,MEMBER_SESSION_SECRET \
+            supabase/tests/browser-server.ts &
+          server=$!
+          trap 'kill "$server" || true; docker logs siduo-postgrest; docker rm -f siduo-postgrest' EXIT
+          curl --fail --retry 15 --retry-connrefused --retry-delay 1 -sS http://127.0.0.1:3388/health -o /dev/null
+          export SIDUO_BROWSER_TEST_PORT="$SIDUO_TEST_PORT"
+          node --test tests/registration-browser.test.mjs

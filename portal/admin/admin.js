@@ -1,0 +1,126 @@
+(() => {
+  "use strict";
+  const config = null;
+  if (!config?.endpoint || !config.publishableKey) return;
+  const el = id => document.getElementById(id);
+  const list = el("queue"), dialog = el("confirm"), load = el("load");
+  const say = text => el("notice").textContent = text;
+  let owner, provider, busy = false, epoch = 0, timer;
+  function clear(message) {
+    epoch++;
+    clearTimeout(timer);
+    for (const name of ["accountsChanged","chainChanged","disconnect"]) provider?.removeListener?.(name,changed);
+    provider = owner = undefined;
+    list.replaceChildren();
+    dialog.close();
+    el("sign").onclick = null;
+    el("identity").textContent = "";
+    el("exit").hidden = true;
+    busy = load.disabled = false;
+    say(message);
+  }
+  function changed() { clear("钱包账户或网络已变更，请重新验证。"); }
+  el("exit").onclick = () => clear("已清空审核列表。");
+  window.addEventListener("pagehide", changed);
+  el("cancel").onclick = () => dialog.close();
+  dialog.onclose = () => {
+    el("identity").textContent = "";
+    el("sign").onclick = null;
+  };
+  function show(rows) {
+    list.replaceChildren();
+    for (const row of rows) {
+      const article = document.createElement("article");
+      const date = document.createElement("small");
+      date.textContent = "申请时间　" + new Date(row.created_at).toLocaleString("zh-CN");
+      const wallet = document.createElement("code");
+      wallet.textContent = row.wallet_address;
+      const controls = document.createElement("div");
+      controls.className = "row";
+      for (const [action,label] of [["reject","拒绝"],["approve","通过"]]) {
+        const button = document.createElement("button");
+        button.textContent = label;
+        if (action === "approve") button.className = "primary";
+        button.onclick = () => {
+          if (busy) return;
+          el("question").textContent = "确认" + label + "这份申请？";
+          el("identity").textContent = row.wallet_address + " / " + row.id;
+          el("sign").onclick = () => { dialog.close(); run(action,row,article); };
+          dialog.showModal();
+        };
+        controls.append(button);
+      }
+      article.append(date,wallet,controls);
+      list.append(article);
+    }
+    say(rows.length ? "已加载 " + rows.length + " 份待审核申请，每次最多显示 50 份。" : "暂无可审核申请。");
+  }
+  async function run(action, row, article) {
+    if (busy) return;
+    const current = epoch;
+    const check = async () => {
+      if (current !== epoch) throw new Error();
+      const [addresses,chain] = await Promise.all([provider.request({method:"eth_accounts"}),provider.request({method:"eth_chainId"})]);
+      if (current !== epoch || provider !== window.ethereum || addresses?.[0]?.toLowerCase() !== owner || chain !== "0x38") throw new Error("wallet");
+    };
+    busy = load.disabled = true;
+    try {
+      if (!owner) {
+        provider = window.ethereum;
+        if (!provider?.request || !provider.on) throw new Error("wallet");
+        const accounts = await provider.request({method:"eth_requestAccounts"});
+        if (current !== epoch) return;
+        owner = accounts?.[0]?.toLowerCase();
+        if (!/^0x[a-f0-9]{40}$/.test(owner)) throw new Error("wallet");
+        for (const name of ["accountsChanged","chainChanged","disconnect"]) provider.on(name,changed);
+      }
+      await check();
+      if (current !== epoch) return;
+      const id = row?.id ?? null, applicant = row?.wallet_address ?? null;
+      if (action !== "queue" && (!/^[0-9a-f-]{36}$/.test(id) || !/^0x[a-f0-9]{40}$/.test(applicant))) throw new Error();
+      const nonce = crypto.randomUUID().replaceAll("-",""), issued = new Date().toISOString();
+      const message = [
+        "SIDUO Member Review", "Site: "+location.origin, "Service: "+new URL(config.endpoint).origin,
+        "Chain ID: 56", "Admin: "+owner, "Action: "+action,
+        "Application: "+(id ?? "-"), "Applicant: "+(applicant ?? "-"),
+        "Nonce: "+nonce, "Issued At: "+issued, "Valid for 120 seconds. No token transfers or approvals.",
+      ].join("\n");
+      say("请在钱包中核对操作内容并签名。");
+      const hex = Array.from(new TextEncoder().encode(message), b => b.toString(16).padStart(2,"0")).join("");
+      const signature = await provider.request({method:"personal_sign",params:["0x"+hex,owner]});
+      await check();
+      if (current !== epoch) return;
+      const res = await fetch(config.endpoint+"/functions/v1/wallet-admin",{
+        method:"POST",headers:{apikey:config.publishableKey,"Content-Type":"application/json"},
+        body:JSON.stringify({admin:owner,action,id,applicant,nonce,issued,signature}),
+        signal:AbortSignal.timeout(20000),redirect:"error",cache:"no-store",
+      });
+      if (!res.ok) throw Object.assign(new Error(), {status:res.status});
+      const {result} = await res.json();
+      await check();
+      if (current !== epoch) return;
+      if (action === "queue") show(result);
+      else {
+        if (result.id !== id || result.status !== (action==="approve"?"approved":"rejected")) throw new Error();
+        article.remove();
+        say(action === "approve" ? "已通过申请。未发放 SO。" : "已拒绝申请。");
+      }
+      el("exit").hidden = false;
+      clearTimeout(timer);
+      timer = setTimeout(() => clear("列表已超时，请重新签名查看。"),300000);
+    } catch (e) {
+      if (current !== epoch) return;
+      if (e.status === 403) clear("当前钱包没有审核权限。");
+      else if (e.status === 409) clear("申请状态已变化或签名已用过，请重新查询。");
+      else if (e.status === 401) clear("签名无效或已过期，请重新验证。");
+      else if (e.code === 4001) clear("已取消签名。");
+      else if (e.message === "wallet") clear("请检查钱包账户和 BNB Smart Chain 网络。");
+      else clear("无法确认操作结果，请重新查询申请状态。");
+    } finally {
+      if (current === epoch) busy = load.disabled = false;
+    }
+  }
+  load.disabled = false;
+  load.onclick = () => run("queue");
+  say("请使用管理员钱包签名查询。");
+})();

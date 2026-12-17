@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="SIDUO 官方开发进度：区分已提交代码、数据库状态、测试与线上部署。">
+<title>SIDUO｜开发进度</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0e14;--panel:#151b25;--line:#303b4d;--gold:#e6c77b;--text:#f4f6fa;--muted:#aab5c5;--green:#83d5ae;--yellow:#f0ce75;--red:#f09b9b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#29334a,#0b0e14 65%);color:var(--text);font:16px/1.7 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:980px;margin:auto;padding:36px 20px 64px}.top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:28px}.brand{font-weight:850;letter-spacing:.12em;color:var(--gold)}a{color:var(--gold);text-decoration:none}.back{font-size:14px;color:var(--muted)}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.2;margin:10px 0;color:var(--gold)}.sub{color:var(--muted);max-width:780px}.updated{overflow-wrap:anywhere;font-size:13px;color:var(--muted);margin:16px 0 26px}
+.notice{padding:15px 18px;border:1px solid #78632e;background:#2a2417;border-radius:12px;color:#f4dda0;margin:20px 0 28px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card{background:linear-gradient(145deg,#192230,#121822);border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}.card h2{font-size:19px;margin:0 0 12px;color:var(--gold)}.card p{color:var(--muted);margin:8px 0}.tag{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:2px 9px;font-size:12px;margin:2px 4px 2px 0}.done{color:var(--green)}.work{color:var(--yellow)}.blocked{color:var(--red)}
+ul{padding-left:20px;margin:10px 0;color:var(--muted)}li{margin:7px 0}.wide{margin-top:14px}.small{font-size:13px;color:var(--muted)}footer{border-top:1px solid var(--line);margin-top:30px;padding-top:20px;color:var(--muted);font-size:13px}
+@media(max-width:680px){.grid{grid-template-columns:1fr}main{padding-top:22px}}
+</style>
+</head>
+<body><main>
+<div class="top"><a class="brand" href="./">SIDUO / SO</a><a class="back" href="./">← 返回官网首页</a></div>
+<div class="small">PROJECT DEVELOPMENT · 项目开发公开进度</div>
+<h1>SIDUO 开发进度</h1>
+<p class="sub">隔离测试已跑通邀请注册、钱包登录和本人申请查询。登录后可查看审核状态、申请时间和审核时间。</p>
+<div class="updated">2026 年 12 月 16 日核验 · feature/member-registration-flow</div>
+<div class="notice"><strong>会员注册和登录仍未正式开放。</strong> 请勿通过旧链接连接钱包或签名。本轮测试未使用用户钱包，也未发放 SO。</div>
+<div class="grid">
+<section class="card"><h2>邀请码与数据库</h2>
+<span class="tag done">11 项数据库测试通过</span>
+<ul>
+<li>在临时 PostgreSQL 17 数据库中执行了两份迁移脚本，并核对表和函数的访问权限。</li>
+<li>停用、过期、用完或不存在的邀请码均无法注册。</li>
+<li>两个钱包争用最后一个名额时，只有一个成功。重复注册不会多扣名额。</li>
+</ul></section>
+<section class="card"><h2>签名与注册接口</h2>
+<span class="tag done">7 个集成测试步骤通过</span>
+<ul>
+<li>使用临时钱包签名，服务端校验钱包地址、域名、网络、有效期和一次性验证码。</li>
+<li>已验证不匹配的签名、错误的网络和重复使用的签名会被拒绝。</li>
+<li>注册和登录使用不同的签名。登录凭证仅限查询本人的申请，有效期为 5 分钟。</li>
+</ul></section>
+<section class="card"><h2>浏览器注册流程</h2>
+<span class="tag done">19 项 Chrome 测试通过</span>
+<ul>
+<li>开发版会员中心和注册直达页默认关闭，访问时不会请求钱包权限。</li>
+<li>在测试中启用页面后，已验证切换钱包或网络、取消签名、签名内容异常和重复点击等情况。</li>
+<li>已验证无需重新签名即可刷新状态。退出或切换账户时，页面清空本人信息。</li>
+<li>测试使用模拟钱包扩展、人机验证和简化的签名消息签发服务。</li>
+</ul></section>
+<section class="card"><h2>正式环境与后续工作</h2>
+<span class="tag blocked">尚未上线</span>
+<ul>
+<li>独立预发布库已完成迁移，注册、登录和审核接口已部署到预发布环境。正式数据库和官网保持原状。</li>
+<li>预发布库已验证请求频率限制。真实钱包、管理员身份和人机验证仍需联合验收。</li>
+<li>测试环境已跑通会员提交、管理员签名审核和本人状态刷新。正式审核和奖励发放仍未开放。</li>
+</ul></section>
+</div>
+<section class="card wide"><h2>查看测试记录</h2>
+<p><a href="https://github.com/siduoprotocol-wq/SIDUO/actions/runs/49689488201">数据库、签名与浏览器测试 ↗</a>　<a href="https://github.com/siduoprotocol-wq/SIDUO/actions/runs/49689207526">后端类型检查 ↗</a></p>
+<p class="small">自动测试结果来自隔离环境，预发布数据库另行验证。真实钱包扩展和线上人机验证仍需单独验收。</p></section>
+<footer>© SIDUO · 本页面仅记录开发与测试进度。</footer>
+</main></body></html>

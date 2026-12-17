@@ -6,10 +6,21 @@ import {randomUUID} from "node:crypto";
 const src=readFileSync(new URL("../portal/shop/shop.js",import.meta.url),"utf8").replace("const config = null;",'const config = {endpoint:"https://vzqrbdgdbqfhunuthmiz.supabase.co",publishableKey:"sb_publishable_abcdefghijklmnopqrstuvwxyz"};');
 const address="0x"+"a".repeat(40);
 class El{
- constructor(tag){this.tag=tag;this.children=[];this.textContent="";this.disabled=false;}
- append(...elements){this.children.push(...elements);}
- replaceChildren(...elements){this.children=elements.flatMap(x=>x.tag==="fragment"?x.children:[x]);}
+ constructor(tag){this.tag=tag;this.children=[];this.textContent="";this.disabled=false;this.parentNode=null;}
+ get isConnected(){return !!this.parentNode;}
+ append(...elements){for(const x of elements)this.insertBefore(x,null);}
+ insertBefore(element,position){
+  if(element===position)return;
+  element.remove();
+  const i=position?this.children.indexOf(position):this.children.length;
+  if(i<0)throw Error("Unknown DOM reference");
+  this.children.splice(i,0,element);element.parentNode=this;
+ }
+ remove(){if(this.parentNode){this.parentNode.children.splice(this.parentNode.children.indexOf(this),1);this.parentNode=null;}}
+ replaceWith(next){if(this.parentNode){this.parentNode.insertBefore(next,this);this.remove();}}
+ replaceChildren(...elements){for(const x of [...this.children])x.remove();this.append(...elements);}
  setAttribute(k,v){(this.attrs??={})[k]=v;}
+ removeAttribute(k){if(this.attrs)delete this.attrs[k];}
  querySelector(s){return s==="form.product-form"?this.children.find(x=>x.tag==="form"&&x.className?.split(" ").includes("product-form")):null;}
 }
 function ui(){
@@ -95,16 +106,19 @@ test("an unchanged dashboard refresh keeps the existing controls and draft field
 });
 test("slow stock adjustment retains cards, preserves draft input, and paints after success",async()=>{
  const u=ui();await u.get("admin").onclick();
- const card=u.entries().find(x=>x.tag==="article"),input=u.entries().find(x=>x.tag==="input");
+ const [card,unrelated]=u.entries().filter(x=>x.tag==="article"),input=u.entries().find(x=>x.tag==="input");
  input.value="保留草稿";
- const settle=u.hold("adjust"), action=u.productButton("补货 +1").onclick();
+ const up=u.productButton("补货 +1"), unrelatedUp=unrelated.children.find(x=>x.textContent==="补货 +1");
+ const settle=u.hold("adjust"), action=up.onclick();
  for(let i=0;i<8;i++)await Promise.resolve();
- assert.equal(u.get("items").attrs["aria-busy"],"true");
+ assert.equal(up.attrs["aria-busy"],"true");assert.equal(unrelatedUp.disabled,false);
  assert.equal(u.entries().find(x=>x.tag==="article"),card);
  settle(false);await action;
  assert.equal(u.products[0].available,2);assert.ok(u.entries().some(x=>x.textContent==="可用库存：2"));
  assert.equal(u.entries().find(x=>x.tag==="input"),input);assert.equal(input.value,"保留草稿");
- assert.equal(u.get("items").attrs["aria-busy"],"false");assert.deepEqual(u.count(),[1,1]);
+ assert.equal(up.attrs["aria-busy"],undefined);assert.deepEqual(u.count(),[1,1]);
+ const [changed,unchanged]=u.entries().filter(x=>x.tag==="article");
+ assert.notEqual(changed,card);assert.equal(unchanged,unrelated);
 });
 test("failed stock adjustment leaves cards intact and restores button states",async()=>{
  const u=ui();await u.get("admin").onclick();

@@ -66,6 +66,8 @@
     if (!response.ok) throw Object.assign(new Error(), { status: response.status, route });
     return response.json();
   }
+  const legacyStatement = "Sign in to SIDUO to view your registration status. No transfers or token approvals.";
+  const referralStatement = "Sign in to SIDUO to view your status and create personal invitation links during this session. No transfers or token approvals.";
   function validate(challenge, wallet) {
     const { message, nonce, expires_at: end } = challenge;
     const expiry = Date.parse(end);
@@ -76,7 +78,7 @@
     const signer = message.split("\n")[1];
     return signer?.toLowerCase() === wallet && message === [
       location.host + " wants you to sign in with your Ethereum account:", signer, "",
-      "Sign in to SIDUO to view your registration status. No transfers or token approvals.", "",
+      legacyStatement, "",
       "URI: " + location.origin + "/portal/member/", "Version: 1", "Chain ID: 56", "Nonce: " + nonce,
       "Issued At: " + new Date(expiry - 300000).toISOString(), "Expiration Time: " + end,
     ].join("\n");
@@ -126,11 +128,11 @@
         await check(id);
         if (id !== version || !validate(challenge,address)) throw new Error("message");
         say("请在钱包中核对并签署登录消息。");
-        const hex = Array.from(new TextEncoder().encode(challenge.message), b => b.toString(16).padStart(2,"0")).join("");
+        const hex = Array.from(new TextEncoder().encode(challenge.message.replace(legacyStatement,referralStatement)), b => b.toString(16).padStart(2,"0")).join("");
         const signature = await provider.request({ method:"personal_sign", params:["0x"+hex,address] });
         await check(id);
         if (id !== version || Date.now() >= Date.parse(challenge.expires_at)) throw new Error();
-        const result = await post("wallet-member", { action:"login",wallet:address,chainId:56,nonce:challenge.nonce,signature });
+        const result = await post("wallet-member", { action:"login_with_referrals",wallet:address,chainId:56,nonce:challenge.nonce,signature });
         await check(id);
         if (id !== version || typeof result.session !== "string" || !result.session) throw new Error();
         display(result);
@@ -167,18 +169,9 @@
     try {
       await check(id);
       if (Date.now() >= deadline) return expired();
-      const nonce = crypto.randomUUID().replaceAll("-",""), issued = new Date().toISOString();
-      const message = [
-        "SIDUO Member Invitation", "Site: "+location.origin, "Service: "+new URL(config.endpoint).origin,
-        "Chain ID: 56", "Member: "+address, "Action: issue one invitation valid for 180 minutes",
-        "Nonce: "+nonce, "Issued At: "+issued, "Valid for 120 seconds. No token transfers or approvals.",
-      ].join("\n");
-      const hex = Array.from(new TextEncoder().encode(message), b=>b.toString(16).padStart(2,"0")).join("");
-      inviteStatus("请在钱包核对发码用途并签名。");
-      const signature = await provider.request({method:"personal_sign",params:["0x"+hex,address]});
-      await check(id);
-      if (Date.now() >= deadline) return expired();
-      const result = await post("wallet-member",{action:"referral_issue",wallet:address,session,nonce,issued,signature});
+      const nonce = crypto.randomUUID().replaceAll("-","");
+      inviteStatus("正在生成个人邀请链接…");
+      const result = await post("wallet-member",{action:"referral_issue_in_session",session,nonce});
       await check(id);
       const expiry = Date.parse(result.expiresAt);
       if (!/^[a-f0-9]{64}$/.test(result.code ?? "") || !Number.isFinite(expiry) || expiry <= Date.now()) throw new Error();
@@ -189,7 +182,7 @@
       if (id !== version) return;
       if (error.message === "wallet") changed();
       else if (error.code === 4001) inviteStatus("已取消签名。");
-      else if (error.status === 409) inviteStatus("已有有效邀请链接，或此次签名已使用。请在链接使用或过期后再生成。");
+      else if (error.status === 409) inviteStatus("已有有效邀请链接，或请求已处理。请在链接使用或过期后再生成。");
       else if (error.status === 403) { eligible = false; clearInvite(); say("当前会员状态不能生成邀请链接。"); }
       else if (error.status === 401) expired();
       else inviteStatus("暂时不能确认生成结果。请稍后再试；如已生成，原链接仍在有效期内。");

@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://vzqrbdgdbqfhunuthmiz.supabase.co; base-uri 'none'; form-action 'none'">
-<title>SIDUO 会员商城 · 预发布候选</title><link rel="stylesheet" href="./shop.css?v=admin-steady-20261217">
-<script src="../../wallet-picker.js?v=admin-steady-20261217" defer></script><script src="./shop.js?v=admin-steady-20261217" defer></script></head>
-<body><main><header><p class="label">SIDUO / 会员商城</p><h1>会员商城</h1><p>预发布候选 · 仅测试商品 · 不收款，不发放 SO</p></header>
+<title>SIDUO 会员商城 · 预发布候选</title><link rel="stylesheet" href="./shop.css?v=member-connected-20261217">
+<script src="../../wallet-picker.js?v=member-connected-20261217" defer></script><script src="./shop.js?v=member-connected-20261217" defer></script></head>
+<body><main><header><p class="label">SIDUO / 会员商城</p><h1>会员商城</h1><p>预发布候选 · 仅测试商品 · 不收款、不发货、不发放 SO</p></header>
 <section class="roles">
 <label for="walletPicker">选择测试钱包</label>
 <select id="walletPicker"><option value="">请选择已安装的钱包</option></select>
-<div class="row"><button id="member" disabled>签名查看会员商城</button><button id="admin" disabled>签名登录后台</button><button id="logout" type="button" hidden disabled>退出后台</button></div>
+<div class="row"><button id="member" disabled>签名进入会员商城</button><button id="admin" disabled>签名登录后台</button><button id="logout" type="button" hidden disabled>退出商城</button></div>
 </section>
 <p id="status" class="status" role="status" aria-live="polite">商城尚未启用。</p>
 <section><h2 id="items-title">商品</h2><div id="draft-box"></div><div id="items" class="grid"></div></section>

@@ -7,9 +7,9 @@
  const el=id=>document.getElementById(id), note=s=>el("status").textContent=s;
  const states={placed:"已提交",preparing:"处理中",fulfilled:"已完成",cancelled:"已取消"};
  let version=0,busy=false,provider;
- const pending=new Map();
+ const pending=new Map(), drafts=new Map();
  function clearPanels(){el("items").replaceChildren();el("orders").replaceChildren();}
- function reset(){version++;clearPanels();note("钱包或网络已切换，请重新签名查看。");}
+ function reset(){version++;drafts.clear();clearPanels();note("钱包或网络已切换，请重新签名查看。");}
  function bind(next){
   if(provider===next)return;
   for(const event of ["accountsChanged","chainChanged","disconnect"])provider?.removeListener?.(event,reset);
@@ -66,7 +66,7 @@
    if(pendingId)pending.delete(pendingId);
    await verify();
    if(isRead)render(body.data);
-   else note("已完成测试操作。请重新签名查看最新状态。");
+   else note(op==="product"?"商品设置已保存。请重新签名打开后台核对状态。":"已完成测试操作。请重新签名查看最新状态。");
   }catch(error){
    if(pendingId&&!sent)pending.delete(pendingId);
    if(start!==version)return;
@@ -74,19 +74,45 @@
    else if(error.message==="WALLET")note("请核对钱包，并切换到 BNB Smart Chain。");
    else note(({
      MEMBER_REQUIRED:"此钱包尚未通过会员审核。",ADMIN_REQUIRED:"此钱包没有商城管理员权限。",
-     ITEM_UNAVAILABLE:"测试库存不足，订单未提交。",SHOP_SIGNATURE_INVALID:"签名已过期或不匹配，请重试。",
+     ITEM_UNAVAILABLE:"测试库存不足，订单未提交。",INVALID_PRODUCT:"商品信息无效，未保存。",SHOP_SIGNATURE_INVALID:"签名已过期或不匹配，请重试。",
      INVALID_ORDER_TRANSITION:"订单状态已变化，请刷新。",INVALID_STOCK_BALANCE:"调整后库存不能小于零。"
    })[error.message]??"结果待确认，重新查看状态后再继续。");
   }finally{busy=false;busyUI(false);}
+ }
+ function draftForm(items){
+  const form=node("form");form.className="card product-form";
+  const title=node("h3","新增测试商品");
+  const label=node("label","商品名称");label.htmlFor="draft-title";
+  const input=node("input");input.id="draft-title";input.name="title";input.required=true;
+  input.maxLength=100;input.autocomplete="off";input.placeholder="例如：测试笔记本";
+  const help=node("p","先保存为未上架草稿。补库存后，再单独签名上架。");
+  const submit=node("button","签名保存草稿");submit.type="submit";
+  form.append(title,help,label,input,submit);
+  form.onsubmit=event=>{
+   event.preventDefault();
+   const name=input.value.trim();
+   if(!name||name.length>100||/[\x00-\x1f\x7f]/.test(name)){note("请输入 1–100 个字符的商品名称。");return;}
+   const display="测试商品 · "+name;
+   if(drafts.has(display)&&items.some(item=>item.sku===drafts.get(display))){note("这个草稿已存在，请在下方管理。");return;}
+   if(!drafts.has(display))drafts.set(display,"trial-"+crypto.randomUUID().replaceAll("-",""));
+   return act("product",[drafts.get(display),display,false]);
+  };
+  return form;
  }
  function render(view,adm){
   if(!Array.isArray(view?.items)||!Array.isArray(view?.orders))throw Error("SHOP_UNAVAILABLE");
   el("items-title").textContent=adm?"库存管理":"测试商品";
   el("orders-title").textContent=adm?"后台订单":"我的订单";
+  if(adm)el("items").append(draftForm(view.items));
   for(const item of view.items){
    const card=node("article");card.className="card";card.append(node("h3",item.title));
    card.append(node("p",adm?"可用库存："+item.available:item.in_stock?"有库存":"暂无库存"));
-   if(adm)for(const delta of [1,-1])card.append(button(delta>0?"补货 +1":"减少 −1",()=>act("adjust",[item.sku,delta],null,item.sku+"|"+delta),delta<0&&!item.available));
+   if(adm){
+    card.append(node("p","编号："+item.sku),node("p",item.is_active?"已上架":"未上架"));
+    for(const delta of [1,-1])card.append(button(delta>0?"补货 +1":"减少 −1",()=>act("adjust",[item.sku,delta],null,item.sku+"|"+delta),delta<0&&!item.available));
+    const next=!item.is_active,label=next?"上架测试商品":"下架测试商品";
+    card.append(button(label,()=>{if(window.confirm(next?"上架后，已审核测试会员可以看到并提交测试单。继续？":"下架后停止接受新测试订单，不改变既有订单。继续？"))return act("product",[item.sku,item.title,next]);},next&&!item.available));
+   }
    else card.append(button("提交 1 件测试订单",()=>act("place",[item.sku,1],null,item.sku),!item.in_stock));
    el("items").append(card);
   }
@@ -106,3 +132,4 @@
  el("admin").onclick=()=>act("admin_dashboard",[],d=>render(d,true));
  busyUI(false);note("请选择钱包，签名查看会员商城或后台。");
 })();
+

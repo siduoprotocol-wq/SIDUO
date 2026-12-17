@@ -25,6 +25,46 @@ export async function handleMember(req: Request): Promise<Response> {
     let session: string;
     let expires: number;
 
+    if (body.action === "referral_issue") {
+      const { wallet, nonce, issued, signature, session } = body;
+      if (Object.keys(body).some(k => !["action","wallet","nonce","issued","signature","session"].includes(k))
+          || typeof wallet !== "string" || !walletPattern.test(wallet)
+          || typeof nonce !== "string" || !/^[0-9a-f]{32}$/.test(nonce)
+          || typeof issued !== "string" || !Number.isFinite(Date.parse(issued))
+          || new Date(issued).toISOString() !== issued
+          || typeof signature !== "string" || !/^0x[0-9a-fA-F]{130}$/.test(signature)
+          || typeof session !== "string" || session.length > 2048) return fail(400);
+      const age = Date.now()-Date.parse(issued);
+      if (age >= 120000 || age < -15000) return fail(401);
+      const message = [
+        "SIDUO Member Invitation", "Site: "+origin, "Service: "+new URL(url).origin,
+        "Chain ID: 56", "Member: "+wallet, "Action: issue one invitation valid for 180 minutes",
+        "Nonce: "+nonce, "Issued At: "+issued, "Valid for 120 seconds. No token transfers or approvals.",
+      ].join("\n");
+      try {
+        const { payload } = await jwtVerify(session,key,{
+          issuer,audience:origin,algorithms:["HS256"],maxTokenAge:300,requiredClaims:["iat","exp","sub"],
+        });
+        if (payload.scope !== "self:registration" || payload.sub !== wallet) return fail(401);
+        const signer = await recoverMessageAddress({message,signature:signature as `0x${string}`});
+        if (signer.toLowerCase() !== wallet) return fail(401);
+      } catch { return fail(401); }
+      const hex = (bytes: Uint8Array) => Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+      const code = hex(crypto.getRandomValues(new Uint8Array(32)));
+      const hash = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code))));
+      const { data,error } = await db.rpc("issue_member_referral",{
+        p_wallet:wallet,p_nonce:nonce,p_issued_at:issued,p_code_hash:hash,
+      });
+      if (error) {
+        if (error.message === "REFERRAL_NOT_APPROVED") return fail(403);
+        if (error.message === "REFERRAL_ALREADY_ACTIVE" || error.message === "REFERRAL_REPLAY") return fail(409);
+        if (error.message === "REFERRAL_EXPIRED") return fail(401);
+        return fail(503);
+      }
+      if (!data || typeof data.expiresAt !== "string") return fail(503);
+      return reply({code,expiresAt:data.expiresAt},200,origin);
+    }
+
     if (body.action === "login") {
       const { nonce, signature } = body;
       wallet = typeof body.wallet === "string" ? body.wallet.toLowerCase() : "";

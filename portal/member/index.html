@@ -116,6 +116,16 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
         </dl>
         <button class="provider-choice" id="refresh">刷新状态</button>
         <button class="provider-choice" id="logout">退出登录</button>
+        <section id="memberInvite" hidden aria-label="会员邀请">
+          <button class="provider-choice" id="inviteIssue" type="button" disabled>签名生成个人邀请链接</button>
+          <p class="note">同一时间只保留一个有效链接，3 小时内可用一次。朋友仍须提交申请并等待审核。</p>
+          <div id="inviteLinkGroup" hidden>
+            <label for="inviteLink">只把链接发给指定申请人</label>
+            <input id="inviteLink" type="text" readonly autocomplete="off" spellcheck="false">
+            <button class="provider-choice" id="inviteCopy" type="button">复制链接</button>
+          </div>
+          <p id="inviteNote" class="note" role="status" aria-live="polite"></p>
+        </section>
         <p class="note">登录有效期为 5 分钟。刷新页面或切换钱包会退出本页。审核通过后，奖励发放进度需另行确认。</p>
       </div>
     </div>

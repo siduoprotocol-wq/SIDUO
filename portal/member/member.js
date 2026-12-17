@@ -7,6 +7,9 @@
   const say = message => el("memberNotice").textContent = message;
   const login = el("login");
   const refresh = el("refresh");
+  const issue = el("inviteIssue");
+  const inviteStatus = msg => el("inviteNote").textContent = msg;
+  let eligible = false;
   const fields = ["account", "reviewStatus", "submittedAt", "reviewedAt"];
   const names = {pending:"等待审核", approved:"已通过审核", rejected:"未通过审核", paid:"已标记发放"};
   const date = value => value ? new Date(value).toLocaleString("zh-CN", {hour12:false}) : "尚未审核";
@@ -15,6 +18,8 @@
   function render() {
     login.disabled = busy || !token || Boolean(session);
     refresh.disabled = busy || !session;
+    issue.disabled = busy || !session || !eligible;
+    el("memberInvite").hidden = !session || !eligible;
     el("signIn").hidden = Boolean(session);
     el("memberView").hidden = !session;
   }
@@ -22,7 +27,14 @@
     token = "";
     try { window.turnstile?.reset(); } catch { /* not ready */ }
   }
+  function clearInvite() {
+    el("inviteLink").value = "";
+    el("inviteLinkGroup").hidden = true;
+    inviteStatus("");
+  }
   function clear(message) {
+    eligible = false;
+    clearInvite();
     version++;
     clearTimeout(timer);
     for (const event of ["accountsChanged", "chainChanged", "disconnect"]) {
@@ -82,6 +94,8 @@
     const record = data.registration;
     if (data.wallet !== address || !record || !Object.hasOwn(names, record.status) ||
         !Number.isFinite(data.expires_at) || data.expires_at <= Date.now()) throw new Error();
+    eligible = record.status === "approved" || record.status === "paid";
+    if (!eligible) clearInvite();
     el("account").textContent = address;
     el("reviewStatus").textContent = names[record.status];
     el("submittedAt").textContent = date(record.created_at);
@@ -143,6 +157,51 @@
       if (id === version) { busy = false; render(); }
     }
   }
+  async function issueLink() {
+    if (busy || !session || !eligible) return;
+    const id = version;
+    busy = true;
+    render();
+    try {
+      await check(id);
+      if (Date.now() >= deadline) return expired();
+      const nonce = crypto.randomUUID().replaceAll("-",""), issued = new Date().toISOString();
+      const message = [
+        "SIDUO Member Invitation", "Site: "+location.origin, "Service: "+new URL(config.endpoint).origin,
+        "Chain ID: 56", "Member: "+address, "Action: issue one invitation valid for 180 minutes",
+        "Nonce: "+nonce, "Issued At: "+issued, "Valid for 120 seconds. No token transfers or approvals.",
+      ].join("\n");
+      const hex = Array.from(new TextEncoder().encode(message), b=>b.toString(16).padStart(2,"0")).join("");
+      inviteStatus("请在钱包核对发码用途并签名。");
+      const signature = await provider.request({method:"personal_sign",params:["0x"+hex,address]});
+      await check(id);
+      if (Date.now() >= deadline) return expired();
+      const result = await post("wallet-member",{action:"referral_issue",wallet:address,session,nonce,issued,signature});
+      await check(id);
+      const expiry = Date.parse(result.expiresAt);
+      if (!/^[a-f0-9]{64}$/.test(result.code ?? "") || !Number.isFinite(expiry) || expiry <= Date.now()) throw new Error();
+      el("inviteLink").value = new URL("/register.html#invite="+result.code,location.origin).href;
+      el("inviteLinkGroup").hidden = false;
+      inviteStatus("有效期至 "+new Date(expiry).toLocaleString("zh-CN")+"，只可使用一次。退出前请复制，系统不会保存明文。");
+    } catch (error) {
+      if (id !== version) return;
+      if (error.message === "wallet") changed();
+      else if (error.code === 4001) inviteStatus("已取消签名。");
+      else if (error.status === 409) inviteStatus("已有有效邀请链接，或此次签名已使用。请在链接使用或过期后再生成。");
+      else if (error.status === 403) { eligible = false; clearInvite(); say("当前会员状态不能生成邀请链接。"); }
+      else if (error.status === 401) expired();
+      else inviteStatus("暂时不能确认生成结果。请稍后再试；如已生成，原链接仍在有效期内。");
+    } finally {
+      if (id === version) { busy = false; render(); }
+    }
+  }
+  issue.onclick = issueLink;
+  el("inviteCopy").onclick = async () => {
+    const id=version, value=el("inviteLink").value;
+    if (!session || !eligible || !value || Date.now() >= deadline) return;
+    try { await navigator.clipboard.writeText(value); if (id===version) inviteStatus("已复制。请只发给指定申请人。"); }
+    catch { if (id===version) { el("inviteLink").select(); inviteStatus("请手动复制选中的链接。"); } }
+  };
   el("reviewLock").hidden = true;
   el("memberAccess").hidden = false;
   login.onclick = () => update(true);

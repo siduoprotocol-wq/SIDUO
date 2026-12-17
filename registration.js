@@ -7,6 +7,13 @@
   const connect = byId("connectBtn");
   const submit = byId("registerBtn");
   const invite = byId("inviteCode");
+  // Fragments are not sent in HTTP requests. Remove the code from browser history
+  // before enabling the page and keep it only in the current form, not storage.
+  const reference = /^#invite=([a-f0-9]{64})$/.exec(location.hash);
+  if (reference && config?.endpoint && config.siteKey && config.publishableKey) {
+    history.replaceState(history.state,"",location.pathname+location.search);
+    invite.value = reference[1];
+  }
   const status = byId("status");
   const language = byId("langBtn");
   const widget = byId("turnstileWidget");

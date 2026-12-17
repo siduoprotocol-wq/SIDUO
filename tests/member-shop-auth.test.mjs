@@ -24,7 +24,8 @@ test("wallet-scoped shop requests bind action and arguments, prevent replay, and
  const secret="local test data only; xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
  let testTime=Date.now();
  const adminSessions=await createAdminSessions(secret,origin,endpoint,()=>testTime);
- const handler=createShopHandler({origin,endpoint,adminSessions,
+ const memberSessions=await createAdminSessions(secret,origin,endpoint,()=>testTime,"member");
+ const handler=createShopHandler({origin,endpoint,adminSessions,memberSessions,
   recover:async({message,signature})=>Object.keys(wallets).map(k=>fake(message,k)===signature?wallets[k]:null).find(Boolean),
   dispatch:async x=>{try{
    return await db.transaction(async tx=>{
@@ -73,15 +74,39 @@ test("wallet-scoped shop requests bind action and arguments, prevent replay, and
   assert.equal((await send({operation:"admin_dashboard",args:[]},origin,token)).status,200);
   assert.equal((await send({operation:"product",args:["sku-draft","测试后台草稿",false]},origin,token)).status,200);
   assert.equal((await send({operation:"adjust",args:["sku-draft",1,randomUUID()]},origin,token)).status,200);
-  assert.equal((await send({operation:"member_dashboard",args:[]},origin,token)).status,400);
+  assert.equal((await send({operation:"member_dashboard",args:[]},origin,token)).status,401);
+  assert.equal((await send(make("pending","member_sign_in",[]))).status,403);
+  const memberLogin=await send(make("a","member_sign_in",[]));
+  assert.equal(memberLogin.status,200);
+  const memberToken=memberLogin.body.session.token;
+  assert.equal((await send({operation:"admin_dashboard",args:[]},origin,memberToken)).status,401);
+  assert.equal((await send({operation:"product",args:["sku-test","测试改名",false]},origin,memberToken)).status,401);
+  const request=randomUUID();
+  const create=await send({operation:"place",args:["sku-test",1,request]},origin,memberToken);
+  assert.equal(create.status,200);
+  assert.equal((await send({operation:"place",args:["sku-test",1,request]},origin,memberToken)).body.data.id,create.body.data.id);
+  const my=await send({operation:"member_dashboard",args:[]},origin,memberToken);
+  assert.ok(my.body.data.orders.some(o=>o.id===create.body.data.id));
+  const other=(await send(make("b","member_sign_in",[]))).body.session.token;
+  assert.deepEqual((await send({operation:"member_dashboard",args:[]},origin,other)).body.data.orders,[]);
+  await db.query("update public.registrations set status='pending' where wallet_address=$1",[wallets.a]);
+  assert.equal((await send({operation:"member_dashboard",args:[]},origin,memberToken)).status,403);
   assert.equal((await send({operation:"admin_dashboard",args:[],wallet:wallets.a},origin,token)).status,400);
   const forged=token.slice(0,-1)+(token.at(-1)==="0"?"1":"0");
   assert.equal((await send({operation:"admin_dashboard",args:[]},origin,forged)).status,401);
   const changedAudience=await createAdminSessions(secret,"https://siduoprotocol.com",endpoint,()=>testTime);
   assert.equal(await changedAudience.verify(token),null);
   testTime+=600001;
+  const afterTen=await send({operation:"admin_dashboard",args:[]},origin,token);
+  assert.equal(afterTen.status,200);
+  assert.ok(afterTen.body.session.expiresAt>authed.body.session.expiresAt);
+  testTime+=1200000;
   assert.equal((await send({operation:"admin_dashboard",args:[]},origin,token)).status,401);
-  testTime-=600001;
+  assert.equal((await send({operation:"admin_dashboard",args:[]},origin,afterTen.body.session.token)).status,200);
+  testTime-=1800001;
+  const nearlyOneDay=await adminSessions.issue(wallets.admin,testTime-24*60*60*1000+2000);
+  assert.equal(nearlyOneDay.expiresAt,testTime+2000);
+  testTime+=2000;assert.equal(await adminSessions.verify(nearlyOneDay.token),null);testTime-=2000;
   await db.query("update public.admin_wallets set is_active=false where wallet_address=$1",[wallets.admin]);
   assert.equal((await send({operation:"admin_dashboard",args:[]},origin,token)).status,403);
  }finally{await db.close();}

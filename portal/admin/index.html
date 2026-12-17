@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>申请审核 · SIDUO</title>
+<title>会员管理 · SIDUO</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#10192d;color:#edf4ff;font:15px/1.65 system-ui,"PingFang SC",sans-serif}
@@ -22,15 +22,22 @@ article,#notice{border:1px solid #344660;background:#1a2942;padding:16px;border-
 code{display:block;overflow-wrap:anywhere;font-size:14px;margin:6px 0 14px}
 dialog{width:min(490px,90%);border:1px solid #566681;border-radius:16px;background:#14233b;color:white;padding:24px}
 dialog::backdrop{background:#0009}
+#member-search{margin-top:22px}#member-search input{flex:1;min-width:min(280px,100%);font:inherit;color:inherit;background:#10192d;border:1px solid #526683;border-radius:9px;padding:10px 12px}
+summary{cursor:pointer}summary code{display:inline;margin:0}dd{margin:0 0 8px}dt{color:#b8c8df}
 </style>
-<script src="./admin.js?v=invite-ledger-20261217" defer></script>
+<script src="./admin.js?v=member-directory-20261217" defer></script>
 </head>
 <body><main>
 <nav><strong>SIDUO　/　管理后台</strong><a href="../../">返回官网</a></nav>
-<header><h1>会员申请审核</h1><div class="row"><button id="load" class="primary" disabled>签名查看待审核申请</button><button id="issue" disabled>签名生成邀请码</button><button id="invite-ledger" disabled>签名查看邀请码台账</button><button id="exit" hidden>退出</button></div></header>
+<header><h1>会员管理</h1><div class="row"><button id="load" class="primary" disabled>签名查看待审核申请</button><button id="issue" disabled>签名生成邀请码</button><button id="invite-ledger" disabled>签名查看邀请码台账</button><button id="exit" hidden>退出</button></div></header>
 <p>仅限已授权的管理员钱包。每次查询和审核均需单独签名。通过申请不会发放 SO。</p>
 <div id="notice" role="status" aria-live="polite">审核入口尚未开放。</div>
 <section id="invite-result" hidden aria-label="一次性邀请码"><code id="invite-code"></code><p id="invite-expiry"></p><button id="invite-hide">隐藏邀请码</button></section>
+<form id="member-search">
+<label for="member-wallet">按钱包查找会员</label>
+<div class="row"><input id="member-wallet" type="text" maxlength="42" spellcheck="false" autocomplete="off" placeholder="完整钱包地址（留空显示最近 50 位）"><button id="members" type="submit" disabled>签名查看会员详情</button></div>
+</form>
+<section id="member-list" aria-label="已通过会员"></section>
 <section id="queue" aria-label="待审核申请"></section>
 <section id="invite-list" aria-label="邀请码台账"></section>
 <dialog id="confirm"><h2 id="question"></h2><p>请核对申请钱包或邀请码编号。确认的审核或撤销不能在此页反悔。</p><code id="identity"></code>

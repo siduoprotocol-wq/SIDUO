@@ -28,6 +28,9 @@ test("catalogue, inventory and orders remain private and retries do not double-s
   await assert.rejects(call("catalog",[alice],"authenticated"),/permission denied/);
   await assert.rejects(call("catalog",[pending]),/MEMBER_REQUIRED/);
   await assert.rejects(call("set_product",[alice,sku,"Test product",true]),/ADMIN_REQUIRED/);
+  await call("set_product",[admin,sku,"Test product",false]);
+  assert.deepEqual(await call("catalog",[alice]),[]);
+  await assert.rejects(call("place",[alice,sku,1,randomUUID()]),/ITEM_UNAVAILABLE/);
   await call("set_product",[admin,sku,"Test product",true]);
   assert.deepEqual(await call("adjust",[admin,sku,1,adjustment]),{sku,available:1});
   assert.deepEqual(await call("adjust",[admin,sku,1,adjustment]),{sku,available:1});
@@ -42,10 +45,18 @@ test("catalogue, inventory and orders remain private and retries do not double-s
   await assert.rejects(call("list_orders",[bob,true]),/ADMIN_REQUIRED/);
   assert.equal((await call("list_orders",[admin,true])).length,1);
   await assert.rejects(call("advance",[admin,order.id,"fulfilled"]),/INVALID_ORDER_TRANSITION/);
+  await call("set_product",[admin,sku,"Test product",false]);
+  assert.deepEqual(await call("catalog",[bob]),[]);
   assert.equal((await call("advance",[admin,order.id,"cancelled"])).status,"cancelled");
   assert.equal((await call("advance",[admin,order.id,"cancelled"])).status,"cancelled");
   const {rows:[stock]}=await db.query("select available from siduo_shop_private.products where sku=$1",[sku]);
   assert.equal(stock.available,1);
+  const {rows:[event]}=await db.query("select count(*)::int as count from siduo_shop_private.order_events where order_id=$1 and next='cancelled'",[order.id]);
+  assert.equal(event.count,1);
+  assert.deepEqual(await call("catalog",[bob]),[]);
+  await assert.rejects(call("place",[bob,sku,1,randomUUID()]),/ITEM_UNAVAILABLE/);
+  await call("set_product",[admin,sku,"Test product",true]);
+  assert.deepEqual(await call("catalog",[bob]),[{sku,title:"Test product",in_stock:true}]);
   const next=await call("place",[bob,sku,1,randomUUID()]);
   assert.equal((await call("advance",[admin,next.id,"preparing"])).status,"preparing");
   assert.equal((await call("advance",[admin,next.id,"fulfilled"])).status,"fulfilled");
@@ -56,3 +67,4 @@ test("catalogue, inventory and orders remain private and retries do not double-s
   assert.equal((await call("list_orders",[bob,false]))[0].id,next.id);
  } finally {await db.close();}
 });
+

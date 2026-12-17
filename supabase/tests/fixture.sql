@@ -48,3 +48,8 @@ create table public.admin_audit_log (
 );
 alter table public.admin_wallets enable row level security;
 alter table public.admin_audit_log enable row level security;
+
+-- Mirror only the hosted privileges needed by the proposed invite RPC.
+grant select, update on public.admin_wallets to service_role;
+grant select, insert on public.admin_audit_log to service_role;
+grant usage on sequence public.admin_audit_log_id_seq to service_role;

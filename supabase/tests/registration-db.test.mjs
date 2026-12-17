@@ -29,6 +29,7 @@ before(async () => {
     "../migrations/202612120001_invite_only_registration.sql",
     "../migrations/202612130001_harden_wallet_rpc_search_path.sql",
     "../migrations/20261216010231_signed_member_review.sql",
+    "../proposals/admin-invite-issue.sql",
   ].map(path => readFile(new URL(path, import.meta.url), "utf8")));
   await sql("begin;\n" + sources.join("\n") + "\ncommit;");
 });
@@ -156,4 +157,26 @@ test("release preflight catches absent reviewers and mixed-case wallet records",
   assert.equal(await runPreflight(row(historical, "super_admin", true)), "f|1|1");
   assert.equal(await runPreflight(row(normalized, "admin", true) + row(historical, "super_admin", true)), "f|2|1");
   assert.equal(await runPreflight(row(normalized, "admin", true) + row(historical, "super_admin", false)), "t|1|0");
+});
+
+test("signed invite RPC permits only active reviewers, logs once, and rejects replay and rapid reissue", async () => {
+  const admin=wallet(92), inactive=wallet(93);
+  await sql(`insert into public.admin_wallets(wallet_address,role,is_active) values
+    ('${admin}','admin',true),('${inactive}','admin',false);`);
+  const issue = (role, who, nonce, label, offset=0) => sql(
+    `select public.issue_member_invite('${who}', repeat('${nonce}',32), now()+make_interval(secs=>${offset}), '${hash(label)}')`,role);
+  for (const role of ["anon","authenticated"]) {
+    await assert.rejects(issue(role,admin,"1","issue-forbidden-"+role),/permission denied/);
+  }
+  await assert.rejects(issue("service_role",inactive,"1","issue-inactive"),/ADMIN_REQUIRED/);
+  await assert.rejects(issue("service_role",admin,"1","issue-expired",-180),/REVIEW_EXPIRED/);
+  const issued = JSON.parse(await issue("service_role",admin,"1","issue-good"));
+  assert.ok(issued.id && issued.expiresAt);
+  assert.equal(await sql(`select max_uses,used_count from public.registration_invites where id='${issued.id}'`),"1|0");
+  assert.equal(await sql(`select count(*) from public.admin_audit_log
+    where details->>'invite_id'='${issued.id}' and action='member_invite_issue' and not(details ? 'code')`),"1");
+  await assert.rejects(issue("service_role",admin,"1","issue-replay"),/REVIEW_CONFLICT/);
+  await assert.rejects(issue("service_role",admin,"2","issue-over-limit"),/INVITE_RATE_LIMIT/);
+  assert.equal(await sql(`select count(*) from registration_invites
+    where code_hash in ('${hash("issue-replay")}','${hash("issue-over-limit")}')`),"0");
 });

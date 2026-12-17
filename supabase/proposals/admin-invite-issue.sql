@@ -1,9 +1,13 @@
 -- Draft only: validate on an isolated database before creating a release migration.
 -- The Edge handler must recover the signer of the exact invite_issue request.
-create function public.issue_member_invite(
+create schema if not exists siduo_admin_internal;
+revoke all on schema siduo_admin_internal from public,anon,authenticated;
+grant usage on schema siduo_admin_internal to service_role;
+
+create function siduo_admin_internal.issue_member_invite(
   p_admin text, p_nonce text, p_issued_at timestamptz, p_code_hash text
 ) returns jsonb
-language plpgsql security invoker set search_path = pg_catalog as $$
+language plpgsql security definer set search_path = pg_catalog as $$
 declare
   now_at timestamptz;
   invite_id uuid;
@@ -46,5 +50,13 @@ begin
 exception when unique_violation then
   raise exception 'REVIEW_CONFLICT';
 end $$;
+revoke all on function siduo_admin_internal.issue_member_invite(text,text,timestamptz,text) from public,anon,authenticated;
+grant execute on function siduo_admin_internal.issue_member_invite(text,text,timestamptz,text) to service_role;
+
+create function public.issue_member_invite(
+  p_admin text, p_nonce text, p_issued_at timestamptz, p_code_hash text
+) returns jsonb language sql security invoker set search_path = pg_catalog as $$
+  select siduo_admin_internal.issue_member_invite(p_admin,p_nonce,p_issued_at,p_code_hash)
+$$;
 revoke all on function public.issue_member_invite(text,text,timestamptz,text) from public,anon,authenticated;
 grant execute on function public.issue_member_invite(text,text,timestamptz,text) to service_role;

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {pathToFileURL} from "node:url";
 import {randomUUID,createHmac} from "node:crypto";
+import {createAdminSessions} from "../supabase/functions/wallet-shop/admin-session.mjs";
 import {createShopHandler,shopMessage} from "../supabase/functions/wallet-shop/handler.mjs";
 
 test("wallet-scoped shop requests bind action and arguments, prevent replay, and enforce roles",async()=>{
@@ -20,7 +21,10 @@ test("wallet-scoped shop requests bind action and arguments, prevent replay, and
    await db.exec(await readFile(new URL("../supabase/proposals/"+file,import.meta.url),"utf8"));
   }
  }
- const handler=createShopHandler({origin,endpoint,
+ const secret="local test data only; xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
+ let testTime=Date.now();
+ const adminSessions=await createAdminSessions(secret,origin,endpoint,()=>testTime);
+ const handler=createShopHandler({origin,endpoint,adminSessions,
   recover:async({message,signature})=>Object.keys(wallets).map(k=>fake(message,k)===signature?wallets[k]:null).find(Boolean),
   dispatch:async x=>{try{
    return await db.transaction(async tx=>{
@@ -34,8 +38,8 @@ test("wallet-scoped shop requests bind action and arguments, prevent replay, and
   const wallet=wallets[name],nonce=extra.nonce??randomUUID().replaceAll("-",""),issued=extra.issued??new Date().toISOString();
   return {wallet,operation,args,nonce,issued,signature:fake(shopMessage(origin,endpoint,wallet,operation,args,nonce,issued),name)};
  }
- async function send(b,site=origin){
-  const r=await handler(new Request(endpoint,{method:"POST",headers:{Origin:site,"Content-Type":"application/json"},body:JSON.stringify(b)}));
+ async function send(b,site=origin,token){
+  const r=await handler(new Request(endpoint,{method:"POST",headers:{Origin:site,"Content-Type":"application/json",...(token?{"x-siduo-shop-session":token}:{})},body:JSON.stringify(b)}));
   return {status:r.status,body:await r.json().catch(()=>({}))};
  }
  try {
@@ -60,5 +64,26 @@ test("wallet-scoped shop requests bind action and arguments, prevent replay, and
   assert.equal((await send(make("a","advance",[created.body.data.id,"cancelled"]))).status,403);
   assert.equal((await send(make("admin","advance",[created.body.data.id,"cancelled"]))).body.data.status,"cancelled");
   assert.equal((await send(make("admin","inventory",[]))).body.data[0].available,1);
+  const denied=await send(make("a","admin_sign_in",[]));
+  assert.equal(denied.status,403);assert.equal(denied.body.session,undefined);
+  const signedLogin=make("admin","admin_sign_in",[]);
+  const authed=await send(signedLogin);assert.equal(authed.status,200);
+  const token=authed.body.session.token;
+  assert.equal((await send(signedLogin)).status,409);
+  assert.equal((await send({operation:"admin_dashboard",args:[]},origin,token)).status,200);
+  assert.equal((await send({operation:"product",args:["sku-draft","测试后台草稿",false]},origin,token)).status,200);
+  assert.equal((await send({operation:"adjust",args:["sku-draft",1,randomUUID()]},origin,token)).status,200);
+  assert.equal((await send({operation:"member_dashboard",args:[]},origin,token)).status,400);
+  assert.equal((await send({operation:"admin_dashboard",args:[],wallet:wallets.a},origin,token)).status,400);
+  const forged=token.slice(0,-1)+(token.at(-1)==="0"?"1":"0");
+  assert.equal((await send({operation:"admin_dashboard",args:[]},origin,forged)).status,401);
+  const changedAudience=await createAdminSessions(secret,"https://siduoprotocol.com",endpoint,()=>testTime);
+  assert.equal(await changedAudience.verify(token),null);
+  testTime+=600001;
+  assert.equal((await send({operation:"admin_dashboard",args:[]},origin,token)).status,401);
+  testTime-=600001;
+  await db.query("update public.admin_wallets set is_active=false where wallet_address=$1",[wallets.admin]);
+  assert.equal((await send({operation:"admin_dashboard",args:[]},origin,token)).status,403);
  }finally{await db.close();}
 });
+

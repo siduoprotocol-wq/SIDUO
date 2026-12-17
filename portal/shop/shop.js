@@ -130,7 +130,7 @@
   const input=node("input");input.id="draft-title";input.name="title";input.required=true;
   input.maxLength=100;input.autocomplete="off";input.placeholder="例如：测试笔记本";
   const help=node("p","先保存为未上架草稿。补库存后，再单独签名上架。");
-  const submit=node("button","签名保存草稿");submit.type="submit";
+  const submit=node("button","保存草稿");submit.type="submit";
   form.append(title,help,label,input,submit);
   form.onsubmit=event=>{
    event.preventDefault();

@@ -43,12 +43,22 @@
     el("invite-expiry").textContent = "";
   }
   el("invite-hide").onclick = hideInvite;
-  let owner, provider, busy = false, epoch = 0, timer;
+  let owner, provider, busy = false, epoch = 0, timer, adminSession;
+  function sessionLabels(active) {
+    el("admin-session").textContent = active ? "已登录。本页操作无需再次签名；退出、切换钱包或会话过期后需要重新登录。" : "首次操作需签名登录，之后无需反复签名。";
+    for (const [button,signed,plain] of [
+      [load,"签名查看待审核申请","查看待审核申请"],
+      [issue,"签名生成邀请码","生成邀请码"],
+      [ledger,"签名查看邀请码台账","查看邀请码台账"],
+      [members,"签名查看会员详情","查看会员详情"],
+    ]) button.textContent = active ? plain : signed;
+  }
   function clear(message) {
     epoch++;
     clearTimeout(timer);
     for (const name of ["accountsChanged","chainChanged","disconnect"]) provider?.removeListener?.(name,changed);
-    provider = owner = undefined;
+    provider = owner = adminSession = undefined;
+    sessionLabels(false);
     hideInvite();
     inviteList.replaceChildren();
     list.replaceChildren();
@@ -153,6 +163,9 @@
       if (action==="invite_revoke" && !/^[0-9a-f-]{36}$/.test(id)) throw new Error();
       if (action === "member_directory" && (id !== null || (applicant !== null && !walletPattern.test(applicant)))) throw new Error();
       if (!isLedger && action !== "member_directory" && action !== "queue" && action !== "invite_issue_3h" && (!/^[0-9a-f-]{36}$/.test(id) || !/^0x[a-f0-9]{40}$/.test(applicant))) throw new Error();
+      let credentials;
+      if (adminSession?.expiresAt > Date.now()) credentials = {session:adminSession.token,operation_nonce:crypto.randomUUID().replaceAll("-","")};
+      else {
       const nonce = crypto.randomUUID().replaceAll("-",""), issued = new Date().toISOString();
       const message = [
         "SIDUO Member Review", "Site: "+location.origin, "Service: "+new URL(config.endpoint).origin,
@@ -160,6 +173,7 @@
         "Application: "+((isLedger ? null : id) ?? "-"), "Applicant: "+(applicant ?? "-"),
         ...(isLedger ? ["Invite ID: "+(id ?? "-")] : []),
         ...(action === "invite_issue_3h" ? ["Invite: one use, valid for 180 minutes"] : []),
+        "Starts an SIDUO member-admin session for applications, member details and invites. Active use renews it; it expires after 30 minutes idle or 24 hours total.",
         "Nonce: "+nonce, "Issued At: "+issued, "Valid for 120 seconds. No token transfers or approvals.",
       ].join("\n");
       say("请在钱包中核对操作内容并签名。");
@@ -167,15 +181,19 @@
       const signature = await provider.request({method:"personal_sign",params:["0x"+hex,owner]});
       await check();
       if (current !== epoch) return;
+      credentials = {nonce,issued,signature,start_session:true};
+      }
       const res = await fetch(config.endpoint+"/functions/v1/wallet-admin",{
         method:"POST",headers:{apikey:config.publishableKey,"Content-Type":"application/json"},
-        body:JSON.stringify({admin:owner,action,id,applicant,nonce,issued,signature}),
+        body:JSON.stringify({admin:owner,action,id,applicant,...credentials}),
         signal:AbortSignal.timeout(20000),redirect:"error",cache:"no-store",
       });
       if (!res.ok) throw Object.assign(new Error(), {status:res.status});
-      const {result} = await res.json();
+      const {result,session} = await res.json();
       await check();
       if (current !== epoch) return;
+      adminSession = typeof session?.token === "string" && session.token.length <= 180 && Number.isFinite(session.expiresAt) && session.expiresAt > Date.now() ? session : undefined;
+      sessionLabels(Boolean(adminSession));
       if (action === "member_directory") showMembers(result);
       else if (action === "queue") show(result);
       else if (action === "invite_list") showLedger(result);
@@ -199,13 +217,13 @@
       }
       el("exit").hidden = false;
       clearTimeout(timer);
-      timer = setTimeout(() => clear("列表已超时，请重新签名查看。"),300000);
+      timer = setTimeout(() => clear("会话已结束，请重新签名登录。"),adminSession ? Math.max(0,adminSession.expiresAt-Date.now()) : 300000);
     } catch (e) {
       if (current !== epoch) return;
       if (e.status === 403) clear("当前钱包没有审核权限。");
       else if (e.status === 429) clear("请求太频繁，请稍后重试。");
       else if (e.status === 409) clear("申请状态已变化或签名已用过，请重新查询。");
-      else if (e.status === 401) clear("签名无效或已过期，请重新验证。");
+      else if (e.status === 401) clear("会话或签名已失效，请重新签名登录。");
       else if (e.code === 4001) clear("已取消签名。");
       else if (e.message === "wallet") clear("请检查钱包账户和 BNB Smart Chain 网络。");
       else clear("无法确认操作结果，请重新查询申请状态。");
@@ -217,5 +235,6 @@
   issue.onclick = () => run("invite_issue_3h");
   load.onclick = () => run("queue");
   ledger.onclick = () => run("invite_list");
-  say("请使用管理员钱包签名查询。");
+  sessionLabels(false);
+  say("请使用已授权的管理员钱包。");
 })();

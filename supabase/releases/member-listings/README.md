@@ -1,0 +1,3 @@
+# Member listings trial
+
+Scope: approved members can submit, edit, and withdraw their own text listings. A separate admin queue approves or rejects the exact revision. Editing immediately hides the old listing pending review. Approved items appear as read-only member listings. They do not enter the test-order catalog, cannot take payment, and have no shipping, shops, or SO issuance. The release requires the private additive SQL, the wallet-shop function, and three shop assets, in that order. Existing shop data and actions remain unchanged. Roll back by reverting the three shop assets and redeploying the prior compatible function without dropping submitted listing data.

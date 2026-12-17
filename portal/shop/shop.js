@@ -6,9 +6,10 @@
      !/^sb_publishable_[A-Za-z0-9_-]{20,120}$/.test(config.publishableKey)) return;
  const el=id=>document.getElementById(id), note=s=>el("status").textContent=s;
  const states={placed:"已提交",preparing:"处理中",fulfilled:"已完成",cancelled:"已取消"};
- let version=0,busy=false,provider,adminSession,sessionTimer;
+ let version=0,busy=false,provider,adminSession,sessionTimer,dashboardKey;
+ const disabledBefore=new Map();
  const pending=new Map(), drafts=new Map();
- function clearPanels(){el("items").replaceChildren();el("orders").replaceChildren();}
+ function clearPanels(){dashboardKey=undefined;el("draft-box").replaceChildren();el("items").replaceChildren();el("orders").replaceChildren();}
  function leave(){clearTimeout(sessionTimer);sessionTimer=undefined;adminSession=undefined;}
  function reset(message="钱包或网络已切换，请重新签名查看。"){version++;leave();drafts.clear();clearPanels();note(typeof message==="string"?message:"钱包或网络已切换，请重新签名查看。");if(!busy)busyUI(false);}
  function bind(next){
@@ -24,7 +25,13 @@
   for(const id of ["member","admin","walletPicker","logout"])el(id).disabled=state;
   el("admin").textContent=adminSession?"刷新后台":"签名登录后台";
   el("logout").hidden=!adminSession;
-  if(state)document.querySelectorAll("#items button,#orders button").forEach(b=>{b.disabled=true;});
+  if(state){
+   document.querySelectorAll("#draft-box button,#items button,#orders button").forEach(b=>{disabledBefore.set(b,b.disabled);b.disabled=true;});
+  }else{
+   for(const [control,disabled] of disabledBefore)control.disabled=disabled;
+   disabledBefore.clear();
+  }
+  for(const id of ["items","orders"])el(id).setAttribute("aria-busy",String(state));
  }
  const sessionOps=new Set(["admin_dashboard","product","adjust","advance"]);
  async function act(op,args,render,requestKey){
@@ -39,7 +46,7 @@
   const isRead=op==="member_dashboard"||op==="admin_sign_in"||op==="admin_dashboard";
   busy=true;busyUI(true);
   let sent=false;
-  clearPanels();
+  if(!usingSession)clearPanels();
   function current(){return start===version&&wallets.current()===selected&&(!usingSession||adminSession===currentSession);}
   try{
    bind(selected);
@@ -100,7 +107,10 @@
    else{
     try{
      const fresh=await send({operation:"admin_dashboard",args:[]},currentSession.token);
-     await verify();renderDashboard(fresh.data,true);
+     await verify();
+     const input=document.getElementById("draft-title");
+     if(op==="product"&&input&&args[2]===false&&drafts.get(args[1])===args[0]&&"测试商品 · "+input.value.trim()===args[1])input.value="";
+     renderDashboard(fresh.data,true);
      note("操作已保存，后台已更新。");
     }catch(error){
      if(start!==version)return;
@@ -123,7 +133,7 @@
    })[error.message]??"结果待确认，重新查看状态后再继续。");
   }finally{busy=false;busyUI(false);}
  }
- function draftForm(items){
+ function draftForm(){
   const form=node("form");form.className="card product-form";
   const title=node("h3","新增测试商品");
   const label=node("label","商品名称");label.htmlFor="draft-title";
@@ -137,7 +147,7 @@
    const name=input.value.trim();
    if(!name||name.length>100||/[\x00-\x1f\x7f]/.test(name)){note("请输入 1–100 个字符的商品名称。");return;}
    const display="测试商品 · "+name;
-   if(drafts.has(display)&&items.some(item=>item.sku===drafts.get(display))){note("这个草稿已存在，请在下方管理。");return;}
+   if(drafts.has(display)&&form.shopItems.some(item=>item.sku===drafts.get(display))){note("这个草稿已存在，请在下方管理。");return;}
    if(!drafts.has(display))drafts.set(display,"trial-"+crypto.randomUUID().replaceAll("-",""));
    return act("product",[drafts.get(display),display,false]);
   };
@@ -145,9 +155,17 @@
  }
  function renderDashboard(view,adm){
   if(!Array.isArray(view?.items)||!Array.isArray(view?.orders))throw Error("SHOP_UNAVAILABLE");
+  const key=JSON.stringify([adm,view.items,view.orders]);
+  if(key===dashboardKey){note(adm?"后台已是最新状态。":"已加载你的商城和订单。");return;}
+  const items=document.createDocumentFragment(), orders=document.createDocumentFragment();
   el("items-title").textContent=adm?"库存管理":"测试商品";
   el("orders-title").textContent=adm?"后台订单":"我的订单";
-  if(adm)el("items").append(draftForm(view.items));
+  if(adm){
+   const host=el("draft-box"), oldForm=host.querySelector("form.product-form");
+   const form=oldForm??draftForm();
+   form.shopItems=view.items;
+   if(!oldForm)host.append(form);
+  }
   for(const item of view.items){
    const card=node("article");card.className="card";card.append(node("h3",item.title));
    card.append(node("p",adm?"可用库存："+item.available:item.in_stock?"有库存":"暂无库存"));
@@ -158,7 +176,7 @@
     card.append(button(label,()=>{if(window.confirm(next?"上架后，已审核测试会员可以看到并提交测试单。继续？":"下架后停止接受新测试订单，不改变既有订单。继续？"))return act("product",[item.sku,item.title,next]);},next&&!item.available));
    }
    else card.append(button("提交 1 件测试订单",()=>act("place",[item.sku,1],null,item.sku),!item.in_stock));
-   el("items").append(card);
+   items.append(card);
   }
   for(const order of view.orders){
    const card=node("article");card.className="card";card.append(node("h3",states[order.status]??order.status),node("p",order.sku+" × "+order.quantity),node("p","编号："+order.id.slice(0,8)));
@@ -167,9 +185,11 @@
     card.append(button(next==="preparing"?"开始处理":"完成订单",()=>act("advance",[order.id,next])),
       button("取消并返还库存",()=>{if(window.confirm("取消这笔测试订单并返还库存？"))act("advance",[order.id,"cancelled"]);}));
    }
-   el("orders").append(card);
+   orders.append(card);
   }
-  if(!view.orders.length)el("orders").append(node("p","暂无测试订单。"));
+  if(!view.orders.length)orders.append(node("p","暂无测试订单。"));
+  el("items").replaceChildren(items);el("orders").replaceChildren(orders);
+  dashboardKey=key;
   note(adm?"已打开商城后台。":"已加载你的商城和订单。");
  }
  el("member").onclick=()=>{if(adminSession)reset("已退出后台。");return act("member_dashboard",[],d=>renderDashboard(d,false));};

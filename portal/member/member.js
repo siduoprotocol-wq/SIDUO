@@ -20,6 +20,8 @@
     refresh.disabled = busy || !session;
     issue.disabled = busy || !session || !eligible;
     el("memberInvite").hidden = !session || !eligible;
+    const shop = el("memberShop");
+    if (shop) shop.hidden = !session || !eligible;
     el("signIn").hidden = Boolean(session);
     el("memberView").hidden = !session;
   }

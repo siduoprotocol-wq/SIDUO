@@ -57,6 +57,10 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
 #memberNotice{min-height:1.5em;margin-bottom:12px}
 #memberView button{margin:0 8px 8px 0}
 #memberAccess a{color:var(--gold2)}
+#memberShop,#memberInvite{margin:18px 0;padding:16px;background:#142239;border:1px solid var(--line);border-radius:12px}
+#memberShop h2,#memberInvite h2{margin:0;font-size:17px}
+#memberShop p,#memberInvite p{margin:6px 0 12px}
+#memberShop a{display:inline-block;text-decoration:none}
 </style>
 </head>
 <body>
@@ -116,7 +120,12 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
         </dl>
         <button class="provider-choice" id="refresh">刷新状态</button>
         <button class="provider-choice" id="logout">退出登录</button>
+        <section id="memberShop" hidden aria-label="会员商城">
+          <h2>会员商城</h2><p class="note">试运行期间不收款、不发货、不发放 SO。</p>
+          <a class="provider-choice" href="../shop/">进入会员商城</a>
+        </section>
         <section id="memberInvite" hidden aria-label="会员邀请">
+          <h2>个人邀请</h2>
           <button class="provider-choice" id="inviteIssue" type="button" disabled>签名生成个人邀请链接</button>
           <p class="note">同一时间只保留一个有效链接，3 小时内可用一次。朋友仍须提交申请并等待审核。</p>
           <div id="inviteLinkGroup" hidden>
@@ -126,12 +135,12 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
           </div>
           <p id="inviteNote" class="note" role="status" aria-live="polite"></p>
         </section>
-        <p class="note">登录有效期为 5 分钟。刷新页面或切换钱包会退出本页。审核通过后，奖励发放进度需另行确认。</p>
+        <p class="note">登录有效期为 5 分钟。刷新页面或切换钱包会退出本页。审核通过不会自动发放 SO。</p>
       </div>
     </div>
   </section>
   <footer>SIDUO Member Center · BNB Smart Chain</footer>
 </main>
-<script src="./member.js?v=member-referral-20261217" defer></script>
+<script src="./member.js?v=member-shop-nav-20261217" defer></script>
 </body>
 </html>

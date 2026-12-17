@@ -30,7 +30,20 @@
         dt.textContent = key; dd.textContent = value;
         list.append(dt,dd);
       }
-      details.append(label,list); article.append(details); fragment.append(article);
+      const balanceTitle=document.createElement("dt"), balance=document.createElement("dd"), readBalance=document.createElement("button");
+      balanceTitle.textContent="SO 链上余额";
+      balance.textContent="未查询";
+      balance.setAttribute("aria-live","polite");
+      readBalance.type="button";
+      readBalance.textContent="查询 SO 余额";
+      readBalance.onclick=async()=>{
+        if(busy)return;
+        readBalance.disabled=true;balance.textContent="正在查询…";
+        try{await run("member_so_balance",{wallet_address:row.wallet_address},balance);}
+        finally{readBalance.disabled=false;}
+      };
+      list.append(balanceTitle,balance);
+      details.append(label,list,readBalance); article.append(details); fragment.append(article);
     }
     list.replaceChildren();
     inviteList.replaceChildren();
@@ -161,11 +174,13 @@
       const id = row?.id ?? null, applicant = row?.wallet_address ?? null;
       const isLedger=action==="invite_list" || action==="invite_revoke";
       if (action==="invite_revoke" && !/^[0-9a-f-]{36}$/.test(id)) throw new Error();
+      if (action === "member_so_balance" && (id !== null || !walletPattern.test(applicant ?? ""))) throw new Error();
       if (action === "member_directory" && (id !== null || (applicant !== null && !walletPattern.test(applicant)))) throw new Error();
-      if (!isLedger && action !== "member_directory" && action !== "queue" && action !== "invite_issue_3h" && (!/^[0-9a-f-]{36}$/.test(id) || !/^0x[a-f0-9]{40}$/.test(applicant))) throw new Error();
+      if (!isLedger && action !== "member_so_balance" && action !== "member_directory" && action !== "queue" && action !== "invite_issue_3h" && (!/^[0-9a-f-]{36}$/.test(id) || !/^0x[a-f0-9]{40}$/.test(applicant))) throw new Error();
       let credentials;
       if (adminSession?.expiresAt > Date.now()) credentials = {session:adminSession.token,operation_nonce:crypto.randomUUID().replaceAll("-","")};
       else {
+      if(action==="member_so_balance"){clear("请重新签名登录，再查询余额。");return;}
       const nonce = crypto.randomUUID().replaceAll("-",""), issued = new Date().toISOString();
       const message = [
         "SIDUO Member Review", "Site: "+location.origin, "Service: "+new URL(config.endpoint).origin,
@@ -194,7 +209,14 @@
       if (current !== epoch) return;
       adminSession = typeof session?.token === "string" && session.token.length <= 180 && Number.isFinite(session.expiresAt) && session.expiresAt > Date.now() ? session : undefined;
       sessionLabels(Boolean(adminSession));
-      if (action === "member_directory") showMembers(result);
+      if (action === "member_so_balance") {
+        const d=result?.balanceRaw, ts=Date.parse(result?.checkedAt);
+        if(result?.wallet!==applicant||typeof d!=="string"||!/^(0|[1-9][0-9]{0,77})$/.test(d)||!Number.isFinite(ts))throw new Error();
+        const base=10n**18n,raw=BigInt(d),fraction=(raw%base).toString().padStart(18,"0").replace(/0+$/,"");
+        article.textContent=(raw/base).toLocaleString("zh-CN")+(fraction?"."+fraction:"")+" SO（"+new Date(ts).toLocaleString("zh-CN")+" 查询）";
+        say("已读取该会员钱包的 SO 余额。");
+      }
+      else if (action === "member_directory") showMembers(result);
       else if (action === "queue") show(result);
       else if (action === "invite_list") showLedger(result);
       else if (action === "invite_revoke") {
@@ -224,6 +246,10 @@
       else if (e.status === 429) clear("请求太频繁，请稍后重试。");
       else if (e.status === 409) clear("申请状态已变化或签名已用过，请重新查询。");
       else if (e.status === 401) clear("会话或签名已失效，请重新签名登录。");
+      else if (action==="member_so_balance") {
+        article.textContent=e.status===404?"该钱包已不在通过审核的会员名单中。":"暂时无法读取链上余额，可重试。";
+        say("未取得 SO 余额。");
+      }
       else if (e.code === 4001) clear("已取消签名。");
       else if (e.message === "wallet") clear("请检查钱包账户和 BNB Smart Chain 网络。");
       else clear("无法确认操作结果，请重新查询申请状态。");

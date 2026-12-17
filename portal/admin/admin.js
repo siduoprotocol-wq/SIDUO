@@ -5,18 +5,26 @@
   const el = id => document.getElementById(id);
   const list = el("queue"), dialog = el("confirm"), load = el("load");
   const say = text => el("notice").textContent = text;
+  const issue = el("issue"), inviteResult = el("invite-result");
+  function hideInvite() {
+    inviteResult.hidden = true;
+    el("invite-code").textContent = "";
+    el("invite-expiry").textContent = "";
+  }
+  el("invite-hide").onclick = hideInvite;
   let owner, provider, busy = false, epoch = 0, timer;
   function clear(message) {
     epoch++;
     clearTimeout(timer);
     for (const name of ["accountsChanged","chainChanged","disconnect"]) provider?.removeListener?.(name,changed);
     provider = owner = undefined;
+    hideInvite();
     list.replaceChildren();
     dialog.close();
     el("sign").onclick = null;
     el("identity").textContent = "";
     el("exit").hidden = true;
-    busy = load.disabled = false;
+    busy = issue.disabled = load.disabled = false;
     say(message);
   }
   function changed() { clear("钱包账户或网络已变更，请重新验证。"); }
@@ -63,7 +71,8 @@
       const [addresses,chain] = await Promise.all([provider.request({method:"eth_accounts"}),provider.request({method:"eth_chainId"})]);
       if (current !== epoch || provider !== window.ethereum || addresses?.[0]?.toLowerCase() !== owner || chain !== "0x38") throw new Error("wallet");
     };
-    busy = load.disabled = true;
+    busy = issue.disabled = load.disabled = true;
+    if (action === "invite_issue") hideInvite();
     try {
       if (!owner) {
         provider = window.ethereum;
@@ -77,12 +86,13 @@
       await check();
       if (current !== epoch) return;
       const id = row?.id ?? null, applicant = row?.wallet_address ?? null;
-      if (action !== "queue" && (!/^[0-9a-f-]{36}$/.test(id) || !/^0x[a-f0-9]{40}$/.test(applicant))) throw new Error();
+      if (action !== "queue" && action !== "invite_issue" && (!/^[0-9a-f-]{36}$/.test(id) || !/^0x[a-f0-9]{40}$/.test(applicant))) throw new Error();
       const nonce = crypto.randomUUID().replaceAll("-",""), issued = new Date().toISOString();
       const message = [
         "SIDUO Member Review", "Site: "+location.origin, "Service: "+new URL(config.endpoint).origin,
         "Chain ID: 56", "Admin: "+owner, "Action: "+action,
         "Application: "+(id ?? "-"), "Applicant: "+(applicant ?? "-"),
+        ...(action === "invite_issue" ? ["Invite: one use, valid for 60 minutes"] : []),
         "Nonce: "+nonce, "Issued At: "+issued, "Valid for 120 seconds. No token transfers or approvals.",
       ].join("\n");
       say("请在钱包中核对操作内容并签名。");
@@ -100,6 +110,14 @@
       await check();
       if (current !== epoch) return;
       if (action === "queue") show(result);
+      else if (action === "invite_issue") {
+        const expires = new Date(result?.expiresAt);
+        if (!/^[a-f0-9]{64}$/.test(result?.code ?? "") || !Number.isFinite(expires.getTime())) throw new Error();
+        el("invite-code").textContent = result.code;
+        el("invite-expiry").textContent = "有效期至 " + expires.toLocaleString("zh-CN") + "，仅可用一次。请只发给指定申请人。";
+        inviteResult.hidden = false;
+        say("已生成邀请码。本页面不会保存此邀请码。");
+      }
       else {
         if (result.id !== id || result.status !== (action==="approve"?"approved":"rejected")) throw new Error();
         article.remove();
@@ -111,16 +129,18 @@
     } catch (e) {
       if (current !== epoch) return;
       if (e.status === 403) clear("当前钱包没有审核权限。");
+      else if (e.status === 429) clear("每位管理员每小时只能生成一枚邀请码。");
       else if (e.status === 409) clear("申请状态已变化或签名已用过，请重新查询。");
       else if (e.status === 401) clear("签名无效或已过期，请重新验证。");
       else if (e.code === 4001) clear("已取消签名。");
       else if (e.message === "wallet") clear("请检查钱包账户和 BNB Smart Chain 网络。");
       else clear("无法确认操作结果，请重新查询申请状态。");
     } finally {
-      if (current === epoch) busy = load.disabled = false;
+      if (current === epoch) busy = issue.disabled = load.disabled = false;
     }
   }
-  load.disabled = false;
+  issue.disabled = load.disabled = false;
+  issue.onclick = () => run("invite_issue");
   load.onclick = () => run("queue");
   say("请使用管理员钱包签名查询。");
 })();

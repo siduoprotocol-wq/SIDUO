@@ -1,0 +1,35 @@
+# Incoming SO: no-transfer preview acceptance
+
+This pull request contains HTTP adapters and local fixtures, not a deployable Edge Function.
+Nothing in this check writes to the formal site, opens collection, alters shop or
+listing eligibility, or initiates a transfer. Do not use a real wallet, key,
+destination or chain receipt for the first staging acceptance.
+
+## Surface
+
+* Member: `POST /functions/v1/wallet-shop-incoming-preview/member`, scoped shop member session.
+  Operations are `recent`, `issue` (client-generated UUID as idempotency key), `resume`
+  (issued instruction ID), and `report` (issued instruction ID and transaction hash).
+* Administrator: `POST /functions/v1/wallet-shop-incoming-preview`, scoped shop administrator session.
+  Read the receipt ledger with `incoming_admin_receipts`. Address configuration retains
+  independent signed intent; a member session never grants configuration or ledger access.
+* Both surfaces are off by default, project- and origin-pinned, and do not store
+  session tokens in browser-visible receipts or log payloads.
+
+## Acceptance, in order
+
+1. Collection is initially paused. An authorized test administrator can set fixture wallet A.
+2. Test member opens an instruction for A. Reload and resume it; the recipient must remain A.
+3. Rotate to B, or pause; do not offer a new send for the old instruction. The member
+   can still report a simulated transfer sent to A before the change.
+4. Check that pending and wrong-recipient receipts do not appear in the administrator ledger.
+   When proof for A is finalized, submit it twice. Exactly one row must appear.
+5. Open both surfaces using the opposite scoped session. Access must be denied. Confirm
+   production remains unchanged and that the storefront listing and store thresholds are unchanged.
+
+The local acceptance suite uses in-process Request/Response, the real shop
+session codec, a miniature PostgreSQL database and fake chain RPC responses.
+Host wiring still needed before hosted staging acceptance: isolate fixture RPC
+data, wire the tested adapters and UI, and configure shared abuse limits for
+the test host. Do not point a preview at a live chain or enable formal collection
+as part of this procedure.

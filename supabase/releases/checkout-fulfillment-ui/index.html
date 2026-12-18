@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SIDUO · 商城履约演练</title>
+  <link rel="stylesheet" href="./demo.css"><script src="./demo.js" defer></script>
+</head>
+<body>
+ <main>
+  <div class="top"><strong>SIDUO / 商城履约</strong><span>隔离演练</span></div>
+  <h1 id="role-heading">订单履约</h1>
+  <p>这是模拟订单，不会付款、发货、退款或转 SO。</p>
+  <section class="panel" aria-label="订单状态">
+    <div class="heading"><div><p class="eyebrow">模拟订单</p><strong>测试商品 · 1 件</strong></div><button id="refresh" type="button">刷新状态</button></div>
+    <dl>
+      <div><dt>发货状态</dt><dd id="shipping">读取中</dd></div>
+      <div><dt>模拟物流编号</dt><dd id="label">未登记</dd></div>
+      <div><dt>售后状态</dt><dd id="aftercare">读取中</dd></div>
+    </dl>
+    <p id="status" role="status" aria-live="polite"></p>
+    <div id="controls"></div>
+  </section>
+ </main>
+</body>
+</html>

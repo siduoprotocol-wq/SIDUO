@@ -3,7 +3,7 @@
   "private": true,
   "engines": { "node": ">=22" },
   "scripts": {
-    "test": "node incoming-preview-api.test.mjs && node local-preview.test.mjs && node member-recovery.test.mjs",
+    "test": "node incoming-preview-api.test.mjs && node local-preview.test.mjs && node member-recovery.test.mjs && node member-preview-client.test.mjs",
     "preview": "node open-local-preview.mjs"
   },
   "dependencies": {

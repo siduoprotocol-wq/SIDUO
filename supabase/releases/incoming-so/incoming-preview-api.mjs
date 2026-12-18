@@ -31,7 +31,7 @@ async function readBody(req){
 // No runtime entrypoint or real RPC provider. The host must supply a shared
 // admission check for authenticated member operations before enabling it.
 export function createIncomingPreviewApi(config={}){
- const {supabaseUrl,enabled,memberSessions,rpc,checkAdmission}=config;
+ const {supabaseUrl,enabled,memberSessions,rpc,checkAdmission,allowFixtureHash}=config;
  const active=enabled===true&&supabaseUrl===project&&typeof memberSessions?.verify==="function"&&
   typeof config.adminSessions?.verify==="function"&&typeof config.recover==="function"&&
   typeof rpc==="function"&&typeof config.readRpc==="function"&&typeof checkAdmission==="function";
@@ -62,7 +62,10 @@ export function createIncomingPreviewApi(config={}){
    if(await checkAdmission({actor:session.actor,operation:op})!==true)
     return json(429,{error:"TRY_LATER"});
    if(op==="report"){
-    const data=await proof({sessionToken,instructionId:body.id,hash:body.hash});
+    const normalized=body.hash.toLowerCase();
+    if(typeof allowFixtureHash!=="function" || await allowFixtureHash(normalized)!==true)
+     return json(400,{error:"FIXTURES_ONLY"});
+    const data=await proof({sessionToken,instructionId:body.id,hash:normalized});
     return json(proofCodes.get(data.state)??200,{data});
    }
    const result=await rpc("incoming_so_instruction_request",{p_actor:session.actor,p_op:op,p_key:body.id??null,p_hash:null});

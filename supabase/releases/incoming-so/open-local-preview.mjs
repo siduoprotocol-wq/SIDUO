@@ -48,6 +48,7 @@ const rid="11111111-1111-4111-8111-111111111111", oid="22222222-2222-4222-8222-2
  };
 const api=createIncomingPreviewApi({supabaseUrl:stage,enabled:true,memberSessions,adminSessions,rpc,readRpc,
  recover:recoverMessageAddress,
+ allowFixtureHash:hash=>[tx,wrongTx].includes(hash),
  checkAdmission:async()=>true}); // Local fixture only, never deploy.
 const root="/functions/v1/wallet-shop-incoming-preview";
 const html=await readFile(new URL("local-preview.html",import.meta.url),"utf8");

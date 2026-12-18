@@ -75,7 +75,7 @@ try{
  const root="/functions/v1/wallet-shop-incoming-preview";
  const proofOp={operation:"report",id:alreadySent.id,hash:tx};
  let admit=true,calls=0;
- const apiConfig={...cfg,adminSessions,recover:async()=>{throw Error("not called on read");},
+ const apiConfig={...cfg,allowFixtureHash:v=>[tx,wrongTx].includes(v),adminSessions,recover:async()=>{throw Error("not called on read");},
    checkAdmission:async({operation,actor})=>{assert.ok(["recent","report","resume","issue"].includes(operation));assert.ok([seller,other].includes(actor));calls++;return admit;}};
  const api=createIncomingPreviewApi(apiConfig);
  async function post(body,session=mt,path=root+"/member",requestOrigin=origin,handler=api){
@@ -96,6 +96,8 @@ try{
  assert.equal((await post({...proofOp,actor:other})).status,400);
  assert.equal((await post(" ".repeat(2048))).status,400);
  assert.equal(calls,0);
+ assert.deepEqual((await post({...proofOp,hash:hash("a")})).body,{error:"FIXTURES_ONLY"});
+ assert.deepEqual((await post(proofOp,mt,root+"/member",origin,createIncomingPreviewApi({...apiConfig,allowFixtureHash:undefined}))).body,{error:"FIXTURES_ONLY"});
  const recent=await post({operation:"recent"});
  assert.equal(recent.status,200);assert.equal(recent.body.data.length,3);
  assert.equal((await post({operation:"issue",id:"77777777-7777-4777-8777-777777777777"})).status,409);

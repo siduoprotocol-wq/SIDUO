@@ -48,3 +48,12 @@ For a repeatable page-to-API check, run
 `node supabase/releases/incoming-so/local-preview.test.mjs`. It runs the page's
 event handlers against the local HTTP server with a minimal DOM shim; it is
 not a browser rendering or mobile-layout test.
+
+The staging member client is `member-preview-client.mjs`: bind it to the
+existing approved test member's in-memory shop session. Instantiate it only
+on the exact staging origin and only when the feature flag is enabled. Its
+two report choices accept only supplied synthetic fixtures; the HTTP adapter
+also refuses reports unless its independent server-side fixture allowlist
+accepts the hash. The API requires a shared admission limiter. Do not supply
+a live-chain RPC provider to this preview. On wallet or session switch,
+destroy the mounted view and clear the displayed receipt state.

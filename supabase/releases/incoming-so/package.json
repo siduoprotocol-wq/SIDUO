@@ -1,0 +1,13 @@
+{
+  "name": "siduo-incoming-so-local-acceptance",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node incoming-preview-api.test.mjs && node local-preview.test.mjs && node member-recovery.test.mjs && node member-preview-client.test.mjs && node preview-admission.test.mjs && node shop-incoming-panel.test.mjs && node hosted-preview.test.mjs",
+    "preview": "node open-local-preview.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "viem": "2.58.13"
+  }
+}

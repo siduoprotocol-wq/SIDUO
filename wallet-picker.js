@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   // EIP-6963 display metadata is unverified text, never a URL or markup.
-  function create(select,onChange) {
+  function create(select,onChange,onChoices) {
     const providers=new Map(), choices=new Map(), announced=new Set();
     let serial=0;
     function add(provider,name,preferred) {
@@ -22,6 +22,7 @@
       choices.set(provider,option);
       if (preferred) announced.add(provider);
       select.append(option);
+      onChoices?.();
     }
     function announce(event) {
       try { if (event?.detail) add(event.detail.provider,event.detail.info?.name,true); } catch { /* ignore malformed metadata */ }
@@ -29,6 +30,7 @@
     function discover() {
       window.dispatchEvent(new Event("eip6963:requestProvider"));
       try {
+        add(window.trustwallet?.ethereum,"Trust Wallet",false);
         const fallback=window.ethereum;
         const legacy=Array.isArray(fallback?.providers)?fallback.providers.slice(0,24):[];
         for (const provider of legacy) add(provider,"浏览器钱包 / Browser wallet",false);
@@ -37,9 +39,11 @@
     }
     window.addEventListener("eip6963:announceProvider",announce);
     window.addEventListener("pageshow",discover);
+    window.addEventListener("focus",discover);
+    window.addEventListener("ethereum#initialized",discover);
     select.addEventListener("change",()=>onChange?.());
     discover();
-    return Object.freeze({current:()=>providers.get(select.value),hasChoices:()=>providers.size>0});
+    return Object.freeze({current:()=>providers.get(select.value),hasChoices:()=>providers.size>0,discover});
   }
   Object.defineProperty(window,"SIDUOWalletPicker",{value:Object.freeze({create})});
 })();

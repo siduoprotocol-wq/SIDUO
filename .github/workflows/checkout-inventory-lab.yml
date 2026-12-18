@@ -1,0 +1,28 @@
+name: Checkout inventory lab
+on:
+  pull_request:
+    paths:
+      - .github/workflows/checkout-inventory-lab.yml
+      - supabase/releases/checkout-inventory-lab/**
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: supabase/releases/checkout-inventory-lab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install test-only PostgreSQL tools (no lifecycle scripts)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Restore local binary library symlinks
+        working-directory: supabase/releases/checkout-inventory-lab/node_modules/@embedded-postgres/linux-x64
+        run: node scripts/hydrate-symlinks.js
+      - name: Run 32 independent database sessions
+        run: node checkout-multi.test.mjs

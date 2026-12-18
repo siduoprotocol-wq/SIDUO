@@ -107,6 +107,10 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
       <p id="memberNotice" class="lead" role="status" aria-live="polite">使用提交申请时的钱包登录，查看审核进度。</p>
       <div id="signIn">
         <div class="notice">请核对钱包中的网站域名和登录用途。登录无需转账、代币授权或助记词。</div>
+        <label for="memberWalletPicker">登录钱包</label>
+        <select id="memberWalletPicker"><option value="">请选择钱包</option></select>
+        <details><summary>手机钱包连接帮助</summary><p>普通手机浏览器没有识别到钱包时，请用钱包 App 的内置浏览器打开本页。</p><p><a rel="noreferrer" href="https://link.metamask.io/dapp/siduoprotocol.com/portal/member/">在 MetaMask 内打开</a>。使用 Trust Wallet 或其他支持 BNB Smart Chain 的钱包时，可把本页网址复制到钱包的内置浏览器。</p><p>核对网址是 siduoprotocol.com；登录不需要转账、代币授权或助记词。</p></details>
+        <p class="note" id="memberWalletMissing">还没检测到钱包？请查看上方的手机连接帮助。</p>
         <div id="captcha"></div>
         <button class="primary" id="login" disabled>连接钱包并签名登录</button>
         <p class="note">使用 BNB Smart Chain 浏览器钱包。还没有申请？<a href="../../register.html">前往邀请注册</a></p>
@@ -141,6 +145,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
   </section>
   <footer>SIDUO Member Center · BNB Smart Chain</footer>
 </main>
-<script src="./member.js?v=member-invite-session-20261217" defer></script>
+<script src="../../wallet-picker.js?v=phone-wallet-20261218" defer></script>
+<script src="./member.js?v=phone-wallet-20261218" defer></script>
 </body>
 </html>

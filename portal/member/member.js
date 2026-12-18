@@ -14,9 +14,19 @@
   const names = {pending:"等待审核", approved:"已通过审核", rejected:"未通过审核", paid:"已标记发放"};
   const date = value => value ? new Date(value).toLocaleString("zh-CN", {hour12:false}) : "尚未审核";
   let provider, timer, session, address, deadline;
-  let token = "", version = 0, busy = false;
+  let token = "", version = 0, busy = false, wallets;
+  const picker = el("memberWalletPicker");
+  function walletChoices() {
+    if (!picker.value && picker.options.length === 2) picker.value = picker.options[1].value;
+    el("memberWalletMissing").hidden = Boolean(wallets?.hasChoices());
+    render();
+  }
+  wallets = window.SIDUOWalletPicker?.create(picker,
+    () => clear("已切换钱包，请重新核对登录钱包。"),
+    () => queueMicrotask(walletChoices));
   function render() {
-    login.disabled = busy || !token || Boolean(session);
+    login.disabled = busy || !token || Boolean(session) || !wallets?.current();
+    picker.disabled = busy || Boolean(session);
     refresh.disabled = busy || !session;
     issue.disabled = busy || !session || !eligible;
     el("memberInvite").hidden = !session || !eligible;
@@ -90,7 +100,7 @@
       wallet.request({ method:"eth_accounts" }), wallet.request({ method:"eth_chainId" }),
     ]);
     if (id !== version) throw new Error();
-    if (wallet !== window.ethereum || accounts?.[0]?.toLowerCase() !== address || chain !== "0x38") {
+    if (wallet !== wallets?.current() || accounts?.[0]?.toLowerCase() !== address || chain !== "0x38") {
       throw new Error("wallet");
     }
   }
@@ -113,7 +123,7 @@
     render();
     try {
       if (signingIn) {
-        provider = window.ethereum;
+        provider = wallets?.current();
         if (!provider?.request || !provider.on) return clear("请先安装或解锁兼容的浏览器钱包。");
         say("请确认连接申请注册时使用的钱包。");
         const accounts = await provider.request({ method:"eth_requestAccounts" });
@@ -211,5 +221,5 @@
   script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
   script.onerror = () => say("暂时无法加载人机验证，请刷新页面。");
   document.head.append(script);
-  render();
+  walletChoices();
 })();

@@ -24,22 +24,48 @@ dialog{width:min(490px,90%);border:1px solid #566681;border-radius:16px;backgrou
 dialog::backdrop{background:#0009}
 #member-search{margin-top:22px}#member-search input{flex:1;min-width:min(280px,100%);font:inherit;color:inherit;background:#10192d;border:1px solid #526683;border-radius:9px;padding:10px 12px}
 summary{cursor:pointer}summary code{display:inline;margin:0}dd{margin:0 0 8px}dt{color:#b8c8df}
+#console-nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:16px 0;padding-bottom:16px}
+#console-nav button[aria-pressed=true]{background:#ffcf58;color:#182238;border-color:#ffcf58}
+[data-areas][hidden]{display:none!important}#stats-view,#audit-view{margin-top:12px}
 </style>
-<script src="./admin.js?v=admin-so-readonly-20261217" defer></script>
+<script src="./admin.js?v=admin-announcements-20261218" defer></script>
 </head>
 <body><main>
 <nav><strong>SIDUO　/　管理后台</strong><a href="../../">返回官网</a></nav>
-<header><h1>会员管理</h1><div class="row"><button id="load" class="primary" disabled>签名查看待审核申请</button><button id="issue" disabled>签名生成邀请码</button><button id="invite-ledger" disabled>签名查看邀请码台账</button><button id="exit" hidden>退出</button></div></header>
+<header><h1>管理后台</h1><button id="exit" hidden>退出</button></header>
+<nav id="console-nav" aria-label="后台模块"><button type="button" data-module="users" aria-pressed="true">用户管理</button><button type="button" data-module="wallets" aria-pressed="false">钱包管理</button><button type="button" data-module="invites" aria-pressed="false">邀请关系管理</button><button type="button" data-module="reward-review" aria-pressed="false">奖励审核</button><button type="button" data-module="reward-records" aria-pressed="false">奖励发放记录</button><button type="button" data-module="stats" aria-pressed="false">数据统计</button><button type="button" data-module="announcements" aria-pressed="false">系统公告</button><button type="button" data-module="permissions" aria-pressed="false">管理员权限</button><button type="button" data-module="audit" aria-pressed="false">操作日志</button></nav>
+<h2 id="console-heading">用户管理</h2>
+<p id="console-intro">查看会员申请、审核并查找已通过会员。</p>
+<div data-areas="users" class="row"><button id="load" class="primary" disabled>签名查看待审核申请</button></div>
+<div data-areas="invites" class="row" hidden><button id="issue" disabled>签名生成邀请码</button><button id="invite-ledger" disabled>签名查看邀请码台账</button></div>
+<div data-areas="permissions" class="row" hidden><button id="permissions" disabled>查看管理员权限</button></div>
+<div data-areas="stats" hidden><button id="stats-load" disabled>查看统计</button><div id="stats-view"></div></div>
+<div data-areas="audit" hidden><button id="audit-load" disabled>查看最近操作</button><div id="audit-view"></div></div>
+<div data-areas="reward-review" hidden>尚未开放奖励审核。审核与钱包发放是两个独立步骤。</div>
+<div data-areas="reward-records" hidden>尚未开放发放台账；核对链上转账成功后才会记为已发放。</div>
+<section data-areas="announcements" hidden aria-label="系统公告">
+ <button id="announcement-load" type="button">查看公告</button>
+ <div id="announcement-tools" hidden><form id="announcement-form">
+  <h3 id="announcement-editor">新建公告草稿</h3>
+  <p><label for="announcement-title">标题（最多 120 字）</label><br><input id="announcement-title" required maxlength="120" style="box-sizing:border-box;width:100%"></p>
+  <p><label for="announcement-content">正文（最多 4,000 字）</label><br><textarea id="announcement-content" required maxlength="4000" rows="6" style="box-sizing:border-box;width:100%;font:inherit"></textarea></p>
+  <div class="row"><button type="submit">保存草稿</button><button id="announcement-new" type="button">清空编辑</button></div>
+ </form><div id="announcement-list" style="overflow-wrap:anywhere"></div></div>
+</section>
 <p>仅限已授权的管理员钱包。通过申请不会发放 SO。</p><p id="admin-session" role="status">首次操作需签名登录。</p>
 <div id="notice" role="status" aria-live="polite">审核入口尚未开放。</div>
-<section id="invite-result" hidden aria-label="一次性邀请码"><code id="invite-code"></code><p id="invite-expiry"></p><button id="invite-hide">隐藏邀请码</button></section>
-<form id="member-search">
+<div data-areas="invites" hidden><section id="invite-result" hidden aria-label="一次性邀请码"><code id="invite-code"></code><p id="invite-expiry"></p><button id="invite-hide">隐藏邀请码</button></section>
+</div><div data-areas="users wallets invites"><form id="member-search">
 <label for="member-wallet">按钱包查找会员</label>
 <div class="row"><input id="member-wallet" type="text" maxlength="42" spellcheck="false" autocomplete="off" placeholder="完整钱包地址（留空显示最近 50 位）"><button id="members" type="submit" disabled>签名查看会员详情</button></div>
 </form>
-<section id="member-list" aria-label="已通过会员"></section>
-<section id="queue" aria-label="待审核申请"></section>
-<section id="invite-list" aria-label="邀请码台账"></section>
+<section id="member-list" aria-label="已通过会员"></section></div>
+<div data-areas="permissions" hidden><section id="permission-view" hidden aria-labelledby="permission-title">
+<h2 id="permission-title">管理员权限</h2><p id="permission-role"></p><div id="permission-wallets"></div><div id="permission-history"></div>
+</section>
+</div><div data-areas="users"><section id="queue" aria-label="待审核申请"></section></div>
+<div data-areas="invites" hidden><section id="invite-list" aria-label="邀请码台账"></section></div>
 <dialog id="confirm"><h2 id="question"></h2><p>请核对申请钱包或邀请码编号。确认的审核或撤销不能在此页反悔。</p><code id="identity"></code>
 <div class="row"><button id="cancel">取消</button><button id="sign" class="primary">确认操作</button></div></dialog>
 </main></body></html>
+

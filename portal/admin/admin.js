@@ -19,8 +19,8 @@
   const moduleInfo={
     users:["用户管理","查看会员申请、审核并查找已通过会员。"], wallets:["钱包管理","按会员钱包查 SO 余额。这里只读，不保管资产，也不转账。"],
     invites:["邀请关系管理","查看邀请码台账，或在会员详情核对邀请人。"],
-    "reward-review":["奖励审核","核对邀请资格和奖励规则；本模块暂未上线。"],
-    "reward-records":["奖励发放记录","显示核验通过的链上发放凭证；本模块暂未上线。"],
+    "reward-review":["奖励审核","查看有效邀请的待发奖励与当前状态。"],
+    "reward-records":["奖励发放记录","已确认的记录会显示链上交易编号。"],
     stats:["数据统计","统计正式登记在 BNB Smart Chain 名下的会员申请，不把审核状态当作奖励发放。"],
     announcements:["系统公告","仅超级管理员可保存草稿、发布或撤下。发布后，已通过审核的会员可在消息中心查看。"],
     permissions:["管理员权限","查看当前角色；超管可查管理员名单，此版不改权限。"],
@@ -34,8 +34,40 @@
     for(const panel of document.querySelectorAll("[data-areas]"))panel.hidden=!panel.dataset.areas.split(" ").includes(module);
   }
   for(const button of document.querySelectorAll("#console-nav [data-module]"))button.onclick=()=>showModule(button.dataset.module);
-  function clearConsole(){resetAnnouncementEditor();el("announcement-list").replaceChildren();el("announcement-tools").hidden=true;announcementRows=[];el("stats-view").replaceChildren();el("audit-view").replaceChildren();}
+  function clearConsole(){clearRewardLedger();resetAnnouncementEditor();el("announcement-list").replaceChildren();el("announcement-tools").hidden=true;announcementRows=[];el("stats-view").replaceChildren();el("audit-view").replaceChildren();}
   let announcementRows=[], editingAnnouncement=null;
+  let rewardNext=null;
+  function clearRewardLedger(){
+    rewardNext=null;
+    el("reward-ledger-list").replaceChildren();
+    el("reward-ledger-load").hidden=el("reward-ledger-next").hidden=true;
+    el("reward-ledger-note").textContent="登录后可查看已开放的邀请奖励台账。";
+  }
+  function showRewardLedger(value){
+    if(!Array.isArray(value?.rows)||value.rows.length>50)throw Error();
+    const labels={pending:"待发",prepared:"已备好，待到账",blocked:"暂缓",confirmed:"已确认到账"};
+    const rows=[];
+    for(const r of value.rows){
+      if(!Object.hasOwn(labels,r?.state)||!/^0x[a-f0-9]{40}$/i.test(r.recipient_wallet??""))throw Error();
+      const amount=r.amount_raw;
+      if(amount!==null&&(typeof amount!=="string"||!/^\d{1,78}$/.test(amount)))throw Error();
+      const raw=amount===null?null:BigInt(amount),base=10n**18n,f=raw===null?"":(raw%base).toString().padStart(18,"0").replace(/0+$/,"");
+      const item=document.createElement("article"), label=document.createElement("strong"), detail=document.createElement("p");
+      label.textContent=labels[r.state];
+      detail.textContent=r.recipient_wallet+(raw===null?"":(" · "+(raw/base).toString()+(f?"."+f:"")+" SO"));
+      item.append(label,detail);
+      if(r.state==="confirmed"&&/^0x[a-f0-9]{64}$/i.test(r.tx_hash??"")){
+        const receipt=document.createElement("p");receipt.textContent="交易编号："+r.tx_hash;item.append(receipt);
+      }
+      rows.push(item);
+    }
+    el("reward-ledger-list").replaceChildren(...rows);
+    rewardNext=value.next??null;
+    el("reward-ledger-next").hidden=!rewardNext;
+    el("reward-ledger-note").textContent=rows.length?"已加载邀请奖励台账。":"暂无邀请奖励记录。";
+  }
+  el("reward-ledger-load").onclick=()=>run("reward_ledger_read",{reward_page:{limit:20}});
+  el("reward-ledger-next").onclick=()=>{if(rewardNext)run("reward_ledger_read",{reward_page:{limit:20,...rewardNext}});};
   function resetAnnouncementEditor(){
     editingAnnouncement=null;el("announcement-form").reset();el("announcement-editor").textContent="新建公告草稿";
   }
@@ -313,12 +345,12 @@
       if (action==="invite_revoke" && !/^[0-9a-f-]{36}$/.test(id)) throw new Error();
       if (action === "member_so_balance" && (id !== null || !walletPattern.test(applicant ?? ""))) throw new Error();
       if (action === "member_directory" && (id !== null || (applicant !== null && !walletPattern.test(applicant)))) throw new Error();
-      if (!isLedger && !announcementAction && !["reward_receipt_verify","admin_permissions","admin_stats","admin_audit"].includes(action) && action !== "member_so_balance" && action !== "member_directory" && action !== "queue" && action !== "invite_issue_3h" && (!/^[0-9a-f-]{36}$/.test(id) || !/^0x[a-f0-9]{40}$/.test(applicant))) throw new Error();
+      if (!isLedger && !announcementAction && !["reward_receipt_verify","reward_ledger_read","admin_permissions","admin_stats","admin_audit"].includes(action) && action !== "member_so_balance" && action !== "member_directory" && action !== "queue" && action !== "invite_issue_3h" && (!/^[0-9a-f-]{36}$/.test(id) || !/^0x[a-f0-9]{40}$/.test(applicant))) throw new Error();
       let credentials;
       if (adminSession?.expiresAt > Date.now()) credentials = {session:adminSession.token,operation_nonce:crypto.randomUUID().replaceAll("-","")};
       else {
       if(announcementAction&&action!=="announcement_list"){say("请先点「查看公告」登录，再进行操作。");return;}
-      if(action==="reward_receipt_verify"){say("请先重新签名查询会员详情。");return;}
+      if(action==="reward_receipt_verify"||action==="reward_ledger_read"){say("请先登录管理员后台。");return;}
       if(action==="member_so_balance"){clear("请重新签名登录，再查询余额。");return;}
       const nonce = crypto.randomUUID().replaceAll("-",""), issued = new Date().toISOString();
       const message = [
@@ -339,15 +371,17 @@
       }
       const res = await fetch(config.endpoint+"/functions/v1/wallet-admin",{
         method:"POST",headers:{apikey:config.publishableKey,"Content-Type":"application/json"},
-        body:JSON.stringify({admin:owner,action,id,applicant,...credentials,...(row?.announcement?{announcement:row.announcement}:{}),...(row?.reward_receipt?{reward_receipt:row.reward_receipt}:{})}),
+        body:JSON.stringify({admin:owner,action,id,applicant,...credentials,...(row?.announcement?{announcement:row.announcement}:{}),...(row?.reward_receipt?{reward_receipt:row.reward_receipt}:{}),...(action==="reward_ledger_read"?{reward_page:row?.reward_page??{limit:20}}:{})}),
         signal:AbortSignal.timeout(20000),redirect:"error",cache:"no-store",
       });
       if (!res.ok) throw Object.assign(new Error(), {status:res.status});
-      const {result,session,receipt_verification} = await res.json();
+      const {result,session,receipt_verification,reward_ledger} = await res.json();
       await check();
       if (current !== epoch) return;
       adminSession = typeof session?.token === "string" && session.token.length <= 180 && Number.isFinite(session.expiresAt) && session.expiresAt > Date.now() ? session : undefined;
       sessionLabels(Boolean(adminSession));
+      if(!adminSession||reward_ledger!==true)clearRewardLedger();
+      else el("reward-ledger-load").hidden=false;
       if(announcementAction){
         if(action==="announcement_list"){showAnnouncements(result);say("已加载公告。");}
         else{
@@ -356,6 +390,7 @@
           say(action==="announcement_save"?"草稿已保存，会员还看不到。":action==="announcement_publish"?"公告已发布到会员消息中心。":"公告已归档，会员不再可见。");
         }
       }
+      else if(action==="reward_ledger_read") showRewardLedger(result);
       else if(action==="admin_permissions") showPermissions(result);
       else if(action==="admin_stats") showStats(result);
       else if(action==="admin_audit") showAudit(result);
@@ -397,6 +432,7 @@
       timer = setTimeout(() => clear("会话已结束，请重新签名登录。"),adminSession ? Math.max(0,adminSession.expiresAt-Date.now()) : 300000);
     } catch (e) {
       if (current !== epoch) return;
+      if(action==="reward_ledger_read"&&e.status!==401&&e.status!==403){el("reward-ledger-note").textContent="暂时无法加载台账，请重试。";return;}
       if(action==="reward_receipt_verify"&&e.status!==401&&e.status!==403){article.textContent=e.status===409?"请求已处理或重复，请查询记录。":"暂时无法确认核验结果，请勿再次转账。";return;}
       if(e.status===403&&action.startsWith("announcement_")){clearConsole();say("仅超级管理员可以管理公告。");}
       else if(e.status===409&&action.startsWith("announcement_"))say("公告已被修改，请重新读取后再操作。");

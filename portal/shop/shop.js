@@ -302,20 +302,28 @@
   }finally{URL.revokeObjectURL(url);}
  }
  function photoGallery(item,adm){
-  const area=node("div");area.className="listing-photo-gallery";
+  const area=node("div");area.className="listing-photo-gallery";area.id="listing-gallery-"+item.id;area.hidden=true;
+  const shell=node("div");
+  let loaded=false;
+  const setOpen=open=>{
+   area.hidden=!open;
+   c.textContent=open?"收起商品照片":"查看商品照片";
+   c.setAttribute("aria-expanded",String(open));
+  };
   const c=button("查看商品照片",async()=>{
-   let shown=false;
+   if(!area.hidden){setOpen(false);return;}
+   if(loaded){setOpen(true);return;}
    await act(adm?"listing_admin_photos":"listing_member_photos",[item.id],data=>{
-    if(data?.id!==item.id||!Array.isArray(data.photos)||data.photos.length>3)return;
+    if(!shell.isConnected||data?.id!==item.id||!Array.isArray(data.photos)||data.photos.length>3)return;
     const imgs=data.photos.filter(s=>typeof s==="string"&&s.length<=64000&&/^[A-Za-z0-9+/]+={0,2}$/.test(s)).map((s,i)=>{
       const img=node("img");img.alt=item.title+" · 照片 "+(i+1);img.src="data:image/webp;base64,"+s;img.loading="lazy";return img;
     });
     area.replaceChildren(...(imgs.length?imgs:[node("p","该商品暂无照片。")]));
-    shown=true;
+    loaded=true;setOpen(true);
    });
-   if(shown)c.remove();
   });
-  const shell=node("div");shell.append(c,area);return shell;
+  c.setAttribute("aria-controls",area.id);c.setAttribute("aria-expanded","false");
+  shell.append(c,area);return shell;
  }
  function listingForm(item){
   const form=node("form");form.className="listing-form card";

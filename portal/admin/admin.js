@@ -15,7 +15,47 @@
     if (wallet && !walletPattern.test(wallet)) return say("请输入完整的钱包地址。");
     run("member_directory", wallet ? {wallet_address:wallet} : null);
   };
-  const permissions=el("permissions");
+  const permissions=el("permissions"),statsButton=el("stats-load"),auditButton=el("audit-load");
+  const moduleInfo={
+    users:["用户管理","查看会员申请、审核并查找已通过会员。"], wallets:["钱包管理","按会员钱包查 SO 余额。这里只读，不保管资产，也不转账。"],
+    invites:["邀请关系管理","查看邀请码台账，或在会员详情核对邀请人。"],
+    "reward-review":["奖励审核","核对邀请资格和奖励规则；本模块暂未上线。"],
+    "reward-records":["奖励发放记录","显示核验通过的链上发放凭证；本模块暂未上线。"],
+    stats:["数据统计","统计正式登记在 BNB Smart Chain 名下的会员申请，不把审核状态当作奖励发放。"],
+    announcements:["系统公告","公告须经授权才发布；本模块暂未上线。"],
+    permissions:["管理员权限","查看当前角色；超管可查管理员名单，此版不改权限。"],
+    audit:["操作日志","仅超级管理员可查看最近 50 条关键后台操作。"]
+  };
+  function showModule(module){
+    if(!Object.hasOwn(moduleInfo,module))return;
+    const [title,content]=moduleInfo[module];
+    el("console-heading").textContent=title;el("console-intro").textContent=content;
+    for(const button of document.querySelectorAll("#console-nav [data-module]"))button.setAttribute("aria-pressed",String(button.dataset.module===module));
+    for(const panel of document.querySelectorAll("[data-areas]"))panel.hidden=!panel.dataset.areas.split(" ").includes(module);
+  }
+  for(const button of document.querySelectorAll("#console-nav [data-module]"))button.onclick=()=>showModule(button.dataset.module);
+  function clearConsole(){el("stats-view").replaceChildren();el("audit-view").replaceChildren();}
+  function showStats(data){
+    const fields=[["requests","累计申请"],["pending","待审核"],["approved","已通过"],["rejected","未通过"]];
+    if(fields.some(([k])=>!Number.isSafeInteger(data?.counts?.[k])||data.counts[k]<0)||!Number.isFinite(Date.parse(data.checked_at)))throw Error();
+    const dl=document.createElement("dl");
+    for(const [k,label] of fields){
+      const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=label;dd.textContent=String(data.counts[k]);dl.append(dt,dd);
+    }
+    el("stats-view").replaceChildren(dl);say("统计时间："+new Date(data.checked_at).toLocaleString("zh-CN"));
+  }
+  function showAudit(data){
+    if(!Array.isArray(data?.events)||data.events.length>50)throw Error();
+    const names={member_queue:"查看待审核",member_approve:"通过会员申请",member_reject:"拒绝会员申请",member_directory:"查看会员详情",member_invite_issue:"生成邀请码",member_invite_list:"查看邀请码台账",member_invite_revoke:"撤销邀请码",admin_permissions_enable_admin:"启用普通管理员",admin_permissions_disable_admin:"停用普通管理员"};
+    const host=el("audit-view");host.replaceChildren();
+    for(const row of data.events){
+      if(!Object.hasOwn(names,row.action)||!/^0x[a-f0-9]{40}$/.test(row.admin_wallet)||!Number.isFinite(Date.parse(row.created_at)))throw Error();
+      const article=document.createElement("article"),title=document.createElement("strong"),meta=document.createElement("small");
+      title.textContent=names[row.action];meta.textContent=new Date(row.created_at).toLocaleString("zh-CN");
+      const wallet=document.createElement("code");wallet.textContent=row.admin_wallet;article.append(title,meta,wallet);host.append(article);
+    }
+    say(data.events.length?"已加载最近后台操作。":"暂无关键后台操作。");
+  }
   function clearPermissions(){
     el("permission-view").hidden=true;
     el("permission-role").textContent="";
@@ -108,6 +148,7 @@
     clearTimeout(timer);
     for (const name of ["accountsChanged","chainChanged","disconnect"]) provider?.removeListener?.(name,changed);
     provider = owner = adminSession = undefined;
+    clearConsole();
     clearPermissions();
     sessionLabels(false);
     hideInvite();
@@ -119,7 +160,7 @@
     el("sign").onclick = null;
     el("identity").textContent = "";
     el("exit").hidden = true;
-    busy = permissions.disabled = members.disabled = ledger.disabled = issue.disabled = load.disabled = false;
+    busy = statsButton.disabled = auditButton.disabled = permissions.disabled = members.disabled = ledger.disabled = issue.disabled = load.disabled = false;
     say(message);
   }
   function changed() { clear("钱包账户或网络已变更，请重新验证。"); }
@@ -195,7 +236,7 @@
       const [addresses,chain] = await Promise.all([provider.request({method:"eth_accounts"}),provider.request({method:"eth_chainId"})]);
       if (current !== epoch || provider !== window.ethereum || addresses?.[0]?.toLowerCase() !== owner || chain !== "0x38") throw new Error("wallet");
     };
-    busy = permissions.disabled = members.disabled = ledger.disabled = issue.disabled = load.disabled = true;
+    busy = statsButton.disabled = auditButton.disabled = permissions.disabled = members.disabled = ledger.disabled = issue.disabled = load.disabled = true;
     if (action === "invite_issue_3h") hideInvite();
     if (action !== "admin_permissions") clearPermissions();
     try {
@@ -215,7 +256,7 @@
       if (action==="invite_revoke" && !/^[0-9a-f-]{36}$/.test(id)) throw new Error();
       if (action === "member_so_balance" && (id !== null || !walletPattern.test(applicant ?? ""))) throw new Error();
       if (action === "member_directory" && (id !== null || (applicant !== null && !walletPattern.test(applicant)))) throw new Error();
-      if (!isLedger && action !== "admin_permissions" && action !== "member_so_balance" && action !== "member_directory" && action !== "queue" && action !== "invite_issue_3h" && (!/^[0-9a-f-]{36}$/.test(id) || !/^0x[a-f0-9]{40}$/.test(applicant))) throw new Error();
+      if (!isLedger && !["admin_permissions","admin_stats","admin_audit"].includes(action) && action !== "member_so_balance" && action !== "member_directory" && action !== "queue" && action !== "invite_issue_3h" && (!/^[0-9a-f-]{36}$/.test(id) || !/^0x[a-f0-9]{40}$/.test(applicant))) throw new Error();
       let credentials;
       if (adminSession?.expiresAt > Date.now()) credentials = {session:adminSession.token,operation_nonce:crypto.randomUUID().replaceAll("-","")};
       else {
@@ -249,6 +290,8 @@
       adminSession = typeof session?.token === "string" && session.token.length <= 180 && Number.isFinite(session.expiresAt) && session.expiresAt > Date.now() ? session : undefined;
       sessionLabels(Boolean(adminSession));
       if(action==="admin_permissions") showPermissions(result);
+      else if(action==="admin_stats") showStats(result);
+      else if(action==="admin_audit") showAudit(result);
       else if (action === "member_so_balance") {
         const d=result?.balanceRaw, ts=Date.parse(result?.checkedAt);
         if(result?.wallet!==applicant||typeof d!=="string"||!/^(0|[1-9][0-9]{0,77})$/.test(d)||!Number.isFinite(ts))throw new Error();
@@ -282,7 +325,8 @@
       timer = setTimeout(() => clear("会话已结束，请重新签名登录。"),adminSession ? Math.max(0,adminSession.expiresAt-Date.now()) : 300000);
     } catch (e) {
       if (current !== epoch) return;
-      if (e.status === 403) clear("当前钱包没有审核权限。");
+      if (e.status === 403 && action==="admin_audit") {el("audit-view").replaceChildren();say("此功能仅超级管理员可用。");}
+      else if (e.status === 403) clear("当前钱包没有审核权限。");
       else if (e.status === 429) clear("请求太频繁，请稍后重试。");
       else if (e.status === 409) clear("申请状态已变化或签名已用过，请重新查询。");
       else if (e.status === 401) clear("会话或签名已失效，请重新签名登录。");
@@ -294,10 +338,12 @@
       else if (e.message === "wallet") clear("请检查钱包账户和 BNB Smart Chain 网络。");
       else clear("无法确认操作结果，请重新查询申请状态。");
     } finally {
-      if (current === epoch) busy = permissions.disabled = members.disabled = ledger.disabled = issue.disabled = load.disabled = false;
+      if (current === epoch) busy = statsButton.disabled = auditButton.disabled = permissions.disabled = members.disabled = ledger.disabled = issue.disabled = load.disabled = false;
     }
   }
-  permissions.disabled = members.disabled = ledger.disabled = issue.disabled = load.disabled = false;
+  statsButton.disabled = auditButton.disabled = permissions.disabled = members.disabled = ledger.disabled = issue.disabled = load.disabled = false;
+  statsButton.onclick=()=>run("admin_stats");
+  auditButton.onclick=()=>run("admin_audit");
   permissions.onclick=()=>run("admin_permissions");
   issue.onclick = () => run("invite_issue_3h");
   load.onclick = () => run("queue");

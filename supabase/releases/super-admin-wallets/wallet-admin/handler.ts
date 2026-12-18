@@ -31,7 +31,7 @@ export async function handleAdmin(req: Request): Promise<Response> {
     const nonce = session ? body.operation_nonce : body.nonce;
     const issued = session ? new Date().toISOString() : body.issued;
     if (typeof admin !== "string" || !address.test(admin) ||
-        typeof action !== "string" || !["queue","admin_permissions","member_directory","member_so_balance","approve","reject","invite_issue","invite_issue_3h","invite_list","invite_revoke"].includes(action) ||
+        typeof action !== "string" || !["queue","admin_stats","admin_audit","admin_permissions","member_directory","member_so_balance","approve","reject","invite_issue","invite_issue_3h","invite_list","invite_revoke"].includes(action) ||
         typeof nonce !== "string" || !/^[a-f0-9]{32}$/.test(nonce) ||
         typeof issued !== "string" || !Number.isFinite(Date.parse(issued)) ||
         new Date(issued).toISOString() !== issued || (!session && (typeof signature !== "string" ||
@@ -39,7 +39,7 @@ export async function handleAdmin(req: Request): Promise<Response> {
     const isInvite = action === "invite_issue" || action === "invite_issue_3h";
     const isLedger = action === "invite_list" || action === "invite_revoke";
     if (action === "member_so_balance" && !session) return fail(401);
-    if (action === "admin_permissions" ? (id !== null || applicant !== null) :
+    if (["admin_permissions","admin_stats","admin_audit"].includes(action) ? (id !== null || applicant !== null) :
         action === "member_so_balance" ? (id !== null || typeof applicant !== "string" || !address.test(applicant)) :
         action === "member_directory" ? (id !== null || (applicant !== null && (typeof applicant !== "string" || !address.test(applicant)))) :
         (action === "queue" || isInvite || action === "invite_list") ? (id !== null || applicant !== null) :
@@ -68,6 +68,15 @@ export async function handleAdmin(req: Request): Promise<Response> {
       return reply(renewed ? {result,session:renewed} : {result},200,origin);
     }
     const db = createClient(endpoint,key,{auth:{autoRefreshToken:false,persistSession:false}});
+    if(action==="admin_stats"||action==="admin_audit"){
+      const {data,error}=await db.rpc("admin_console_snapshot",{
+        p_admin:admin,p_view:action==="admin_stats"?"stats":"audit",p_nonce:nonce,p_issued_at:issued,
+      });
+      if(error){const m=error.message;
+        return fail(m==="ADMIN_REQUIRED"||m==="SUPER_ADMIN_REQUIRED"?403:m==="REVIEW_EXPIRED"?401:m==="REVIEW_CONFLICT"?409:503);
+      }
+      return success(data);
+    }
     if(action==="admin_permissions"){
       const view=(p_action:"own_role"|"list_roles")=>db.rpc("super_admin_wallet_control",{
         p_actor:admin,p_action,p_target:null,p_nonce:nonce,p_issued_at:issued,

@@ -1,0 +1,7 @@
+# Isolated stablecoin order receipt candidate
+
+No production or staging deployment; this uses fixture amounts and addresses. The private PostgreSQL routine atomically consumes a unique chain/tx/log and changes the related held order to paid. The receipt verifier is a separate trusted adapter. The listing still needs to reserve real inventory in the same transaction that creates this row; any expiry/cancel stock-release job must claim the same hold row with a compare-and-set before restocking. A late confirmed payment stays in manual review, not paid and not refunded automatically. The fixture tracks a hold, not live stock.
+
+The order binds the configured USDT/USDC token contract and chain, payer, destination, buyer price and fee at placement. Buyer total is the advertised price; seller net is price minus the admin fee. This candidate does not move or split funds. No supported chain or contract has been selected or hardcoded for production. Trusted server must enforce wallet-owned order access, verify finalized chain proof, and persist the release's authoritative receipt/exception handling before exposing any payment flow.
+
+Test: install @electric-sql/pglite in an isolated dependency directory and run `node atomic-receipt.test.cjs` with it resolvable through node_modules or NODE_PATH. It checks atomic rollback, same-order idempotence, reuse across orders, approval role, expiry, fee/amount and asset bindings in a single local PostgreSQL-compatible instance. Real multi-connection load and the live inventory integration are not covered.

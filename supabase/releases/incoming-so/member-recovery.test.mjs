@@ -45,13 +45,14 @@ try{
  const stage="https://vzqrbdgdbqfhunuthmiz.supabase.co",origin="https://staging.siduoprotocol.com", key="isolated fixture token secret 0123456789";
  const adminSessions=await createAdminSessions(key,origin,stage),memberSessions=await createAdminSessions(key,origin,stage,Date.now,"member");
  const mt=(await memberSessions.issue(seller)).token,ot=(await memberSessions.issue(other)).token,at=(await adminSessions.issue(admin)).token;
+ const wrongTx=hash("9");
  let final=false;
  const readRpc=async(method,args)=>{
   if(method==="eth_chainId")return "0x38";
   if(method==="eth_getBlockByNumber")return args[0]==="finalized"?{number:final?"0x11":"0xf",hash:hash("8")}:{number:"0x10",hash:bh,timestamp:"0x"+sendSim.toString(16)};
-  if(method==="eth_getTransactionReceipt")return {transactionHash:tx,blockHash:bh,blockNumber:"0x10",status:"0x1",logs:[{
-    address:token,topics:["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",topic(seller),topic(a)],
-    data:"0x"+"0".repeat(63)+"1",logIndex:"0x0",transactionHash:tx,blockHash:bh}]};
+  if(method==="eth_getTransactionReceipt" && [tx,wrongTx].includes(args[0]))return {transactionHash:args[0],blockHash:bh,blockNumber:"0x10",status:"0x1",logs:[{
+    address:token,topics:["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",topic(seller),topic(args[0]===wrongTx ? b : a)],
+    data:"0x"+"0".repeat(63)+"1",logIndex:"0x0",transactionHash:args[0],blockHash:bh}]};
  };
  const rpc=async(name,p)=>{
   try {
@@ -80,10 +81,13 @@ try{
  assert.deepEqual((await adminRead()).body,{data:[]});
  assert.equal((await adminRead(mt)).status,401);
  final=true;
+ // A finalized receipt to the new address cannot fulfill an older instruction.
+ assert.equal((await recovery({...args,hash:wrongTx})).state,"not_matched");
+ assert.deepEqual((await adminRead()).body,{data:[]});
  recovery=createMemberRecoveryPreview(cfg); // simulate a new request/device without in-memory instruction state
  assert.deepEqual(await recovery(args),{state:"confirmed",txHash:tx,recipient:a,amountRaw:"1"});
  assert.equal((await recovery(args)).state,"confirmed");
  const rows=(await adminRead()).body.data;
  assert.equal(rows.length,1);assert.equal(rows[0].recipient,a);assert.equal(rows[0].status,"confirmed");
- console.log("PASS member report -> pending -> confirmed -> exactly one admin row; original address preserved; role isolation; no real transfer");
+ console.log("PASS member report -> pending -> confirmed -> exactly one admin row; original address preserved; wrong recipient rejected; role isolation; no real transfer");
 }finally{await db.close()}

@@ -79,9 +79,10 @@
   el("logout").hidden=!shopSession;
  }
  const adminOps=new Set(["admin_dashboard","product","adjust","advance","listing_review","listing_gate_set","store_policy_set","listing_admin_photos"]),memberOps=new Set(["member_dashboard","place","listing_save","listing_withdraw","store_open","store_view","listing_member_photos"]);
- async function act(op,args,render,requestKey){
+ async function act(op,args,render,requestKey,report){
+  const say=message=>{note(message);report?.(message);};
   const selected=wallets?.current();
-  if(!selected){note("请先选择已安装的钱包。");return;}
+  if(!selected){say("请先选择已安装的钱包。");return;}
   const role=adminOps.has(op)||op==="admin_sign_in"?"admin":"member";
   const usingSession=adminOps.has(op)||memberOps.has(op);
   if(usingSession&&(!shopSession||shopSession.role!==role||Date.now()>=shopSession.expiresAt)){reset("商城登录已过期，请重新签名登录。");return;}
@@ -90,9 +91,9 @@
   let pendingId;
   const isRead=["member_sign_in","member_dashboard","admin_sign_in","admin_dashboard","store_view","listing_admin_photos","listing_member_photos"].includes(op);
   const key=!usingSession?"sign-in":isRead?"read:"+role:op==="advance"?"order:"+args[0]:op.startsWith("listing_")?"listing:"+args[0]:"sku:"+args[0];
-  if(jobs.has(key)||jobs.has("sign-in")){note("这项操作正在处理，请勿重复提交。");return;}
+  if(jobs.has(key)||jobs.has("sign-in")){say("这项操作正在处理，请勿重复提交。");return;}
   if(!usingSession&&!canSwitch())return;
-  if(!isRead&&[...jobs.values()].filter(x=>x.write).length>=maxWrites){note("已有 4 项操作正在处理，请稍后再提交。");return;}
+  if(!isRead&&[...jobs.values()].filter(x=>x.write).length>=maxWrites){say("已有 4 项操作正在处理，请稍后再提交。");return;}
   const job={write:!isRead};jobs.set(key,job);syncButtons(key);busyUI(true);
   let sent=false;
   if(!usingSession)clearPanels();
@@ -137,7 +138,7 @@
      "Chain ID: 56","Wallet: "+address,"Action: "+op,"Parameters: "+JSON.stringify(args),"Nonce: "+nonce,
      "Issued At: "+issued,"Valid for 120 seconds. No token transfers, approvals or payment.",...scope].join("\n");
     const hex=Array.from(new TextEncoder().encode(message),v=>v.toString(16).padStart(2,"0")).join("");
-    note("请在钱包签名登录。保持连接并继续操作时，登录会自动续期。");
+    say("请在钱包签名登录。保持连接并继续操作时，登录会自动续期。");
     const signature=await selected.request({method:"personal_sign",params:["0x"+hex,address]});
     await verify();
     if(Date.now()-Date.parse(issued)>=120000)throw Error("SHOP_SIGNATURE_INVALID");
@@ -177,11 +178,11 @@
       listingDraftId=undefined;
      }
      showSnapshot(nextRead,fresh.data,d=>renderDashboard(d,role==="admin"));
-     note(op==="place"?"测试订单已提交，不付款、不发货。":"操作已保存，后台已更新。");
+     say(op==="listing_save"?"商品已提交，等待管理员审核。":op==="place"?"测试订单已提交，不付款、不发货。":"操作已保存，后台已更新。");
     }catch(error){
      if(start!==version)return;
      if(["SHOP_ADMIN_SESSION_EXPIRED","ADMIN_REQUIRED","MEMBER_REQUIRED"].includes(error.message))reset("操作已保存；如需继续，请重新签名登录。");
-     else note("操作已保存，但列表未刷新。点刷新按钮即可，不用重新签名。");
+     else say("操作已保存，但列表未刷新。点刷新按钮即可，不用重新签名。");
     }
    }
   }catch(error){
@@ -189,9 +190,9 @@
    if(start!==version)return;
    if(usingSession&&["SHOP_ADMIN_SESSION_EXPIRED","ADMIN_REQUIRED","MEMBER_REQUIRED","WALLET"].includes(error.message)){
     reset(error.message==="ADMIN_REQUIRED"?"当前钱包没有商城管理员权限。":error.message==="MEMBER_REQUIRED"?"此钱包尚未通过会员审核。":"商城已退出，请选对钱包和网络后重新签名。");
-   }else if(error.code===4001)note("已取消签名。");
-   else if(error.message==="WALLET")note("请核对钱包，并切换到 BNB Smart Chain。");
-   else note(({
+   }else if(error.code===4001)say("已取消签名。");
+   else if(error.message==="WALLET")say("请核对钱包，并切换到 BNB Smart Chain。");
+   else say(({
      MEMBER_REQUIRED:"此钱包尚未通过会员审核。",ADMIN_REQUIRED:"此钱包没有商城管理员权限。",
      ITEM_UNAVAILABLE:"测试库存不足，订单未提交。",INVALID_PRODUCT:"商品信息无效，未保存。",SHOP_SIGNATURE_INVALID:"签名已过期或不匹配，请重试。",
      SHOP_ADMIN_SESSION_UNAVAILABLE:"后台登录暂不可用。请稍后再试。",SHOP_MEMBER_SESSION_UNAVAILABLE:"会员商城登录暂不可用。请稍后再试。",SHOP_SESSION_UNAVAILABLE:"商城登录暂不可用。请稍后再试。",
@@ -201,6 +202,7 @@
      INVALID_STORE:"请输入 1–60 字的店铺名称。",INVALID_STORE_GATE:"请输入有效的 SO 数量。",STORE_ALREADY_OPEN:"这个会员已经开通过店铺，请刷新查看。",
      STORE_GATE_CHANGED:"开店门槛刚更新，请刷新后重试。",STORE_GATE_UNSET:"管理员尚未设置开店门槛。",STORE_SO_LOW:"登录的钱包 SO 余额低于开店门槛。",
      STORE_CHAIN_UNAVAILABLE:"暂无法核验链上 SO 余额，未开店。",STORE_NOT_FOUND:"店铺不存在或暂未开放。",
+     SHOP_INPUT_INVALID:"提交内容未通过检查，未收到成功确认。请检查照片后再试。",
      INVALID_LISTING_PHOTO:"图片格式或大小不符合试运行限制，请重新选择。",LISTING_CHANGED:"这件商品的状态已变化，请刷新列表再操作。",INVALID_LISTING:"商品名称或说明无效，未保存。",
      INVALID_ORDER_TRANSITION:"订单状态已变化，请刷新。",INVALID_STOCK_BALANCE:"调整后库存不能小于零。"
    })[error.message]??"结果待确认，重新查看状态后再继续。");
@@ -246,21 +248,55 @@
   if(!rows.length&&empty&&!host.emptyRow?.isConnected){host.emptyRow=node("p",empty);host.append(host.emptyRow);}
  }
  const photoTypes=new Set(["image/jpeg","image/png","image/webp"]);
+ // Chrome can wrap a Canvas sRGB image in VP8X + ICCP. Keep only its static VP8 image
+ // chunk, producing the same format the existing server and SQL already validate.
+ function normalizeListingPhoto(data){
+  const prefix="data:image/webp;base64,";
+  if(typeof data!=="string"||!data.startsWith(prefix)||data.length>1500000)return null;
+  try{
+   const src=Uint8Array.from(atob(data.slice(prefix.length)),c=>c.charCodeAt(0));
+   const v=new DataView(src.buffer), tag=at=>String.fromCharCode(...src.subarray(at,at+4));
+   if(src.length<34||tag(0)!=="RIFF"||tag(8)!=="WEBP"||v.getUint32(4,true)!==src.length-8)return null;
+   let vp8=null,extension=false,icc=false;
+   for(let at=12;at<src.length;){
+    if(at+8>src.length)return null;
+    const code=tag(at),len=v.getUint32(at+4,true),end=at+8+len+(len%2);
+    if(end>src.length)return null;
+    if(code==="VP8X"&&!extension&&at===12&&len===10&&src[at+8]===0x20){extension=true;}
+    else if(code==="ICCP"&&extension&&!icc&&!vp8&&len>0){icc=true;}
+    else if(code==="VP8 "&&!vp8&&(!extension||icc)){
+     if(len<10||end!==src.length)return null;
+     const f=src[at+8]|src[at+9]<<8|src[at+10]<<16;
+     const w=v.getUint16(at+14,true)&0x3fff,h=v.getUint16(at+16,true)&0x3fff;
+     if((f&1)!==0||(f>>>5)>len-10||src[at+11]!==0x9d||src[at+12]!==0x01||src[at+13]!==0x2a||!w||w>800||!h||h>800)return null;
+     vp8=src.subarray(at,end);
+    }else return null;
+    at=end;
+   }
+   if(!vp8||12+vp8.length>48000)return null;
+   const out=new Uint8Array(12+vp8.length);
+   out.set(src.subarray(0,12));out.set(vp8,12);new DataView(out.buffer).setUint32(4,out.length-8,true);
+   let binary="";for(let at=0;at<out.length;at+=4096)binary+=String.fromCharCode(...out.subarray(at,at+4096));
+   return btoa(binary);
+  }catch{return null;}
+ }
  async function encodePhoto(file){
   if(!photoTypes.has(file.type)||file.size>12*1024*1024)throw Error("IMAGE");
   const url=URL.createObjectURL(file);
   try{
-   const img=new Image();img.src=url;await img.decode();
+   const img=new Image();img.src=url;
+   let timer;try{await Promise.race([img.decode(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("IMAGE")),12000);})]);}
+   finally{clearTimeout(timer);}
    if(!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>50000000)throw Error("IMAGE");
    const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d",{alpha:false});
    if(!ctx)throw Error("IMAGE");
-   for(const [limit,quality] of [[800,.79],[680,.72],[560,.68],[440,.59],[360,.55]]){
+   for(const [limit,quality] of [[800,.79],[680,.72],[560,.68],[440,.59],[360,.55],[320,.5],[280,.46],[240,.41]]){
     const scale=Math.min(1,limit/Math.max(img.naturalWidth,img.naturalHeight));
     canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
     canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
     ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
     const data=canvas.toDataURL("image/webp",quality);
-    if(data.startsWith("data:image/webp;base64,")&&data.length<=64023)return data.split(",")[1];
+    const safe=normalizeListingPhoto(data);if(safe)return safe;
    }
    throw Error("IMAGE");
   }finally{URL.revokeObjectURL(url);}
@@ -293,24 +329,79 @@
   photos.id="listing-photos"+(item?"-"+item.id:"");photoLabel.htmlFor=photos.id;
   const help=node("p",item?"选择新照片会替换原照片；不选则保留。":"可拍商品正面、细节和尺寸参考。照片会与介绍一起送审。");
   form.append(photoLabel,photos,help);
-  const remove=node("input");
-  if(item){remove.type="checkbox";remove.id="listing-del-photos-"+item.id;const l=node("label","移除原照片");l.htmlFor=remove.id;form.append(remove,l);}
+  const selectState=node("p");selectState.setAttribute("role","status");
+  const filesList=node("ul");filesList.className="listing-photo-selection";filesList.setAttribute("aria-label","已选商品照片");
+  const submit=node("button",item?"修改并重新送审":"提交审核");submit.type="submit";
+  const status=node("p");status.className="listing-submit-status";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
+  let selectedFiles=[],removeExisting=false,packing=false;
+  const removeSaved=node("button","移除已保存照片");removeSaved.type="button";removeSaved.setAttribute("aria-pressed","false");
+  const feedback=s=>{
+   if(status.isConnected||!item){status.textContent=s;return;}
+   const row=listingRows.get(item.id)?.element;if(!row)return;
+   let result=row.querySelector(".listing-item-result");
+   if(!result){result=node("p");result.className="listing-item-result";result.setAttribute("role","status");row.append(result);}
+   result.textContent=s;
+  };
+  const formNote=s=>{note(s);feedback(s);};
+  function renderPhotos(message){
+   const rows=selectedFiles.map((file,i)=>{
+    const li=node("li"),label=node("span",file.name);
+    const remove=node("button","移除");remove.type="button";remove.disabled=packing;
+    remove.setAttribute("aria-label","移除照片："+file.name+"（第 "+(i+1)+" 张）");
+    remove.onclick=()=>{
+     if(packing)return;
+     selectedFiles=selectedFiles.filter((_,j)=>j!==i);
+     photos.value="";
+     renderPhotos("已移除 "+file.name+"。");
+     const next=filesList.querySelectorAll("button")[Math.min(i,selectedFiles.length-1)]??photos;
+     next.focus();
+    };
+    li.append(label,remove);return li;
+   });
+   filesList.replaceChildren(...rows);filesList.hidden=!rows.length;
+   removeSaved.disabled=packing;removeSaved.setAttribute("aria-pressed",String(removeExisting));
+   removeSaved.textContent=removeExisting?"取消移除已保存照片":"移除已保存照片";
+   selectState.textContent=message??(removeExisting?"已标记移除，提交审核后才生效。":selectedFiles.length?"已选 "+selectedFiles.length+" 张照片。":"尚未选择新照片。");
+  }
+  photos.onchange=()=>{
+   if(packing)return;
+   const incoming=[...(photos.files??[])];
+   if(incoming.length>3){photos.value="";renderPhotos("一次最多 3 张。本次未更新已选照片。");return;}
+   if(incoming.length){selectedFiles=incoming;removeExisting=false;}
+   renderPhotos();
+  };
+  if(item){
+   removeSaved.onclick=()=>{
+    if(packing)return;
+    if(selectedFiles.length){renderPhotos("已选新照片会替换原照片；先移除已选照片，才可标记仅删除。");return;}
+    removeExisting=!removeExisting;renderPhotos();
+   };
+   form.append(removeSaved);
+  }
+  form.append(selectState,filesList,submit,status);
   form.listingValues=[title,description];
-  const submit=node("button",item?"修改并重新送审":"提交审核");submit.type="submit";form.append(submit);
+  form.addEventListener("reset",()=>{
+   selectedFiles=[];removeExisting=false;renderPhotos();
+  });
+  renderPhotos();
   form.onsubmit=async event=>{
    event.preventDefault();
    const name=title.value.trim(),detail=description.value.trim().replace(/\r\n?/g,"\n");
-   if(!name||!detail||[...name].length>100||[...detail].length>1200||/[\x00-\x1f\x7f]/.test(name)||/[\x00-\x09\x0b-\x1f\x7f]/.test(detail)){note("请填写商品名称和介绍，不要填写联络或付款资料。");return;}
+   if(!name||!detail||[...name].length>100||[...detail].length>1200||/[\x00-\x1f\x7f]/.test(name)||/[\x00-\x09\x0b-\x1f\x7f]/.test(detail)){formNote("请填写商品名称和介绍，不要填写联络或付款资料。");return;}
    if(item?.status==="approved"&&!window.confirm("修改后商品会先下架，重新审核通过才展示。继续？"))return;
    const id=item?.id??(listingDraftId??=crypto.randomUUID());
    return withButton(submit,async()=>{
-    const args=[id,item?.revision??0,name,detail],files=[...(photos.files??[])];
-    if(files.length>3||remove.checked&&files.length){note("最多选择 3 张；更换照片时请取消「移除原照片」。");return;}
-    if(files.length){
-     try{const packed=[];for(const f of files)packed.push(await encodePhoto(f));args.push(packed);}
-     catch{note("照片无法处理。请用每张不超过 12 MB 的 JPG、PNG 或 WebP。");return;}
-    }else if(remove.checked)args.push([]);
-    await act("listing_save",args);
+    packing=true;photos.disabled=true;renderPhotos();const files=[...selectedFiles];
+    try{
+     const args=[id,item?.revision??0,name,detail];
+     if(files.length){
+      feedback("正在处理商品照片…");
+      try{const packed=[];for(const f of files)packed.push(await encodePhoto(f));args.push(packed);}
+      catch{formNote("这张照片未能转换。请换一张每张不超过 12 MB 的 JPG、PNG 或 WebP；已填内容保留。");return;}
+     }else if(removeExisting)args.push([]);
+     feedback("正在提交审核…");
+     await act("listing_save",args,undefined,undefined,feedback);
+    }finally{packing=false;photos.disabled=false;renderPhotos();}
    });
   };
   return form;

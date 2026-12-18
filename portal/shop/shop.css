@@ -16,3 +16,10 @@
 .listing-details p{white-space:pre-wrap}.listing-photo-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(106px,1fr));gap:8px;margin-top:8px}.listing-photo-gallery:empty{display:none}.listing-photo-gallery img{width:100%;height:auto;object-fit:contain;display:block;border-radius:8px}.listing-form [type=checkbox]{width:auto;margin:0} 
 
 #member[aria-pressed=true],#own-shop[aria-pressed=true]{background:#ffcf58;color:#182238;border-color:#ffcf58}#listing-catalog-panel{margin:18px 0 24px}
+.listing-photo-selection{list-style:none;margin:0;padding:0}
+.listing-photo-selection[hidden]{display:none}
+.listing-photo-selection li{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:.3em 0;border-bottom:1px solid var(--line);padding:4px 0}
+.listing-photo-selection li span{min-width:0;overflow-wrap:anywhere}
+.listing-photo-selection li button{flex:none;margin:0;min-height:36px}
+.listing-submit-status,.listing-item-result{color:var(--accent);overflow-wrap:anywhere}
+.listing-submit-status:empty{display:none}

@@ -15,6 +15,43 @@
     if (wallet && !walletPattern.test(wallet)) return say("请输入完整的钱包地址。");
     run("member_directory", wallet ? {wallet_address:wallet} : null);
   };
+  const permissions=el("permissions");
+  function clearPermissions(){
+    el("permission-view").hidden=true;
+    el("permission-role").textContent="";
+    el("permission-wallets").replaceChildren();
+    el("permission-history").replaceChildren();
+  }
+  function showPermissions(data){
+    clearPermissions();
+    if(!["admin","super_admin"].includes(data?.role))throw Error();
+    list.replaceChildren();inviteList.replaceChildren();memberList.replaceChildren();
+    el("permission-role").textContent=data.role==="super_admin"?"当前身份：超级管理员 · 此面板只读":"当前身份：普通管理员 · 只能查看自己的角色";
+    function paragraph(tag,value){const element=document.createElement(tag);element.textContent=value;return element;}
+    if(data.role==="super_admin"){
+      if(!Array.isArray(data.wallets)||data.wallets.length>100||!Array.isArray(data.history)||data.history.length>50)throw Error();
+      const ws=el("permission-wallets"),history=el("permission-history");
+      ws.append(paragraph("h3","管理员钱包"));
+      for(const row of data.wallets){
+        if(!/^0x[0-9a-fA-F]{40}$/.test(row.wallet_address)||!["admin","super_admin"].includes(row.role)||typeof row.is_active!=="boolean")throw Error();
+        const article=document.createElement("article");
+        article.append(paragraph("strong",(row.role==="super_admin"?"超级管理员":"普通管理员")+" · "+(row.is_active?"启用":"停用")),paragraph("code",row.wallet_address));
+        ws.append(article);
+      }
+      history.append(paragraph("h3","权限变更记录"));
+      if(!data.history.length)history.append(paragraph("p","暂无通过本功能记录的变更。"));
+      for(const row of data.history){
+        const action={admin_permissions_enable_admin:"启用",admin_permissions_disable_admin:"停用"}[row.action];
+        if(!action||!/^0x[a-f0-9]{40}$/.test(row.target)||!/^0x[a-f0-9]{40}$/.test(row.admin_wallet)||!Number.isFinite(Date.parse(row.created_at)))throw Error();
+        const article=document.createElement("article");
+        article.append(paragraph("strong",action+"普通管理员："+new Date(row.created_at).toLocaleString("zh-CN")),
+          paragraph("code","操作钱包："+row.admin_wallet),paragraph("code","目标钱包："+row.target));
+        history.append(article);
+      }
+    }
+    el("permission-view").hidden=false;
+    say("已读取当前管理员权限。");
+  }
   function showMembers(rows) {
     if (!Array.isArray(rows) || rows.length > 50) throw new Error();
     const fragment = document.createDocumentFragment();
@@ -71,6 +108,7 @@
     clearTimeout(timer);
     for (const name of ["accountsChanged","chainChanged","disconnect"]) provider?.removeListener?.(name,changed);
     provider = owner = adminSession = undefined;
+    clearPermissions();
     sessionLabels(false);
     hideInvite();
     inviteList.replaceChildren();
@@ -81,7 +119,7 @@
     el("sign").onclick = null;
     el("identity").textContent = "";
     el("exit").hidden = true;
-    busy = members.disabled = ledger.disabled = issue.disabled = load.disabled = false;
+    busy = permissions.disabled = members.disabled = ledger.disabled = issue.disabled = load.disabled = false;
     say(message);
   }
   function changed() { clear("钱包账户或网络已变更，请重新验证。"); }
@@ -157,8 +195,9 @@
       const [addresses,chain] = await Promise.all([provider.request({method:"eth_accounts"}),provider.request({method:"eth_chainId"})]);
       if (current !== epoch || provider !== window.ethereum || addresses?.[0]?.toLowerCase() !== owner || chain !== "0x38") throw new Error("wallet");
     };
-    busy = members.disabled = ledger.disabled = issue.disabled = load.disabled = true;
+    busy = permissions.disabled = members.disabled = ledger.disabled = issue.disabled = load.disabled = true;
     if (action === "invite_issue_3h") hideInvite();
+    if (action !== "admin_permissions") clearPermissions();
     try {
       if (!owner) {
         provider = window.ethereum;
@@ -176,7 +215,7 @@
       if (action==="invite_revoke" && !/^[0-9a-f-]{36}$/.test(id)) throw new Error();
       if (action === "member_so_balance" && (id !== null || !walletPattern.test(applicant ?? ""))) throw new Error();
       if (action === "member_directory" && (id !== null || (applicant !== null && !walletPattern.test(applicant)))) throw new Error();
-      if (!isLedger && action !== "member_so_balance" && action !== "member_directory" && action !== "queue" && action !== "invite_issue_3h" && (!/^[0-9a-f-]{36}$/.test(id) || !/^0x[a-f0-9]{40}$/.test(applicant))) throw new Error();
+      if (!isLedger && action !== "admin_permissions" && action !== "member_so_balance" && action !== "member_directory" && action !== "queue" && action !== "invite_issue_3h" && (!/^[0-9a-f-]{36}$/.test(id) || !/^0x[a-f0-9]{40}$/.test(applicant))) throw new Error();
       let credentials;
       if (adminSession?.expiresAt > Date.now()) credentials = {session:adminSession.token,operation_nonce:crypto.randomUUID().replaceAll("-","")};
       else {
@@ -209,7 +248,8 @@
       if (current !== epoch) return;
       adminSession = typeof session?.token === "string" && session.token.length <= 180 && Number.isFinite(session.expiresAt) && session.expiresAt > Date.now() ? session : undefined;
       sessionLabels(Boolean(adminSession));
-      if (action === "member_so_balance") {
+      if(action==="admin_permissions") showPermissions(result);
+      else if (action === "member_so_balance") {
         const d=result?.balanceRaw, ts=Date.parse(result?.checkedAt);
         if(result?.wallet!==applicant||typeof d!=="string"||!/^(0|[1-9][0-9]{0,77})$/.test(d)||!Number.isFinite(ts))throw new Error();
         const base=10n**18n,raw=BigInt(d),fraction=(raw%base).toString().padStart(18,"0").replace(/0+$/,"");
@@ -254,10 +294,11 @@
       else if (e.message === "wallet") clear("请检查钱包账户和 BNB Smart Chain 网络。");
       else clear("无法确认操作结果，请重新查询申请状态。");
     } finally {
-      if (current === epoch) busy = members.disabled = ledger.disabled = issue.disabled = load.disabled = false;
+      if (current === epoch) busy = permissions.disabled = members.disabled = ledger.disabled = issue.disabled = load.disabled = false;
     }
   }
-  members.disabled = ledger.disabled = issue.disabled = load.disabled = false;
+  permissions.disabled = members.disabled = ledger.disabled = issue.disabled = load.disabled = false;
+  permissions.onclick=()=>run("admin_permissions");
   issue.onclick = () => run("invite_issue_3h");
   load.onclick = () => run("queue");
   ledger.onclick = () => run("invite_list");

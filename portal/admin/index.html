@@ -25,11 +25,11 @@ dialog::backdrop{background:#0009}
 #member-search{margin-top:22px}#member-search input{flex:1;min-width:min(280px,100%);font:inherit;color:inherit;background:#10192d;border:1px solid #526683;border-radius:9px;padding:10px 12px}
 summary{cursor:pointer}summary code{display:inline;margin:0}dd{margin:0 0 8px}dt{color:#b8c8df}
 </style>
-<script src="./admin.js?v=admin-so-readonly-20261217" defer></script>
+<script src="./admin.js?v=admin-permissions-read-20261218" defer></script>
 </head>
 <body><main>
 <nav><strong>SIDUO　/　管理后台</strong><a href="../../">返回官网</a></nav>
-<header><h1>会员管理</h1><div class="row"><button id="load" class="primary" disabled>签名查看待审核申请</button><button id="issue" disabled>签名生成邀请码</button><button id="invite-ledger" disabled>签名查看邀请码台账</button><button id="exit" hidden>退出</button></div></header>
+<header><h1>会员管理</h1><div class="row"><button id="load" class="primary" disabled>签名查看待审核申请</button><button id="issue" disabled>签名生成邀请码</button><button id="invite-ledger" disabled>签名查看邀请码台账</button><button id="permissions" disabled>查看管理员权限</button><button id="exit" hidden>退出</button></div></header>
 <p>仅限已授权的管理员钱包。通过申请不会发放 SO。</p><p id="admin-session" role="status">首次操作需签名登录。</p>
 <div id="notice" role="status" aria-live="polite">审核入口尚未开放。</div>
 <section id="invite-result" hidden aria-label="一次性邀请码"><code id="invite-code"></code><p id="invite-expiry"></p><button id="invite-hide">隐藏邀请码</button></section>
@@ -38,6 +38,9 @@ summary{cursor:pointer}summary code{display:inline;margin:0}dd{margin:0 0 8px}dt
 <div class="row"><input id="member-wallet" type="text" maxlength="42" spellcheck="false" autocomplete="off" placeholder="完整钱包地址（留空显示最近 50 位）"><button id="members" type="submit" disabled>签名查看会员详情</button></div>
 </form>
 <section id="member-list" aria-label="已通过会员"></section>
+<section id="permission-view" hidden aria-labelledby="permission-title">
+<h2 id="permission-title">管理员权限</h2><p id="permission-role"></p><div id="permission-wallets"></div><div id="permission-history"></div>
+</section>
 <section id="queue" aria-label="待审核申请"></section>
 <section id="invite-list" aria-label="邀请码台账"></section>
 <dialog id="confirm"><h2 id="question"></h2><p>请核对申请钱包或邀请码编号。确认的审核或撤销不能在此页反悔。</p><code id="identity"></code>

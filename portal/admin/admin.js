@@ -82,7 +82,7 @@
   }
   function showAudit(data){
     if(!Array.isArray(data?.events)||data.events.length>50)throw Error();
-    const names={member_queue:"查看待审核",member_approve:"通过会员申请",member_reject:"拒绝会员申请",member_directory:"查看会员详情",member_invite_issue:"生成邀请码",member_invite_list:"查看邀请码台账",member_invite_revoke:"撤销邀请码",admin_permissions_enable_admin:"启用普通管理员",admin_permissions_disable_admin:"停用普通管理员",member_announcement_save:"保存公告草稿",member_announcement_publish:"发布会员公告",member_announcement_archive:"归档或撤下会员公告"};
+    const names={member_queue:"查看待审核",member_approve:"通过会员申请",member_reject:"拒绝会员申请",member_directory:"查看会员详情",member_invite_issue:"生成邀请码",member_invite_list:"查看邀请码台账",member_invite_revoke:"撤销邀请码",admin_permissions_enable_admin:"启用普通管理员",admin_permissions_disable_admin:"停用普通管理员",member_announcement_save:"保存公告草稿",member_announcement_publish:"发布会员公告",member_announcement_archive:"归档或撤下会员公告",referral_reward_confirm_verified_receipt:"核验邀请奖励凭证"};
     const host=el("audit-view");host.replaceChildren();
     for(const row of data.events){
       if(!Object.hasOwn(names,row.action)||!/^0x[a-f0-9]{40}$/.test(row.admin_wallet)||!Number.isFinite(Date.parse(row.created_at)))throw Error();
@@ -128,7 +128,7 @@
     el("permission-view").hidden=false;
     say("已读取当前管理员权限。");
   }
-  function showMembers(rows) {
+  function showMembers(rows,receiptVerification) {
     if (!Array.isArray(rows) || rows.length > 50) throw new Error();
     const fragment = document.createDocumentFragment();
     for (const row of rows) {
@@ -156,7 +156,27 @@
         finally{readBalance.disabled=false;}
       };
       list.append(balanceTitle,balance);
-      details.append(label,list,readBalance); article.append(details); fragment.append(article);
+      details.append(label,list,readBalance);
+      if(receiptVerification===true&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[0-9a-f]{12}$/.test(row.id??"")){
+        const form=document.createElement("form"),help=document.createElement("p"),caption=document.createElement("label"),
+          field=document.createElement("input"),submit=document.createElement("button"),status=document.createElement("p");
+        help.textContent="仅核验已发生的邀请奖励交易，不会发起转账。记录须先由后台建立。";
+        caption.textContent="奖励交易哈希 ";field.type="text";field.maxLength=66;field.required=true;field.autocomplete="off";field.spellcheck=false;field.size=30;
+        submit.textContent="核验奖励凭证";submit.type="submit";status.setAttribute("aria-live","polite");
+        caption.append(field);form.append(help,caption,submit,status);
+        form.onsubmit=async event=>{
+          event.preventDefault();
+          if(busy)return;
+          const txHash=field.value.trim().toLowerCase();
+          if(!/^0x[a-f0-9]{64}$/.test(txHash)){status.textContent="请输入完整的 BNB Smart Chain 交易哈希。";return;}
+          if(!adminSession||adminSession.expiresAt<=Date.now()){status.textContent="请先重新签名查询会员详情。";return;}
+          submit.disabled=true;status.textContent="正在核验链上凭证…";
+          try{await run("reward_receipt_verify",{reward_receipt:{inviteeId:row.id,txHash}},status);}
+          finally{submit.disabled=false;}
+        };
+        details.append(form);
+      }
+      article.append(details); fragment.append(article);
     }
     list.replaceChildren();
     inviteList.replaceChildren();
@@ -293,11 +313,12 @@
       if (action==="invite_revoke" && !/^[0-9a-f-]{36}$/.test(id)) throw new Error();
       if (action === "member_so_balance" && (id !== null || !walletPattern.test(applicant ?? ""))) throw new Error();
       if (action === "member_directory" && (id !== null || (applicant !== null && !walletPattern.test(applicant)))) throw new Error();
-      if (!isLedger && !announcementAction && !["admin_permissions","admin_stats","admin_audit"].includes(action) && action !== "member_so_balance" && action !== "member_directory" && action !== "queue" && action !== "invite_issue_3h" && (!/^[0-9a-f-]{36}$/.test(id) || !/^0x[a-f0-9]{40}$/.test(applicant))) throw new Error();
+      if (!isLedger && !announcementAction && !["reward_receipt_verify","admin_permissions","admin_stats","admin_audit"].includes(action) && action !== "member_so_balance" && action !== "member_directory" && action !== "queue" && action !== "invite_issue_3h" && (!/^[0-9a-f-]{36}$/.test(id) || !/^0x[a-f0-9]{40}$/.test(applicant))) throw new Error();
       let credentials;
       if (adminSession?.expiresAt > Date.now()) credentials = {session:adminSession.token,operation_nonce:crypto.randomUUID().replaceAll("-","")};
       else {
       if(announcementAction&&action!=="announcement_list"){say("请先点「查看公告」登录，再进行操作。");return;}
+      if(action==="reward_receipt_verify"){say("请先重新签名查询会员详情。");return;}
       if(action==="member_so_balance"){clear("请重新签名登录，再查询余额。");return;}
       const nonce = crypto.randomUUID().replaceAll("-",""), issued = new Date().toISOString();
       const message = [
@@ -318,11 +339,11 @@
       }
       const res = await fetch(config.endpoint+"/functions/v1/wallet-admin",{
         method:"POST",headers:{apikey:config.publishableKey,"Content-Type":"application/json"},
-        body:JSON.stringify({admin:owner,action,id,applicant,...credentials,...(row?.announcement?{announcement:row.announcement}:{})}),
+        body:JSON.stringify({admin:owner,action,id,applicant,...credentials,...(row?.announcement?{announcement:row.announcement}:{}),...(row?.reward_receipt?{reward_receipt:row.reward_receipt}:{})}),
         signal:AbortSignal.timeout(20000),redirect:"error",cache:"no-store",
       });
       if (!res.ok) throw Object.assign(new Error(), {status:res.status});
-      const {result,session} = await res.json();
+      const {result,session,receipt_verification} = await res.json();
       await check();
       if (current !== epoch) return;
       adminSession = typeof session?.token === "string" && session.token.length <= 180 && Number.isFinite(session.expiresAt) && session.expiresAt > Date.now() ? session : undefined;
@@ -345,7 +366,12 @@
         article.textContent=(raw/base).toLocaleString("zh-CN")+(fraction?"."+fraction:"")+" SO（"+new Date(ts).toLocaleString("zh-CN")+" 查询）";
         say("已读取该会员钱包的 SO 余额。");
       }
-      else if (action === "member_directory") showMembers(result);
+      else if(action==="reward_receipt_verify"){
+        const labels={recorded:"凭证已核验并登记，不会再次发放。",already_recorded:"该凭证已登记，没有重复入账。",not_verified:"暂未核验通过：交易尚未最终确认，或不匹配。本次未入账。",receipt_conflict:"凭证与其他奖励记录冲突，本次未入账。",another_receipt_recorded:"该奖励已有其他凭证，无需重复提交。",not_prepared:"该申请没有待核验的奖励记录。"};
+        if(!Object.hasOwn(labels,result?.state))throw Error();
+        article.textContent=labels[result.state];
+      }
+      else if (action === "member_directory") showMembers(result,receipt_verification);
       else if (action === "queue") show(result);
       else if (action === "invite_list") showLedger(result);
       else if (action === "invite_revoke") {
@@ -371,6 +397,7 @@
       timer = setTimeout(() => clear("会话已结束，请重新签名登录。"),adminSession ? Math.max(0,adminSession.expiresAt-Date.now()) : 300000);
     } catch (e) {
       if (current !== epoch) return;
+      if(action==="reward_receipt_verify"&&e.status!==401&&e.status!==403){article.textContent=e.status===409?"请求已处理或重复，请查询记录。":"暂时无法确认核验结果，请勿再次转账。";return;}
       if(e.status===403&&action.startsWith("announcement_")){clearConsole();say("仅超级管理员可以管理公告。");}
       else if(e.status===409&&action.startsWith("announcement_"))say("公告已被修改，请重新读取后再操作。");
       else if(e.status===400&&action.startsWith("announcement_"))say("公告内容无效，请检查标题与正文。");

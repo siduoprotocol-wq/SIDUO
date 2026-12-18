@@ -4,6 +4,7 @@ import { allowedOrigins, headers, readInput, reply } from "../_shared/registrati
 import { createReviewSessions } from "./review-session.mjs";
 import { readMemberSo } from "./member-so.mjs";
 import { isReceiptInput,parseReceiptEndpoint,runSignedRewardReceipt } from "./referral-receipt-route.mjs";
+import { createRewardLedgerRoute } from "../../referral-approval-queue/admin-ledger-route.mjs";
 
 const address = /^0x[a-f0-9]{40}$/;
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
@@ -32,7 +33,7 @@ export async function handleAdmin(req: Request): Promise<Response> {
     const nonce = session ? body.operation_nonce : body.nonce;
     const issued = session ? new Date().toISOString() : body.issued;
     if (typeof admin !== "string" || !address.test(admin) ||
-        typeof action !== "string" || !["queue","admin_stats","admin_audit","admin_permissions","announcement_list","announcement_save","announcement_publish","announcement_archive","reward_receipt_verify","member_directory","member_so_balance","approve","reject","invite_issue","invite_issue_3h","invite_list","invite_revoke"].includes(action) ||
+        typeof action !== "string" || !["queue","admin_stats","admin_audit","admin_permissions","announcement_list","announcement_save","announcement_publish","announcement_archive","reward_receipt_verify","reward_ledger_read","member_directory","member_so_balance","approve","reject","invite_issue","invite_issue_3h","invite_list","invite_revoke"].includes(action) ||
         typeof nonce !== "string" || !/^[a-f0-9]{32}$/.test(nonce) ||
         typeof issued !== "string" || !Number.isFinite(Date.parse(issued)) ||
         new Date(issued).toISOString() !== issued || (!session && (typeof signature !== "string" ||
@@ -40,6 +41,13 @@ export async function handleAdmin(req: Request): Promise<Response> {
     const isInvite = action === "invite_issue" || action === "invite_issue_3h";
     const isLedger = action === "invite_list" || action === "invite_revoke";
     const receiptAction=action==="reward_receipt_verify";
+    const rewardLedgerAction=action==="reward_ledger_read";
+    const rewardLedgerEnabled=Deno.env.get("SIDUO_REFERRAL_LEDGER_ENABLED")==="true";
+    if(rewardLedgerAction){
+      if(!session)return fail(401);
+      if(!rewardLedgerEnabled)return fail(503);
+      if(Object.keys(body).some(k=>!["admin","action","id","applicant","session","operation_nonce","reward_page"].includes(k)))return fail(400);
+    }else if(body.reward_page!==undefined)return fail(400);
     const rewardReceipt=body.reward_receipt;
     if(receiptAction){
       if(!session)return fail(401);
@@ -63,7 +71,7 @@ export async function handleAdmin(req: Request): Promise<Response> {
           note.title.includes("\u0000") || note.content.includes("\u0000")) : (note.title!==undefined||note.content!==undefined)) return fail(400);
       }
     } else if (note!==undefined) return fail(400);
-    if (receiptAction || announcementAction || ["admin_permissions","admin_stats","admin_audit"].includes(action) ? (id !== null || applicant !== null) :
+    if (receiptAction || rewardLedgerAction || announcementAction || ["admin_permissions","admin_stats","admin_audit"].includes(action) ? (id !== null || applicant !== null) :
         action === "member_so_balance" ? (id !== null || typeof applicant !== "string" || !address.test(applicant)) :
         action === "member_directory" ? (id !== null || (applicant !== null && (typeof applicant !== "string" || !address.test(applicant)))) :
         (action === "queue" || isInvite || action === "invite_list") ? (id !== null || applicant !== null) :
@@ -89,9 +97,18 @@ export async function handleAdmin(req: Request): Promise<Response> {
     }
     async function success(result: unknown) {
       const renewed = await codec?.issue(admin,session?.startedAt);
-      return reply({result,...(renewed?{session:renewed}:{}),...(action==="member_directory"?{receipt_verification:receiptEnabled}:{})},200,origin);
+      return reply({result,...(renewed?{session:renewed,reward_ledger:rewardLedgerEnabled}:{}),...(action==="member_directory"?{receipt_verification:receiptEnabled}:{})},200,origin);
     }
     const db = createClient(endpoint,key,{auth:{autoRefreshToken:false,persistSession:false}});
+    if(rewardLedgerAction){
+      const list=createRewardLedgerRoute({enabled:"enabled",origin,verifyAdminSession:async()=>session?.actor,rpc:(name:string,args:Record<string,unknown>)=>db.rpc(name,args)});
+      const result=await list({requestOrigin:origin,session:sessionToken,body:body.reward_page??{}});
+      if(result.status===400)return fail(400);
+      if(result.status===401)return fail(401);
+      if(result.status===403)return fail(403);
+      if(result.status!==200)return fail(503);
+      return success({rows:result.rows,next:result.next});
+    }
     if(receiptAction){
       if(!receiptEnabled)return fail(503);
       try{

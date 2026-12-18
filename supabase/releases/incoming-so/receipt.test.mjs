@@ -1,0 +1,27 @@
+import assert from "node:assert/strict";
+import { inspectIncomingSO } from "./receipt.mjs";
+const token="0x0cd87a7812ea5e9b87a4b9fb7aa516d509673e3f";
+const transfer="0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
+const topicAddress=x=>"0x"+"0".repeat(24)+x.toLowerCase().slice(2);
+const addr=d=>"0x"+d.repeat(40), hash=d=>"0x"+d.repeat(64);
+const w=addr("1"), r=addr("2"), tx=hash("3"), bh=hash("4");
+const args={memberWallet:w,recipient:r,txHash:tx};
+const make=()=>({transactionHash:tx,blockHash:bh,blockNumber:"0x10",status:"0x1",logs:[{address:token,topics:[transfer,topicAddress(w),topicAddress(r)],data:"0x"+(1000000000000000000n).toString(16).padStart(64,"0"),logIndex:"0x1",transactionHash:tx,blockHash:bh}]});
+const rpc=(rc,{network="0x38",tip="0x11",blockHash=bh}={})=>async(method,[p]=[])=>{
+ if(method==="eth_chainId")return network;
+ if(method==="eth_getTransactionReceipt")return rc;
+ if(method==="eth_getBlockByNumber")return p==="finalized"?{number:tip,hash:hash("5")}:{number:p,hash:blockHash,timestamp:"0x600"};
+ throw Error("not a read call");
+};
+const good=await inspectIncomingSO(args,rpc(make()));
+assert.equal(good.state,"verified"); assert.equal(good.amountRaw,"1000000000000000000");assert.equal(good.logIndex,"1");
+assert.equal((await inspectIncomingSO({...args,recipient:""},()=>{throw Error("must not call")})).state,"disabled");
+assert.equal((await inspectIncomingSO({...args,memberWallet:addr("6")},rpc(make()))).state,"not_matched");
+assert.equal((await inspectIncomingSO({...args,recipient:addr("6")},rpc(make()))).state,"not_matched");
+assert.equal((await inspectIncomingSO(args,rpc(make(),{tip:"0xf"}))).state,"pending");
+assert.equal((await inspectIncomingSO(args,rpc(make(),{blockHash:hash("7")}))).state,"unavailable");
+assert.equal((await inspectIncomingSO(args,rpc(make(),{network:"0x1"}))).state,"unavailable");
+assert.equal((await inspectIncomingSO(args,rpc({...make(),status:"0x0"}))).state,"reverted");
+const wrong=make();wrong.logs[0].address=addr("6");assert.equal((await inspectIncomingSO(args,rpc(wrong))).state,"not_matched");
+const multi=make();multi.logs.push({...multi.logs[0],logIndex:"0x2"});assert.equal((await inspectIncomingSO(args,rpc(multi))).state,"ambiguous");
+console.log("10 receipt verification cases passed");

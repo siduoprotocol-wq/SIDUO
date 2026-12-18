@@ -57,3 +57,11 @@ also refuses reports unless its independent server-side fixture allowlist
 accepts the hash. The API requires a shared admission limiter. Do not supply
 a live-chain RPC provider to this preview. On wallet or session switch,
 destroy the mounted view and clear the displayed receipt state.
+
+The shared limiter candidate (`preview-admission.sql` and
+`preview-admission.mjs`) is exercised by the local walkthrough. During staged
+deployment apply it after the receipt/instruction schema, use the server-only
+RPC adapter, and do not enable the preview before staging permission and
+limit tests pass. There is one rolling state row per member and operation
+group, plus one global row per group; only the current minute is counted.
+No browser credentials have access to the state table or the limiter RPC.

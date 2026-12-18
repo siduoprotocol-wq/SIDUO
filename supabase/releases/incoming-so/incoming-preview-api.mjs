@@ -59,12 +59,12 @@ export function createIncomingPreviewApi(config={}){
       (body.id!==undefined&&!uuid.test(body.id))||(body.hash!==undefined&&
        (!tx.test(body.hash.toLowerCase())||/^0x0{64}$/.test(body.hash))))
     return json(400,{error:"INVALID_INPUT"});
+   const normalized=op==="report"?body.hash.toLowerCase():null;
+   if(op==="report" && (typeof allowFixtureHash!=="function" || await allowFixtureHash(normalized)!==true))
+    return json(400,{error:"FIXTURES_ONLY"});
    if(await checkAdmission({actor:session.actor,operation:op})!==true)
     return json(429,{error:"TRY_LATER"});
    if(op==="report"){
-    const normalized=body.hash.toLowerCase();
-    if(typeof allowFixtureHash!=="function" || await allowFixtureHash(normalized)!==true)
-     return json(400,{error:"FIXTURES_ONLY"});
     const data=await proof({sessionToken,instructionId:body.id,hash:normalized});
     return json(proofCodes.get(data.state)??200,{data});
    }

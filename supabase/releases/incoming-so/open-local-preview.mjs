@@ -4,6 +4,7 @@ import {recoverMessageAddress} from "viem";
 import {generatePrivateKey,privateKeyToAccount} from "viem/accounts";
 import {incomingDestinationMessage} from "./admin-preview.mjs";
 import {PGlite} from "@electric-sql/pglite";
+import {createIncomingPreviewAdmission} from "./preview-admission.mjs";
 import {createIncomingPreviewApi} from "./incoming-preview-api.mjs";
 import {createAdminSessions} from "../../functions/wallet-shop/admin-session.mjs";
 const db=new PGlite(),addr=x=>"0x"+x.repeat(40),hash=x=>"0x"+x.repeat(64);
@@ -18,7 +19,7 @@ const rid="11111111-1111-4111-8111-111111111111", oid="22222222-2222-4222-8222-2
   begin if $1 <> '${admin}' then raise exception 'ADMIN_REQUIRED'; end if; end $$;
   create function siduo_shop_private.member_id(text,boolean) returns uuid language sql as $$
   select case $1 when '${seller}' then '${rid}'::uuid when '${other}' then '${oid}'::uuid end $$;`);
- for(const file of ["destination.sql","receipt-ledger.sql","member-instructions.sql"]) await db.exec(await readFile(new URL(file,import.meta.url),"utf8"));
+ for(const file of ["destination.sql","receipt-ledger.sql","member-instructions.sql","preview-admission.sql"]) await db.exec(await readFile(new URL(file,import.meta.url),"utf8"));
  await db.exec("set role service_role");
  const token="0x0cd87a7812ea5e9b87a4b9fb7aa516d509673e3f", bh=hash("7"), topic=x=>"0x"+"0".repeat(24)+x.slice(2);
 
@@ -41,6 +42,7 @@ const rid="11111111-1111-4111-8111-111111111111", oid="22222222-2222-4222-8222-2
    else if(name==="incoming_so_record_verified") query=["select public.incoming_so_record_verified($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) as data",
     [p.p_hash,p.p_log,p.p_token,p.p_sender,p.p_recipient,p.p_revision,p.p_amount,p.p_block,p.p_block_hash,p.p_time]];
    else if(name==="incoming_so_destination_request") query=["select public.incoming_so_destination_request($1,$2,$3,$4,$5) as data",[p.p_actor,p.p_op,JSON.stringify(p.p_args),p.p_nonce,p.p_issued_at]];
+   else if(name==="incoming_so_preview_admit") query=["select public.incoming_so_preview_admit($1,$2) as data",[p.p_actor,p.p_operation]];
    else if(name==="incoming_so_admin_receipts") query=["select public.incoming_so_admin_receipts($1) as data",[p.p_actor]];
    else throw Error("Unexpected RPC");
    return (await db.query(...query)).rows[0];
@@ -49,7 +51,7 @@ const rid="11111111-1111-4111-8111-111111111111", oid="22222222-2222-4222-8222-2
 const api=createIncomingPreviewApi({supabaseUrl:stage,enabled:true,memberSessions,adminSessions,rpc,readRpc,
  recover:recoverMessageAddress,
  allowFixtureHash:hash=>[tx,wrongTx].includes(hash),
- checkAdmission:async()=>true}); // Local fixture only, never deploy.
+ checkAdmission:createIncomingPreviewAdmission({rpc})}); // Local fixture only, never deploy.
 const root="/functions/v1/wallet-shop-incoming-preview";
 const html=await readFile(new URL("local-preview.html",import.meta.url),"utf8");
 const port=Number(process.env.PORT||4174);

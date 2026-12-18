@@ -1,0 +1,7 @@
+# Checkout and stock reservation rehearsal
+
+This is an isolated PostgreSQL checkout experiment, not a migration to apply to SIDUO staging or production. It does not change the membership shop, list an offer, select a payment provider/monetary unit, take money, ship, or issue SO. It uses the synthetic unit `SIM`, one product per order, and a 15-minute hold as a test parameter only. No user records are needed. The real adapter must derive buyer ID and time on the server and verify a provider-backed event before translating it into an order event. No client should be given direct access to these routines. There is intentionally no HTTP callback route.
+
+The guarded stock update prevents negative inventory when requests compete; per-buyer idempotency keys prevent repeat reservation. Stock returns once when a hold ends. A receipt that arrives after expiry goes into review without re-grabbing stock from the next buyer. Duplicate receipts do not change state, and cross-order reuse is rejected. A receipt is matched to the order's price snapshot, not the latest catalog price.
+
+Run `node checkout-lab.test.mjs` with Node 22+ and `@electric-sql/pglite@0.6.3` in a disposable environment. The fixture submits competing requests to an isolated single-process PostgreSQL runtime; a multi-connection load test is still needed before real checkout. Fulfillment, refunds, provider selection, currency, region and commissions are not decided by this experiment.

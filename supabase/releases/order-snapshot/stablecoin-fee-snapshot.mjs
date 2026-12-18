@@ -6,10 +6,10 @@ export function stablecoinFeeSnapshot(order, adminConfig) {
   const coin = Object.hasOwn(adminConfig?.assets ?? {},order.currency) ? adminConfig.assets[order.currency] : null;
   if (coin?.enabled!==true || !wallet(coin.contract) || !Number.isSafeInteger(coin.chainId) || coin.chainId<1) throw Error("ASSET_NOT_CONFIGURED");
   const fee = coin.fee;
-  if (!raw(fee?.amountMinor) || !["buyer","seller"].includes(fee.bearer) || !/^[a-z0-9_-]{1,64}$/i.test(fee.version ?? "")) throw Error("FEE_NOT_CONFIGURED");
+  if (!raw(fee?.amountMinor) || fee.bearer!=="seller" || !/^[a-z0-9_-]{1,64}$/i.test(fee.version ?? "")) throw Error("FEE_NOT_CONFIGURED");
   const subtotal = BigInt(order.totalMinor), platform = BigInt(fee.amountMinor);
-  const buyerTotal = subtotal+(fee.bearer==="buyer"?platform:0n);
-  const sellerNet = subtotal-(fee.bearer==="seller"?platform:0n);
+  const buyerTotal = subtotal;
+  const sellerNet = subtotal-platform;
   if (platform>subtotal || sellerNet<=0n || !raw(buyerTotal.toString())) throw Error("INVALID_FEE");
   return Object.freeze({currency:order.currency,chainId:coin.chainId,contract:coin.contract.toLowerCase(),subtotalMinor:subtotal.toString(),feeMinor:platform.toString(),feeBearer:fee.bearer,feeVersion:fee.version,buyerTotalMinor:buyerTotal.toString(),sellerNetMinor:sellerNet.toString()});
 }

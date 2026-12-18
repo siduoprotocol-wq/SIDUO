@@ -33,3 +33,17 @@ Host wiring still needed before hosted staging acceptance: isolate fixture RPC
 data, wire the tested adapters and UI, and configure shared abuse limits for
 the test host. Do not point a preview at a live chain or enable formal collection
 as part of this procedure.
+
+## Local page walkthrough
+
+After installing the existing PGlite test dependency, run
+`node supabase/releases/incoming-so/open-local-preview.mjs` and open the
+loopback URL printed in the terminal. The member page only offers two fake
+receipts. The administrator page is read-only. Restarting the local preview
+clears the isolated database. Never host this localhost fixture on staging
+or production; it deliberately supplies synthetic scoped sessions.
+
+For a repeatable page-to-API check, run
+`node supabase/releases/incoming-so/local-preview.test.mjs`. It runs the page's
+event handlers against the local HTTP server with a minimal DOM shim; it is
+not a browser rendering or mobile-layout test.

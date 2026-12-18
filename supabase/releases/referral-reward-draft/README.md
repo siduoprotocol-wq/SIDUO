@@ -1,0 +1,9 @@
+# Invitation rewards: manual draft only
+This draft does not change the live administrator page, deploy a payout endpoint, or send SO.
+
+- Place the per-invitation reward control beside the immutable inviter wallet. Only an existing approved registration linked by an actual member referral qualifies. Do not add blanket retrospective payouts.
+- The administrator chooses each amount in SO and an owned funding wallet. The recipient is read from referral records, never entered by the browser. Confirm network, source, destination, amount, and the wallet's own transaction review; no automated approvals or transfers.
+- At first confirmed preparation, reserve one reward intent per invitation and disallow a second reservation. Persist the intent before opening the wallet. A rejected or interrupted handoff stays held for explicit reconciliation rather than automatically retrying or releasing.
+- Authenticate through the administrator session and keep the existing authorization check. No browser access to service-only RPCs. Obtain the latest block on the trusted BNB Smart Chain RPC before creating the intent. Use only the funding account selected by the administrator, including switching the approval context safely when it differs from the review wallet.
+- After an administrator completes the transfer, verify the exact finalized successful transfer from the selected funding wallet to the recorded recipient for the exact units, on the canonical contract. Require transaction inclusion after the preparation block and retain the unique transaction hash. Do not mark paid merely because a wallet returns a hash. Do not alter member approval statuses or reuse the registration reward table.
+- SQL and transaction preparation / verification are tested independently. Remaining before enablement: wire the two-step admin page, make the unknown-broadcast recovery visible, and do end-to-end acceptance on non-broadcast fixtures before a live feature is considered.

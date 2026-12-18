@@ -1,0 +1,7 @@
+# Super administrator wallet controls (draft)
+
+Production has an active super-administrator role, but the existing member, invite and shop endpoints currently admit both active administrator roles. This draft does not revise the existing administrator permissions or apply this migration to production.
+
+First milestone: a dedicated super-admin panel that lists administrator wallets and changes only ordinary administrator authorization. An ordinary administrator can read only their own role from this API and cannot enumerate or change the role table. The panel must not create, disable or change a super-admin wallet, regardless of its current status. Creating an administrator always explicitly assigns 'admin'; do not rely on the old database default. Show a minimal history with actor, target, action and timestamp; omit request and session material. High-risk writes must bind a fresh signed intent to the exact target and operation, not just a prior routine admin login. Apply only to an isolated test workspace until release is approved. No payouts, SO policy changes, or other role upgrades are included.
+
+Acceptance exercised in a rolled-back staging transaction: normal admins cannot grant; super-admin targets are protected; ordinary admin enable/disable succeeds with an audit event; duplicate nonce is rejected; revoked admin is refused. No actual administrator permissions were altered.

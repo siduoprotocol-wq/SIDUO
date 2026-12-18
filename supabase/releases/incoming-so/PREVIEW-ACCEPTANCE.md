@@ -77,3 +77,46 @@ baseline. The shop shows the panel only after its existing scoped login,
 tears it down on account/session changes, and uses fixed fixture values.
 No transfer call or arbitrary destination input is present. Do not deploy
 the local rehearsal server or point this overlay at a production database.
+
+## Hosted preview candidate (staging only, no chain or payment calls)
+
+The server entrypoint is `supabase/functions/wallet-shop-incoming-preview/index.ts`.
+Keep the whole candidate checkout when bundling: the entrypoint imports the reviewed
+release modules and the existing wallet-shop session codec. This is not the local
+preview server; it cannot issue shop sessions. It never calls a live BNB endpoint.
+
+Before any hosted change, confirm the staging project alone, its current frontend
+baseline and rollback deployment, and the two pre-existing, distinct staging test
+wallets (member and admin). Do not add administrator permissions or reuse a
+production-only identity. Confirm the four staged SQL files have not been applied;
+inspect their dependencies on the installed wallet-shop schema and validate them
+in a transaction before committing them in staging. Apply order: `destination.sql`,
+`receipt-ledger.sql`, `member-instructions.sql`, `preview-admission.sql`. Never
+apply these fixture-only rollout steps to production.
+
+For this new function alone, use `verify_jwt = false` in a staging deployment
+workspace (the application requires the existing custom HMAC session, a verified
+test-wallet allowlist, and database role checks). Do not change the gateway settings
+of other functions. See [Supabase Function Configuration](https://supabase.com/docs/guides/functions/function-configuration).
+The runtime is closed unless the exact staging Supabase URL is matched,
+`SIDUO_SHOP_INCOMING_PREVIEW=fixture-only`, and
+`SIDUO_SHOP_INCOMING_FIXTURE_MEMBER` and `SIDUO_SHOP_INCOMING_FIXTURE_ADMIN` are
+set to the previously approved test wallets. Use the existing server-only shop
+session secrets; do not add any private wallet key or change existing secrets.
+
+Deploy initially disabled. Verify that anonymous requests and requests from the
+formal site are rejected. Once authorized, enable only the staging endpoint and
+staging frontend overlay. In the test portal: set dummy address A, issue one
+fresh instruction with the test member, verify the wrong-address fixture yields no
+entry, verify the matching fixture records exactly 2 simulated SO, retry the same
+fixture for that instruction with no second row, confirm the admin ledger contains
+exactly one fixture row, then pause and confirm that a new instruction cannot be
+issued. This is a fixed one-receipt rehearsal; do not treat repeated fixtures on
+different instructions as fresh transfers. The frontend must label all records
+and actions as simulated.
+
+Rollback: unset the staging enable switch first and verify both route scopes are
+closed; restore the prior staging frontend deployment. Leave the isolated fixture
+SQL/data in staging for diagnosis rather than dropping tables during rollback.
+No production release, recipient configuration, actual receipt, signing of token
+transfers, or change to product/store eligibility is part of this rehearsal.

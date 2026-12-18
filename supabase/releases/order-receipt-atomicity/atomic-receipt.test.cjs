@@ -1,0 +1,42 @@
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {PGlite}=require('@electric-sql/pglite');
+const sql=process.env.SIDUO_CHECKOUT_TEST_SQL||readFileSync(__dirname+'/atomic-receipt.sql','utf8');
+(async()=>{
+ const db=new PGlite();
+ try{
+ await db.exec('create role anon;create role authenticated;create role service_role;');
+ await db.exec(sql);
+ const q=(s,p=[])=>db.query(s,p);
+ const id=n=>'00000000-0000-0000-0000-'+String(n).padStart(12,'0');
+ const addr=n=>'0x'+String(n).padStart(40,'0');
+ const tx=n=>'0x'+String(n).padStart(64,'0');
+ const now=Math.floor(Date.now()/1000)*1000;
+ const iso=n=>new Date(now+n*1000).toISOString();
+ for(let n=1;n<=5;n++)await q("insert into siduo_checkout_receipts.order_holds(id,asset,chain_id,token,payer,recipient,buyer_total_raw,fee_raw,opened_at,expires_at) values($1,$2,56,$3,$4,$5,100,5,$6,$7)",[id(n),n===3?'USDC':'USDT',addr(n===3?8:1),addr(2),addr(3),iso(-60),iso(n===4?-10:800)]);
+ const confirm=async(n,h,extra={})=>(await q('select siduo_checkout_receipts.accept_finalized_receipt($1,$2,$3,$4,$5,$6,$7,$8,$9) result',[id(n),extra.chain??56,extra.token??addr(n===3?8:1),addr(2),extra.recipient??addr(3),extra.total??'100',extra.at??iso(-20),tx(h),extra.log??3])).rows[0].result;
+ await db.exec('set role authenticated');
+ await assert.rejects(confirm(1,1),/permission denied/);
+ await db.exec('reset role; set role service_role');
+ await assert.rejects(q('select * from siduo_checkout_receipts.order_holds'),/permission denied/);
+ assert.equal(await confirm(1,1,{total:'95'}),'mismatch');
+ assert.equal(await confirm(1,1,{recipient:addr(4)}),'mismatch');
+ assert.equal(await confirm(1,1,{chain:97}),'mismatch');
+ assert.equal(await confirm(3,1,{token:addr(1)}),'mismatch');
+ assert.equal(await confirm(1,1,{at:iso(-100)}),'mismatch');
+ assert.equal(await confirm(4,4),'manual_review');
+ await db.exec('begin');assert.equal(await confirm(1,1),'confirmed');await db.exec('rollback');
+ assert.equal(await confirm(2,1),'confirmed');
+ assert.equal(await confirm(2,1),'already_confirmed');
+ assert.equal(await confirm(2,2),'different_receipt');
+ assert.equal(await confirm(1,1),'duplicate_receipt');
+ assert.equal(await confirm(3,3),'confirmed');
+ assert.equal(await confirm(5,1,{log:4}),'confirmed');
+ await db.exec('reset role');
+ const orders=(await q('select state,seller_net_raw::text net,buyer_total_raw::text buyer from siduo_checkout_receipts.order_holds order by id')).rows;
+ assert.deepEqual(orders.map(x=>x.state),['held','paid','paid','held','paid']);
+ assert(orders.every(x=>x.net==='95'&&x.buyer==='100'));
+ assert.equal((await q('select count(*)::text n from siduo_checkout_receipts.consumed_receipts')).rows[0].n,'3');
+ console.log('PASS: service-only access, exact asset/payer recipient/amount, USDT and USDC, rollback, dedup, same-order replay, late/manual review, seller fee snapshot');
+ }finally{await db.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

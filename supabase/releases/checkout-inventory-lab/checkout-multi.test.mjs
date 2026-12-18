@@ -83,10 +83,13 @@ try{
  assert.equal(await expire(A,lateOrder.id),true);
  const blockedReceipt=receive(B,lateOrder.id,uuid(),times[3]);
  assert.equal(await waiting(observer,pids[1]),true);
- const next=reserve(workers[2],late,uuid(),uuid(),times[3]);
+ const nextBuyer=uuid(),nextKey=uuid();
+ // Uncommitted returns are not sellable; a new request can retry after commit.
+ await assert.rejects(reserve(workers[2],late,nextBuyer,nextKey,times[3]),/CHECKOUT_UNAVAILABLE/);
  await A.query("commit");
  assert.equal(await blockedReceipt,"needs_review");
- assert.equal((await next).state,"reserved");assert.equal(await stock(observer,late),0);
+ const next=await reserve(workers[2],late,nextBuyer,nextKey,times[3]);
+ assert.equal(next.state,"reserved");assert.equal(await stock(observer,late),0);
  assert.equal(await q(observer,"select count(*)::int v from siduo_checkout_lab.orders where item_id=$1 and state='confirmed'",[late]),0);
  console.log("PASS PostgreSQL "+version+": 32 independent connections; one final-unit reservation, 31 rejected, one stock release, one duplicate receipt row, both receipt/expiry lock orders");
 }finally{

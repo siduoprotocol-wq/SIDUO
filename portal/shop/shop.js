@@ -5,12 +5,33 @@
      config.endpoint!=="https://iboscmmfdiqrmahbeeqg.supabase.co" ||
      !/^sb_publishable_[A-Za-z0-9_-]{20,120}$/.test(config.publishableKey)) return;
  const el=id=>document.getElementById(id), note=s=>el("status").textContent=s;
+ const pageQuery=new URLSearchParams(location.search), adminMode=pageQuery.get("platform-admin")==="1";
+ const storeParam=pageQuery.get("store"), storeRoute=!adminMode&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(storeParam??"")?storeParam:null;
+ el("admin").hidden=!adminMode;
+ el("member").hidden=adminMode;
+ el("own-shop").hidden=adminMode||Boolean(storeRoute);
+ let myMode=false, listingsReady=false, storeReady=false;
+ function showCurrentView(){
+  const member=shopSession?.role==="member"&&Boolean(dashboardKey)&&!storeRoute;
+  const platform=shopSession?.role==="admin"&&Boolean(dashboardKey)&&adminMode;
+  el("listing-catalog-panel").hidden=!member||myMode||!listingsReady;
+  el("store-settings").hidden=!(platform||member&&myMode)||!storeReady;
+  el("listing-panel").hidden=!(platform||member&&myMode)||!listingsReady;
+  el("market-items").hidden=!(platform||member&&!myMode);
+  el("market-orders").hidden=!(platform||member&&!myMode);
+  el("member").setAttribute("aria-pressed",String(!myMode));
+  el("own-shop").setAttribute("aria-pressed",String(myMode));
+ }
  const states={placed:"已提交",preparing:"处理中",fulfilled:"已完成",cancelled:"已取消"};
  let version=0,provider,shopSession,sessionTimer,dashboardKey,writeRev=0,readSerial=0,lastRead=0;
  const jobs=new Map(), maxWrites=4;
  const itemCards=new Map(), orderCards=new Map();
  const pending=new Map(), drafts=new Map();
- function clearPanels(){dashboardKey=undefined;itemCards.clear();orderCards.clear();el("draft-box").replaceChildren();el("items").replaceChildren();el("orders").replaceChildren();el("orders").emptyRow=null;}
+ const listingRows=new Map(), listingCatalog=new Map();
+ const listingStates={pending:"待审核",approved:"已上架",rejected:"未通过",withdrawn:"已下架"};
+ let listingDraftId;
+ function clearListings(){listingsReady=false;listingDraftId=undefined;listingRows.clear();listingCatalog.clear();el("listing-panel").hidden=true;for(const id of ["listing-form","listing-rows","listing-catalog"]){const host=el(id);host.replaceChildren();host.emptyRow=null;host.gateRevision=undefined;}}
+ function clearPanels(){clearStore();clearListings();dashboardKey=undefined;itemCards.clear();orderCards.clear();el("draft-box").replaceChildren();el("items").replaceChildren();el("orders").replaceChildren();el("orders").emptyRow=null;showCurrentView();}
  function leave(){clearTimeout(sessionTimer);sessionTimer=undefined;shopSession=undefined;}
  function reset(message="钱包或网络已切换，请重新签名查看。"){version++;jobs.clear();writeRev=0;readSerial=0;lastRead=0;leave();drafts.clear();clearPanels();note(typeof message==="string"?message:"钱包或网络已切换，请重新签名查看。");busyUI(false);}
  function bind(next){
@@ -50,14 +71,14 @@
   note("请等当前操作完成，再切换会员或管理员。");return false;
  }
  function busyUI(state){
-  if(!state)for(const id of ["member","admin","walletPicker","logout"]){const control=el(id);if(control.getAttribute("aria-busy")!=="true")control.disabled=false;}
-  const adminLabel=shopSession?.role==="admin"?"刷新后台":"签名登录后台";
-  const memberLabel=shopSession?.role==="member"?"刷新商城":"签名进入会员商城";
+  if(!state)for(const id of ["member","own-shop","admin","walletPicker","logout"]){const control=el(id);if(control.getAttribute("aria-busy")!=="true")control.disabled=false;}
+  const adminLabel=shopSession?.role==="admin"?"刷新平台管理":"签名登录平台管理";
+  const memberLabel=storeRoute?"进入会员店铺":"进入会员商城";
   if(el("admin").textContent!==adminLabel)el("admin").textContent=adminLabel;
   if(el("member").textContent!==memberLabel)el("member").textContent=memberLabel;
   el("logout").hidden=!shopSession;
  }
- const adminOps=new Set(["admin_dashboard","product","adjust","advance"]),memberOps=new Set(["member_dashboard","place"]);
+ const adminOps=new Set(["admin_dashboard","product","adjust","advance","listing_review","listing_gate_set","store_policy_set","listing_admin_photos"]),memberOps=new Set(["member_dashboard","place","listing_save","listing_withdraw","store_open","store_view","listing_member_photos"]);
  async function act(op,args,render,requestKey){
   const selected=wallets?.current();
   if(!selected){note("请先选择已安装的钱包。");return;}
@@ -67,8 +88,8 @@
   const currentSession=usingSession?shopSession:null;
   const start=version;
   let pendingId;
-  const isRead=["member_sign_in","member_dashboard","admin_sign_in","admin_dashboard"].includes(op);
-  const key=!usingSession?"sign-in":isRead?"read:"+role:op==="advance"?"order:"+args[0]:"sku:"+args[0];
+  const isRead=["member_sign_in","member_dashboard","admin_sign_in","admin_dashboard","store_view","listing_admin_photos","listing_member_photos"].includes(op);
+  const key=!usingSession?"sign-in":isRead?"read:"+role:op==="advance"?"order:"+args[0]:op.startsWith("listing_")?"listing:"+args[0]:"sku:"+args[0];
   if(jobs.has(key)||jobs.has("sign-in")){note("这项操作正在处理，请勿重复提交。");return;}
   if(!usingSession&&!canSwitch())return;
   if(!isRead&&[...jobs.values()].filter(x=>x.write).length>=maxWrites){note("已有 4 项操作正在处理，请稍后再提交。");return;}
@@ -95,6 +116,7 @@
    async function send(payload,token){
     const headers={"Content-Type":"application/json",apikey:config.publishableKey};
     if(token)headers["x-siduo-shop-session"]=token;
+    if(payload.operation==="listing_save"&&payload.args?.length===5)headers["x-siduo-listing-media"]="1";
     const response=await fetch(config.endpoint+"/functions/v1/wallet-shop",{method:"POST",cache:"no-store",credentials:"omit",redirect:"error",
       signal:AbortSignal.timeout(20000),headers,body:JSON.stringify(payload)});
     const body=await response.json();
@@ -149,6 +171,11 @@
      renew(fresh.session);
      const input=document.getElementById("draft-title");
      if(op==="product"&&input&&args[2]===false&&drafts.get(args[1])===args[0]&&"测试商品 · "+input.value.trim()===args[1])input.value="";
+     if(op==="listing_save"&&args[1]===0&&listingDraftId===args[0]){
+      const form=el("listing-form").querySelector("form");
+      if(form?.listingValues?.[0].value.trim()===args[2]&&form?.listingValues?.[1].value.trim()===args[3])form.reset();
+      listingDraftId=undefined;
+     }
      showSnapshot(nextRead,fresh.data,d=>renderDashboard(d,role==="admin"));
      note(op==="place"?"测试订单已提交，不付款、不发货。":"操作已保存，后台已更新。");
     }catch(error){
@@ -168,6 +195,13 @@
      MEMBER_REQUIRED:"此钱包尚未通过会员审核。",ADMIN_REQUIRED:"此钱包没有商城管理员权限。",
      ITEM_UNAVAILABLE:"测试库存不足，订单未提交。",INVALID_PRODUCT:"商品信息无效，未保存。",SHOP_SIGNATURE_INVALID:"签名已过期或不匹配，请重试。",
      SHOP_ADMIN_SESSION_UNAVAILABLE:"后台登录暂不可用。请稍后再试。",SHOP_MEMBER_SESSION_UNAVAILABLE:"会员商城登录暂不可用。请稍后再试。",SHOP_SESSION_UNAVAILABLE:"商城登录暂不可用。请稍后再试。",
+     INVALID_LISTING_GATE:"请输入大于 0、最多 18 位小数的 SO 数量。",LISTING_GATE_CHANGED:"门槛已变化，请刷新后重试。",
+     LISTING_GATE_UNSET:"管理员尚未设置 SO 门槛，暂不开放上架。",LISTING_SO_LOW:"钱包 SO 余额低于当前上架门槛，未提交或上架。",
+     LISTING_CHAIN_UNAVAILABLE:"暂时无法核验链上余额，本次未提交或上架，请稍后再试。",
+     INVALID_STORE:"请输入 1–60 字的店铺名称。",INVALID_STORE_GATE:"请输入有效的 SO 数量。",STORE_ALREADY_OPEN:"这个会员已经开通过店铺，请刷新查看。",
+     STORE_GATE_CHANGED:"开店门槛刚更新，请刷新后重试。",STORE_GATE_UNSET:"管理员尚未设置开店门槛。",STORE_SO_LOW:"登录的钱包 SO 余额低于开店门槛。",
+     STORE_CHAIN_UNAVAILABLE:"暂无法核验链上 SO 余额，未开店。",STORE_NOT_FOUND:"店铺不存在或暂未开放。",
+     INVALID_LISTING_PHOTO:"图片格式或大小不符合试运行限制，请重新选择。",LISTING_CHANGED:"这件商品的状态已变化，请刷新列表再操作。",INVALID_LISTING:"商品名称或说明无效，未保存。",
      INVALID_ORDER_TRANSITION:"订单状态已变化，请刷新。",INVALID_STOCK_BALANCE:"调整后库存不能小于零。"
    })[error.message]??"结果待确认，重新查看状态后再继续。");
   }finally{if(jobs.get(key)===job){jobs.delete(key);syncButtons(key);}busyUI(false);}
@@ -211,11 +245,165 @@
   }
   if(!rows.length&&empty&&!host.emptyRow?.isConnected){host.emptyRow=node("p",empty);host.append(host.emptyRow);}
  }
+ const photoTypes=new Set(["image/jpeg","image/png","image/webp"]);
+ async function encodePhoto(file){
+  if(!photoTypes.has(file.type)||file.size>12*1024*1024)throw Error("IMAGE");
+  const url=URL.createObjectURL(file);
+  try{
+   const img=new Image();img.src=url;await img.decode();
+   if(!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>50000000)throw Error("IMAGE");
+   const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d",{alpha:false});
+   if(!ctx)throw Error("IMAGE");
+   for(const [limit,quality] of [[800,.79],[680,.72],[560,.68],[440,.59],[360,.55]]){
+    const scale=Math.min(1,limit/Math.max(img.naturalWidth,img.naturalHeight));
+    canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+    canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+    ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    const data=canvas.toDataURL("image/webp",quality);
+    if(data.startsWith("data:image/webp;base64,")&&data.length<=64023)return data.split(",")[1];
+   }
+   throw Error("IMAGE");
+  }finally{URL.revokeObjectURL(url);}
+ }
+ function photoGallery(item,adm){
+  const area=node("div");area.className="listing-photo-gallery";
+  const c=button("查看商品照片",async()=>{
+   let shown=false;
+   await act(adm?"listing_admin_photos":"listing_member_photos",[item.id],data=>{
+    if(data?.id!==item.id||!Array.isArray(data.photos)||data.photos.length>3)return;
+    const imgs=data.photos.filter(s=>typeof s==="string"&&s.length<=64000&&/^[A-Za-z0-9+/]+={0,2}$/.test(s)).map((s,i)=>{
+      const img=node("img");img.alt=item.title+" · 照片 "+(i+1);img.src="data:image/webp;base64,"+s;img.loading="lazy";return img;
+    });
+    area.replaceChildren(...(imgs.length?imgs:[node("p","该商品暂无照片。")]));
+    shown=true;
+   });
+   if(shown)c.remove();
+  });
+  const shell=node("div");shell.append(c,area);return shell;
+ }
+ function listingForm(item){
+  const form=node("form");form.className="listing-form card";
+  const title=node("input"),description=node("textarea");
+  for(const [input,id,label,max,value] of [[title,"listing-name","商品名称",100,item?.title],[description,"listing-desc","商品介绍",1200,item?.description]]){
+   const key=id+(item?"-"+item.id:""),caption=node("label",label);caption.htmlFor=key;
+   input.id=key;input.maxLength=max;input.required=true;input.value=value??"";form.append(caption,input);
+  }
+  const photos=node("input"),photoLabel=node("label","商品照片（最多 3 张，JPG、PNG 或 WebP）");
+  photos.type="file";photos.multiple=true;photos.accept="image/jpeg,image/png,image/webp";
+  photos.id="listing-photos"+(item?"-"+item.id:"");photoLabel.htmlFor=photos.id;
+  const help=node("p",item?"选择新照片会替换原照片；不选则保留。":"可拍商品正面、细节和尺寸参考。照片会与介绍一起送审。");
+  form.append(photoLabel,photos,help);
+  const remove=node("input");
+  if(item){remove.type="checkbox";remove.id="listing-del-photos-"+item.id;const l=node("label","移除原照片");l.htmlFor=remove.id;form.append(remove,l);}
+  form.listingValues=[title,description];
+  const submit=node("button",item?"修改并重新送审":"提交审核");submit.type="submit";form.append(submit);
+  form.onsubmit=async event=>{
+   event.preventDefault();
+   const name=title.value.trim(),detail=description.value.trim().replace(/\r\n?/g,"\n");
+   if(!name||!detail||[...name].length>100||[...detail].length>1200||/[\x00-\x1f\x7f]/.test(name)||/[\x00-\x09\x0b-\x1f\x7f]/.test(detail)){note("请填写商品名称和介绍，不要填写联络或付款资料。");return;}
+   if(item?.status==="approved"&&!window.confirm("修改后商品会先下架，重新审核通过才展示。继续？"))return;
+   const id=item?.id??(listingDraftId??=crypto.randomUUID());
+   return withButton(submit,async()=>{
+    const args=[id,item?.revision??0,name,detail],files=[...(photos.files??[])];
+    if(files.length>3||remove.checked&&files.length){note("最多选择 3 张；更换照片时请取消「移除原照片」。");return;}
+    if(files.length){
+     try{const packed=[];for(const f of files)packed.push(await encodePhoto(f));args.push(packed);}
+     catch{note("照片无法处理。请用每张不超过 12 MB 的 JPG、PNG 或 WebP。");return;}
+    }else if(remove.checked)args.push([]);
+    await act("listing_save",args);
+   });
+  };
+  return form;
+ }
+ function gateForm(gate){
+  const form=node("form");form.className="listing-form card";
+  const label=node("label","上架最低 SO 余额");label.htmlFor="listing-minimum";
+  const input=node("input");input.id="listing-minimum";input.inputMode="decimal";input.maxLength=27;input.required=true;
+  input.value=gate.minimum??"";
+  const b=node("button","保存 SO 门槛");b.type="submit";
+  form.append(label,input,node("p","只读取 BNB Smart Chain 主网钱包的 SO 余额，不扣款、不锁仓。"),b);
+  form.onsubmit=event=>{
+   event.preventDefault();const value=input.value.trim();
+   if(!/^(0|[1-9][0-9]{0,7})(\.[0-9]{1,18})?$/.test(value)||!/[1-9]/.test(value)){note("请输入大于 0 的 SO 数量，最多 18 位小数。");return;}
+   if(!window.confirm("将会员商品提交和审核的最低余额设为 "+value+" SO？"))return;
+   return withButton(b,()=>act("listing_gate_set",[value,gate.revision]));
+  };
+  return form;
+ }
+ function renderListings(data,adm){
+  const rows=adm?data?.queue:data?.mine,catalog=data?.catalog;
+  if(!Array.isArray(rows)||(!adm&&!Array.isArray(catalog))){clearListings();return;}
+  listingsReady=true;
+  el("listing-title").textContent=adm?"会员商品审核":"我的商品";
+  const gate=data.gate;
+  const configured=gate&&typeof gate.minimum==="string";
+  el("listing-hint").textContent=(configured?"最低余额："+gate.minimum+" SO（提交及批准上架时核验）。":"管理员尚未设置 SO 门槛，暂不上架。")+
+    (adm?" 最多显示 50 件待审商品。":" 已通过审核的商品仅在会员商城展示。");
+  const host=el("listing-form");
+  if(adm&&Number.isInteger(gate?.revision)&&host.gateRevision!==gate.revision){host.replaceChildren(gateForm(gate));host.gateRevision=gate.revision;}
+  if(!adm&&configured&&!host.querySelector("form"))host.append(listingForm());
+  if(!adm&&!configured)host.replaceChildren();
+  reconcile(el("listing-rows"),listingRows,rows,"id",configured?(adm?"admin-enabled":"member-enabled"):(adm?"admin-paused":"member-paused"),item=>{
+   const c=node("article");c.className="card listing-details";c.append(node("h3",item.title),node("p",item.description),node("p",listingStates[item.status]??"未知状态"),photoGallery(item,adm));
+   if(adm){
+    for(const [state,label] of [["approved","审核通过"],["rejected","不予通过"]])c.append(button(label,()=>{if(window.confirm(label+"这件会员商品？"))return act("listing_review",[item.id,item.revision,state]);},state==="approved"&&!configured,"listing:"+item.id));
+   }else{
+    const details=node("details");if(configured){details.append(node("summary","编辑商品"),listingForm(item));c.append(details);}
+    if(item.status!=="withdrawn")c.append(button("下架／撤回",()=>{if(window.confirm("确定撤回这件商品？"))return act("listing_withdraw",[item.id,item.revision]);},false,"listing:"+item.id));
+   }
+   return c;
+  },adm?"暂无待审商品。":"还没有提交商品。");
+  if(!adm)reconcile(el("listing-catalog"),listingCatalog,catalog,"id",false,item=>{
+   const c=node("article");c.className="card listing-details";c.append(node("h3",item.title),node("p",item.description),photoGallery(item,false));return c;
+  },"暂无已上架的会员商品。");
+ }
+ function clearStore(){
+  storeReady=false;
+  el("store-settings").hidden=true;el("storefront").hidden=true;
+  for(const id of ["store-editor","storefront-products"]){const host=el(id);host.replaceChildren();host.storeKey=undefined;}
+ }
+ function drawStorefront(data){
+  if(data?.id!==storeRoute||typeof data.name!=="string"||!Array.isArray(data.items))throw Error("STORE_NOT_FOUND");
+  el("storefront").hidden=false;el("storefront-name").textContent=data.name;
+  const rows=data.items.map(x=>{const a=node("article");a.className="card listing-details";a.append(node("h3",x.title),node("p",x.description),photoGallery(x,false));return a;});
+  el("storefront-products").replaceChildren(...(rows.length?rows:[node("p","暂无已审核商品。")]));
+  note("已打开会员店铺。");
+ }
+ function drawStore(data,adm){
+  if(storeRoute||!data?.gate||!Number.isInteger(data.gate.revision)){storeReady=false;return;}
+  const gate=data.gate,host=el("store-editor");storeReady=true;
+  el("store-title").textContent=adm?"独立店铺设置":"我的店铺";
+  el("store-gate-status").textContent=typeof gate.minimum==="string"?"开店最低钱包余额："+gate.minimum+" SO（只读核验，不扣币）。":"管理员尚未设定开店门槛。";
+  const key=JSON.stringify([adm,gate,data.mine]);if(host.storeKey===key)return;
+  host.storeKey=key;host.replaceChildren();
+  if(!adm&&data.mine){
+    const url=new URL("./",location.href);url.searchParams.set("store",data.mine.id);
+    const a=node("a","打开我的独立店铺");a.href=url.href;
+    host.append(node("h3",data.mine.name),a,node("p","开店后，属于你的已审核商品会在店铺展示。"));
+    return;
+  }
+  if(!adm&&typeof gate.minimum!=="string")return;
+  const form=node("form"),label=node("label",adm?"独立店铺最低 SO 余额":"店铺名称");
+  form.className="listing-form card";
+  const input=node("input");input.id=adm?"store-minimum":"own-store-name";label.htmlFor=input.id;input.required=true;input.maxLength=adm?27:60;
+  if(adm){input.inputMode="decimal";input.value=gate.minimum??"";}
+  const b=node("button",adm?"保存开店门槛":"开通我的店铺");b.type="submit";
+  form.append(label,input,b);host.append(form);
+  form.onsubmit=event=>{
+    event.preventDefault();const value=input.value.trim();
+    if(!value)return;
+    if(adm&&!/^(0|[1-9][0-9]{0,7})(\.[0-9]{1,18})?$/.test(value)){note("请输入有效的 SO 数量。");return;}
+    if(!adm&&(/[\x00-\x1f\x7f]/.test(value)||[...value].length>60)){note("请输入不超过 60 字的店铺名称。");return;}
+    if(!window.confirm(adm?"把独立店铺开通门槛设为 "+value+" SO？":"开通独立店铺？只读核验钱包余额，不会转账。"))return;
+    return withButton(b,()=>adm?act("store_policy_set",[value,gate.revision]):act("store_open",[value]));
+  };
+ }
  function renderDashboard(view,adm){
+  if(storeRoute)return;
   if(!Array.isArray(view?.items)||!Array.isArray(view?.orders))throw Error("SHOP_UNAVAILABLE");
-  const key=JSON.stringify([adm,view.items,view.orders]);
+  const key=JSON.stringify([adm,view.items,view.orders,view.listings,view.store]);
   if(key===dashboardKey){note(adm?"后台已是最新状态。":"已加载你的商城和订单。");return;}
-  const itemTitle=adm?"库存管理":"测试商品",orderTitle=adm?"后台订单":"我的订单";
+  const itemTitle=adm?"库存管理":"平台测试商品",orderTitle=adm?"后台订单":"我的测试订单";
   if(el("items-title").textContent!==itemTitle)el("items-title").textContent=itemTitle;
   if(el("orders-title").textContent!==orderTitle)el("orders-title").textContent=orderTitle;
   if(adm){
@@ -245,12 +433,29 @@
    }
    return card;
   },"暂无测试订单。");
+  renderListings(view.listings,adm);
+  drawStore(view.store,adm);
   dashboardKey=key;
-  note(adm?"已打开商城后台。":"已加载你的商城和订单。");
+  showCurrentView();
+  note(adm?"已打开商城后台。":myMode?"在这里管理自己的店铺和商品。":"已加载商城在售商品。");
  }
- el("member").onclick=()=>withButton(el("member"),()=>{if(shopSession?.role==="admin"){if(!canSwitch())return;reset("已退出后台。");}return act(shopSession?"member_dashboard":"member_sign_in",[],d=>renderDashboard(d,false));});
- el("admin").onclick=()=>withButton(el("admin"),()=>{if(shopSession?.role==="member"){if(!canSwitch())return;reset("已退出会员商城。");}return act(shopSession?"admin_dashboard":"admin_sign_in",[],d=>renderDashboard(d,true));});
+ async function openMember(){
+  if(adminMode)return;
+  await act(shopSession?"member_dashboard":"member_sign_in",[],d=>renderDashboard(d,false));
+  if(storeRoute&&shopSession?.role==="member")await act("store_view",[storeRoute],drawStorefront);
+ }
+ async function chooseView(own){
+  const wasOwn=myMode;myMode=own;showCurrentView();
+  if(!shopSession||!dashboardKey||storeRoute||(!own&&!wasOwn))await openMember();
+  if(shopSession&&!storeRoute){
+   showCurrentView();
+   note(own?"在这里开店、上货和管理自己的商品。":"这里展示已审核上架的商品。");
+  }
+ }
+ el("member").onclick=()=>withButton(el("member"),()=>chooseView(false));
+ el("own-shop").onclick=()=>withButton(el("own-shop"),()=>chooseView(true));
+ el("admin").onclick=()=>withButton(el("admin"),()=>{if(!adminMode)return;if(shopSession?.role==="member"){if(!canSwitch())return;reset("已退出会员商城。");}return act(shopSession?"admin_dashboard":"admin_sign_in",[],d=>renderDashboard(d,true));});
  el("logout").onclick=()=>reset("已退出商城。");
- busyUI(false);note("请选择钱包，签名查看会员商城或后台。");
+ showCurrentView();busyUI(false);note(adminMode?"请选择已授权的管理员钱包。":"请选择钱包，进入会员商城或我的店铺。");
 })();
 

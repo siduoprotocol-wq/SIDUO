@@ -1,6 +1,7 @@
 import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { recoverMessageAddress } from "npm:viem@2.58.13";
 import { createShopHandler } from "./handler.mjs";
+import { withStoreGate } from "./store-gate.mjs";
 import { shopPilotTarget } from "./target.mjs";
 import { createAdminSessions } from "./admin-session.mjs";
 const url=Deno.env.get("SUPABASE_URL");
@@ -18,6 +19,6 @@ else {
  Deno.serve(createShopHandler({
   ...target,adminSessions,memberSessions,
   recover:({message,signature}: {message:string;signature: `0x${string}`})=>recoverMessageAddress({message,signature}),
-  dispatch:(args: {p_actor:string;p_op:string;p_args:unknown[];p_nonce:string;p_issued_at:string})=>db.rpc("member_shop_request",args),
+  dispatch:withStoreGate(db),
  }));
 }

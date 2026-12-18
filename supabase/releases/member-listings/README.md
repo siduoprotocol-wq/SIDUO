@@ -1,0 +1,5 @@
+# Member listings trial
+
+Deploy the member-listings.sql and then listing-so-gate.sql before wallet-shop and the shop assets. The merchant threshold starts unset (listing submission and approval closed). A currently authorized shop administrator sets a positive SO amount via the existing wallet session. The input is precise to 18 decimals. Changes use revisions and an internal audit log.
+
+Submission and successful publication both check the seller's wallet against the canonical SO contract on BNB Smart Chain via a read-only external RPC call. The Edge Function derives the wallet through a service-only lookup and passes the balance and policy revision to the locked database update. Members cannot supply their own balance proof. Failure to verify closes publication; withdrawal and rejection do not depend on the chain. Existing listings are not automatically delisted by a later balance change. Published member listings are display-only, with no payments, shipping, independent stores, or payouts.

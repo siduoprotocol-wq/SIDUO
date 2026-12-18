@@ -1,0 +1,7 @@
+# Fulfillment and after-sales rehearsal
+
+Extends the isolated checkout lab, not the deployed marketplace. Once a simulated checkout is confirmed, an order is assigned to the fixture's seller. Only that seller can register a synthetic shipping label, only the buyer can confirm receipt or open an after-sales case, and only a neutral enabled mediator can accept/reject it. An active or accepted case pauses receipt confirmation; a rejected case permits receipt. Acceptance means return handling must be reviewed, not that a refund has been sent. Audit records are created once per successful transition, not duplicated on retries. There is no shipment, customer address, carrier connection, real payment/refund, SO transfer, custody, provider selection, or deployment.
+
+The lab keeps a fixed item-seller mapping. A production design must bind the seller at order placement using the trusted listing record and require verified member/operator identity rather than trusting caller input. The sandbox reason codes and one-case policy are fixture choices, not approved merchant rules. A signed test UI and fulfillment/return/receipt policies are separate work.
+
+With Node 22+ and `@electric-sql/pglite@0.6.3`, run `node supabase/releases/checkout-fulfillment-lab/fulfillment-lab.test.mjs` in a disposable checkout. Tests run against isolated PostgreSQL with synthetic identities, quantities and shipping labels only.

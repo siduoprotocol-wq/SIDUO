@@ -132,7 +132,15 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
         </section>
         <section data-member-section="rewards" hidden aria-label="我的奖励"><h2>我的奖励</h2><p>这里只显示你的邀请奖励记录。待核验不代表已发放，也不计入钱包余额。</p><button id="read-rewards" type="button">刷新奖励记录</button><div id="own-reward-history" aria-live="polite"></div></section>
         <section data-member-section="benefits" hidden aria-label="会员权益"><h2>会员权益</h2>
-          <p id="benefit-status"></p><p>会员等级尚未启用。已通过审核可生成个人邀请链接，也可进入会员商城试运行。</p>
+          <p id="benefit-status" aria-live="polite"></p>
+          <p>会员等级：暂不分级。当前权益按审核状态开放。</p>
+          <p id="member-benefits-restricted" hidden>会员审核通过后，可使用个人邀请和会员商城。</p>
+          <div id="member-benefits-granted" hidden>
+            <p>可生成个人邀请链接、查看自己的邀请记录，并进入会员商城试运行。</p>
+            <p>开店和上架有各自的资格要求，以商城页面为准。会员审核通过不代表已获得 SO。</p>
+            <button type="button" class="provider-choice" id="member-benefits-invites">前往邀请中心</button>
+            <a class="provider-choice" href="../shop/">进入会员商城</a>
+          </div>
         </section>
         <section data-member-section="messages" hidden aria-label="消息中心"><h2>消息中心</h2><p>查看已发布的官方公告。个人系统通知暂未接入。</p><button id="read-announcements" type="button">刷新公告</button><div id="member-announcements" aria-live="polite"></div></section>
         <section data-member-section="security" hidden aria-label="安全设置"><h2>安全设置</h2>
@@ -162,7 +170,6 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
   </section>
   <footer>SIDUO Member Center · BNB Smart Chain</footer>
 </main>
-<script src="./member.js?v=member-rewards-20261218" defer></script>
+<script src="./member.js?v=member-benefits-20261218" defer></script>
 </body>
 </html>
-

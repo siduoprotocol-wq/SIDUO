@@ -18,6 +18,11 @@
     for(const panel of document.querySelectorAll("[data-member-section]"))panel.hidden=panel.dataset.memberSection!==page;
   }
   for(const button of document.querySelectorAll("[data-member-module]"))button.onclick=()=>{const page=button.dataset.memberModule;showMemberPage(page);if(page==="messages"&&eligible)announcementsButton.click();if(page==="rewards"&&eligible)rewardsButton.click();};
+  el("member-benefits-invites").onclick=()=>{
+    if(!session||!eligible)return;
+    showMemberPage("invites");
+    document.querySelector("[data-member-module=invites]")?.focus();
+  };
   function clearOwnRead(){
     el("own-balance").textContent="尚未查询。";
     el("own-chain-link").removeAttribute("href");
@@ -121,6 +126,8 @@
       el("member-announcements").textContent="通过会员审核后可查看官方公告。";
       el("own-reward-history").textContent="通过会员审核后可查看邀请奖励记录。";
     }
+    el("member-benefits-granted").hidden = !session || !eligible;
+    el("member-benefits-restricted").hidden = !session || eligible;
     const shop = el("memberShop");
     if (shop) shop.hidden = !session || !eligible;
     el("signIn").hidden = Boolean(session);
@@ -318,4 +325,3 @@
   document.head.append(script);
   render();
 })();
-

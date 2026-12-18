@@ -1,0 +1,62 @@
+const {chromium}=require(process.env.PLAYWRIGHT_CORE||"playwright-core");
+const assert=require("node:assert/strict"),fs=require("node:fs");
+const [bin,fixture]=process.argv.slice(2);
+(async()=>{
+ const browser=await chromium.launch({executablePath:bin,args:["--no-sandbox","--disable-dev-shm-usage","--disable-gpu","--disable-software-rasterizer"]});
+ try{
+ for(const width of [390,1280]){
+  const page=await browser.newPage({viewport:{width,height:850}});
+  const source=fs.readFileSync(fixture,"utf8");
+  const errs=[];page.on("pageerror",e=>errs.push(e.message));
+  let blockedRequests=0;
+  await page.route("**/*",route=>{blockedRequests++;return route.abort()});
+  await page.setContent(source,{waitUntil:"domcontentloaded"});
+  assert.equal(await page.locator("#market-browse-tools").isVisible(),true,errs.join("; "));
+  assert.equal(await page.locator("#catalog-results").innerText(),"3 件商品");
+  assert.equal(await page.locator("#market-orders").isVisible(),false);
+  assert.equal(await page.locator("#listing-panel").isVisible(),false);
+  await page.getByRole("button",{name:"会员商品",exact:true}).click();
+  assert.equal(await page.locator("#catalog-results").innerText(),"2 件商品");
+  assert.equal(await page.locator("#market-items").isVisible(),false);
+  await page.getByRole("searchbox",{name:"搜索商品"}).fill("白瓷 茶具");
+  assert.equal(await page.locator("#catalog-results").innerText(),"1 件商品");
+  assert.equal(await page.getByRole("heading",{name:"手工茶杯"}).isVisible(),true);
+  assert.equal(await page.getByRole("heading",{name:"银纹书签"}).isVisible(),false);
+  await page.getByRole("searchbox",{name:"搜索商品"}).fill("ZZZ");
+  assert.equal(await page.locator("#catalog-results").innerText(),"0 件商品");
+  assert.match(await page.locator("#catalog-no-results").innerText(),/没有匹配/);
+  await page.getByRole("searchbox",{name:"搜索商品"}).fill("");
+  await page.getByRole("button",{name:"平台测试商品",exact:true}).click();
+  assert.equal(await page.locator("#catalog-results").innerText(),"1 件商品");
+  assert.equal(await page.locator("#listing-catalog-panel").isVisible(),false);
+  assert.equal(await page.getByRole("heading",{name:"练习订单商品"}).isVisible(),true);
+  await page.getByRole("button",{name:"我的订单",exact:true}).click();
+  assert.equal(await page.locator("#market-orders").isVisible(),true);
+  assert.equal(await page.locator("#market-browse-tools").isVisible(),false);
+  assert.equal(await page.locator("#store-settings").isVisible(),false);
+  await page.getByRole("button",{name:"我的店铺",exact:true}).click();
+  assert.equal(await page.locator("#store-settings").isVisible(),true);
+  assert.equal(await page.locator("#listing-panel").isVisible(),true);
+  assert.equal(await page.locator("#market-orders").isVisible(),false);
+  await page.getByRole("button",{name:"逛商城",exact:true}).click();
+  await page.getByRole("button",{name:"全部商品",exact:true}).click();
+  assert.equal(await page.locator("#catalog-results").innerText(),"3 件商品");
+  assert.equal(await page.locator(".market-browse-tools").evaluate(el=>el.scrollWidth>el.clientWidth+1),false);
+  assert.deepEqual(errs,[]);
+  assert.equal(blockedRequests,0,"changing categories, searching and navigating don't send requests");
+  const target=process.env.MARKET_SCREENSHOTS;
+  if(target)await page.screenshot({path:`${target}/market-${width}.png`,fullPage:true});
+  await page.close();
+  console.log(`PASS member source filters, keywords, empty state and tabs at ${width}px`);
+ }
+ const admin=await browser.newPage({viewport:{width:1140,height:820}});
+ await admin.route("**/*",route=>route.abort());
+ await admin.setContent(fs.readFileSync(fixture+".admin","utf8"));
+ assert.equal(await admin.locator("#my-orders").isVisible(),false);
+ assert.equal(await admin.locator("#market-browse-tools").isVisible(),false);
+ assert.equal(await admin.locator("#market-items").isVisible(),true);
+ assert.equal(await admin.locator("#market-orders").isVisible(),true);
+ assert.equal(await admin.locator("#listing-panel").isVisible(),true);
+ console.log("PASS original platform admin layout, inventory/orders/review preserved");
+ }finally{await browser.close();}
+})().catch(err=>{console.error(err);process.exitCode=1});

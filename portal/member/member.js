@@ -9,7 +9,106 @@
   const refresh = el("refresh");
   const issue = el("inviteIssue");
   const inviteStatus = msg => el("inviteNote").textContent = msg;
-  let eligible = false;
+  let eligible=false;
+  const pages=new Set(["account","assets","rewards","invites","benefits","messages","security"]);
+  const assetButton=el("read-own-balance"),historyButton=el("read-invite-history"),announcementsButton=el("read-announcements"),rewardsButton=el("read-rewards");
+  function showMemberPage(page){
+    if(!pages.has(page))return;
+    for(const button of document.querySelectorAll("[data-member-module]"))button.setAttribute("aria-pressed",String(button.dataset.memberModule===page));
+    for(const panel of document.querySelectorAll("[data-member-section]"))panel.hidden=panel.dataset.memberSection!==page;
+  }
+  for(const button of document.querySelectorAll("[data-member-module]"))button.onclick=()=>{const page=button.dataset.memberModule;showMemberPage(page);if(page==="messages"&&eligible)announcementsButton.click();if(page==="rewards"&&eligible)rewardsButton.click();};
+  el("member-benefits-invites").onclick=()=>{
+    if(!session||!eligible)return;
+    showMemberPage("invites");
+    document.querySelector("[data-member-module=invites]")?.focus();
+  };
+  function clearOwnRead(){
+    el("own-balance").textContent="尚未查询。";
+    el("own-chain-link").removeAttribute("href");
+    el("own-chain-link").hidden=true;
+    el("invite-history").replaceChildren();
+    el("member-announcements").replaceChildren();
+    el("own-reward-history").replaceChildren();
+    el("benefit-status").textContent="";
+    el("own-security").textContent="";
+  }
+  async function readOwn(action,displayResult,area){
+    if(!session||busy||(action!=="member_assets"&&!eligible))return;
+    const id=version;busy=true;render();say("正在读取…");
+    try{
+      await check(id);
+      if(Date.now()>=deadline)return expired();
+      const result=await post("wallet-member",{action,session});
+      await check(id);
+      if(id!==version||Date.now()>=deadline)return expired();
+      displayResult(result);
+      say("已更新。");
+    }catch(error){
+      if(id!==version)return;
+      if(error.message==="wallet")changed();
+      else if(error.status===401)expired();
+      else {area.textContent="暂时无法查询，请稍后再试。";say("未读到最新数据。");}
+    }finally{if(id===version){busy=false;render();}}
+  }
+  rewardsButton.onclick=()=>readOwn("member_reward_history",result=>{
+    const rows=result?.rewards,host=el("own-reward-history");
+    if(!Array.isArray(rows)||rows.length>50)throw Error();
+    const cards=rows.map(row=>{
+      if(typeof row.amount_raw!=="string"||!/^[1-9][0-9]{0,25}$/.test(row.amount_raw)||
+        !["prepared","confirmed"].includes(row.status)||!Number.isFinite(Date.parse(row.prepared_at)))throw Error();
+      const raw=BigInt(row.amount_raw),base=10n**18n;
+      if(raw>80000000n*base)throw Error();
+      const fraction=(raw%base).toString().padStart(18,"0").replace(/0+$/,"");
+      const card=document.createElement("article"),amount=document.createElement("h3"),meta=document.createElement("p");
+      amount.textContent=(raw/base).toLocaleString("zh-CN")+(fraction?"."+fraction:"")+" SO";
+      if(row.status==="confirmed"){
+        if(typeof row.tx_hash!=="string"||!/^0x[a-f0-9]{64}$/.test(row.tx_hash)||
+          !Number.isFinite(Date.parse(row.confirmed_at)))throw Error();
+        meta.textContent="发放凭证已核验 · "+date(row.confirmed_at);
+        const link=document.createElement("a");
+        link.href="https://bscscan.com/tx/"+row.tx_hash;link.target="_blank";link.rel="noopener noreferrer";link.textContent="查看 BscScan 交易";
+        card.append(amount,meta,link);
+      }else{
+        if(row.tx_hash!==null||row.confirmed_at!==null)throw Error();
+        meta.textContent="待核验，未确认发放 · "+date(row.prepared_at);card.append(amount,meta);
+      }
+      return card;
+    });
+    host.replaceChildren(...cards);
+    if(!cards.length)host.textContent="暂无邀请奖励记录。";
+  },el("own-reward-history"));
+  announcementsButton.onclick=()=>readOwn("member_announcements",result=>{
+    const rows=result?.announcements,host=el("member-announcements");
+    if(!Array.isArray(rows)||rows.length>30)throw Error();
+    const cards=rows.map(row=>{
+      if(typeof row.title!=="string"||typeof row.content!=="string"||!Number.isFinite(Date.parse(row.published_at)))throw Error();
+      const card=document.createElement("article"),h=document.createElement("h3"),p=document.createElement("p"),time=document.createElement("small");
+      h.textContent=row.title;p.textContent=row.content;p.style.whiteSpace="pre-wrap";p.style.overflowWrap="anywhere";time.textContent=date(row.published_at);card.append(h,time,p);return card;
+    });
+    host.replaceChildren(...cards);if(!cards.length)host.textContent="暂无已发布公告。";
+  },el("member-announcements"));
+  assetButton.onclick=()=>readOwn("member_assets",result=>{
+    const d=result?.balanceRaw,t=Date.parse(result?.checkedAt);
+    if(result?.wallet!==address||typeof d!=="string"||!/^(0|[1-9][0-9]{0,77})$/.test(d)||!Number.isFinite(t))throw Error();
+    const base=10n**18n,raw=BigInt(d),f=(raw%base).toString().padStart(18,"0").replace(/0+$/,"");
+    el("own-balance").textContent=(raw/base).toLocaleString("zh-CN")+(f?"."+f:"")+" SO · "+new Date(t).toLocaleString("zh-CN");
+    const link=el("own-chain-link");
+    link.href="https://bscscan.com/token/0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f?a="+encodeURIComponent(address);
+    link.hidden=false;
+  },el("own-balance"));
+  historyButton.onclick=()=>readOwn("member_invite_history",result=>{
+    const host=el("invite-history"),rows=result?.history;
+    if(!Array.isArray(rows)||rows.length>50)throw Error();
+    host.replaceChildren();
+    const state={used:"已使用",active:"有效",expired:"已过期",revoked:"已撤销"},status={pending:"待审核",approved:"已通过",rejected:"未通过"};
+    for(const row of rows){
+     if(!Object.hasOwn(state,row.state)||!Number.isFinite(Date.parse(row.created_at)))throw Error();
+     const p=document.createElement("p");p.textContent=date(row.created_at)+" · "+state[row.state]+(Object.hasOwn(status,row.application_status)?" · 申请"+status[row.application_status]:"");
+     host.append(p);
+    }
+    if(!rows.length)host.textContent="暂无邀请记录。";
+  },el("invite-history"));
   const fields = ["account", "reviewStatus", "submittedAt", "reviewedAt"];
   const names = {pending:"等待审核", approved:"已通过审核", rejected:"未通过审核", paid:"已标记发放"};
   const date = value => value ? new Date(value).toLocaleString("zh-CN", {hour12:false}) : "尚未审核";
@@ -20,6 +119,15 @@
     refresh.disabled = busy || !session;
     issue.disabled = busy || !session || !eligible;
     el("memberInvite").hidden = !session || !eligible;
+    el("invite-unavailable").hidden = !session || eligible;
+    assetButton.disabled=busy||!session;
+    historyButton.disabled=announcementsButton.disabled=rewardsButton.disabled=busy||!session||!eligible;
+    if(session&&!eligible){
+      el("member-announcements").textContent="通过会员审核后可查看官方公告。";
+      el("own-reward-history").textContent="通过会员审核后可查看邀请奖励记录。";
+    }
+    el("member-benefits-granted").hidden = !session || !eligible;
+    el("member-benefits-restricted").hidden = !session || eligible;
     const shop = el("memberShop");
     if (shop) shop.hidden = !session || !eligible;
     el("signIn").hidden = Boolean(session);
@@ -37,6 +145,8 @@
   function clear(message) {
     eligible = false;
     clearInvite();
+    clearOwnRead();
+    showMemberPage("account");
     version++;
     clearTimeout(timer);
     for (const event of ["accountsChanged", "chainChanged", "disconnect"]) {
@@ -102,6 +212,8 @@
     if (!eligible) clearInvite();
     el("account").textContent = address;
     el("reviewStatus").textContent = names[record.status];
+    el("benefit-status").textContent="当前会员状态："+names[record.status];
+    el("own-security").textContent="当前钱包已通过签名验证。账户状态："+names[record.status];
     el("submittedAt").textContent = date(record.created_at);
     el("reviewedAt").textContent = date(record.reviewed_at);
     say("我的注册申请");

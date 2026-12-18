@@ -1,0 +1,7 @@
+# Signed admin receipt confirmation entry
+
+Candidate stacked on #12 and #7. An existing administrator must sign into the current admin session and open a reviewed member record. The receipt input appears only when the backend advertises the feature. The user submits only that member's application ID and the hash of an already-existing transfer. The backend loads the prepared invitation reward, rechecks current admin authorization, independently verifies the chain receipt, and records its hash once. It never creates a reward, chooses its amount, or submits an on-chain transaction.
+
+Disabled by default. To stage, bundle `referral-receipt-route.mjs`, the #12 verifier, and the #7 policy alongside the existing `wallet-admin` handler, preserving their relative tree paths. Apply the reviewed #7 schema and #11 member-history prerequisites and update `console-read.sql` for audit display. Configure `SIDUO_REFERRAL_RECEIPT_RPC_URL` server-side only with an approved HTTPS BNB Smart Chain provider supporting the finalized tag; then explicitly enable `SIDUO_REFERRAL_RECEIPT_ENABLED=true` for staging. Do not enable on the formal site without separate validation. Disabling that switch removes the feature without touching existing records. Source: BNB Chain BSC introduction (https://docs.bnbchain.org/bnb-smart-chain/introduction/).
+
+Run `node supabase/releases/referral-receipt-entry/signed-entry.test.mjs` with Node 22.18+ and both prerequisite source modules present. It uses a simulated signed-session codec and simulated RPC, with no chain transactions.

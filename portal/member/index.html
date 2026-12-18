@@ -61,6 +61,9 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
 #memberShop h2,#memberInvite h2{margin:0;font-size:17px}
 #memberShop p,#memberInvite p{margin:6px 0 12px}
 #memberShop a{display:inline-block;text-decoration:none}
+#member-modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin:14px 0 20px}
+#member-modules button{margin:0}#member-modules button[aria-pressed=true]{background:var(--gold2);color:#182238;border-color:var(--gold2)}
+#invite-history p{border-top:1px solid var(--line);padding-top:8px;margin:8px 0}.member-hub-note{margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -112,19 +115,44 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
         <p class="note">使用 BNB Smart Chain 浏览器钱包。还没有申请？<a href="../../register.html">前往邀请注册</a></p>
       </div>
       <div id="memberView" hidden>
+        <nav id="member-modules" aria-label="会员中心模块"><button type="button" class="provider-choice" data-member-module="account" aria-pressed="true">账户资料</button><button type="button" class="provider-choice" data-member-module="assets" aria-pressed="false">我的资产</button><button type="button" class="provider-choice" data-member-module="rewards" aria-pressed="false">我的奖励</button><button type="button" class="provider-choice" data-member-module="invites" aria-pressed="false">邀请中心</button><button type="button" class="provider-choice" data-member-module="benefits" aria-pressed="false">会员权益</button><button type="button" class="provider-choice" data-member-module="messages" aria-pressed="false">消息中心</button><button type="button" class="provider-choice" data-member-module="security" aria-pressed="false">安全设置</button></nav>
+        <section data-member-section="account" aria-label="账户资料">
         <div class="walletbox"><div class="walletcopy"><strong>当前钱包</strong><span id="account"></span></div></div>
         <dl>
           <div><dt>申请状态</dt><dd id="reviewStatus"></dd></div>
-          <div><dt>提交时间</dt><dd id="submittedAt"></dd></div>
+          <div><dt>申请提交时间</dt><dd id="submittedAt"></dd></div>
           <div><dt>审核时间</dt><dd id="reviewedAt"></dd></div>
         </dl>
+        </section>
+        <section data-member-section="assets" hidden aria-label="我的资产"><h2>SO 链上余额</h2>
+          <p id="own-balance" class="wallet-state" role="status">尚未查询。</p>
+          <button class="provider-choice" id="read-own-balance" type="button">查询 SO 余额</button>
+          <a id="own-chain-link" href="#" hidden target="_blank" rel="noopener noreferrer">在 BscScan 查看链上 SO</a>
+          <p class="note">只读查询，不需要额外签名或转账。</p>
+        </section>
+        <section data-member-section="rewards" hidden aria-label="我的奖励"><h2>我的奖励</h2><p>这里只显示你的邀请奖励记录。待核验不代表已发放，也不计入钱包余额。</p><button id="read-rewards" type="button">刷新奖励记录</button><div id="own-reward-history" aria-live="polite"></div></section>
+        <section data-member-section="benefits" hidden aria-label="会员权益"><h2>会员权益</h2>
+          <p id="benefit-status" aria-live="polite"></p>
+          <p>会员等级：暂不分级。当前权益按审核状态开放。</p>
+          <p id="member-benefits-restricted" hidden>会员审核通过后，可使用个人邀请和会员商城。</p>
+          <div id="member-benefits-granted" hidden>
+            <p>可生成个人邀请链接、查看自己的邀请记录，并进入会员商城试运行。</p>
+            <p>开店和上架有各自的资格要求，以商城页面为准。会员审核通过不代表已获得 SO。</p>
+            <button type="button" class="provider-choice" id="member-benefits-invites">前往邀请中心</button>
+            <a class="provider-choice" href="../shop/">进入会员商城</a>
+          </div>
+        </section>
+        <section data-member-section="messages" hidden aria-label="消息中心"><h2>消息中心</h2><p>查看已发布的官方公告。个人系统通知暂未接入。</p><button id="read-announcements" type="button">刷新公告</button><div id="member-announcements" aria-live="polite"></div></section>
+        <section data-member-section="security" hidden aria-label="安全设置"><h2>安全设置</h2>
+          <p id="own-security"></p><p>只验证当前钱包。切换账户、切换网络、刷新或退出会结束本页登录。不要提供私钥或助记词。</p>
+        </section>
         <button class="provider-choice" id="refresh">刷新状态</button>
         <button class="provider-choice" id="logout">退出登录</button>
-        <section id="memberShop" hidden aria-label="会员商城">
+        <div data-member-section="account"><section id="memberShop" hidden aria-label="会员商城">
           <h2>会员商城</h2><p class="note">试运行期间不收款、不发货、不发放 SO。</p>
           <a class="provider-choice" href="../shop/">进入会员商城</a>
         </section>
-        <section id="memberInvite" hidden aria-label="会员邀请">
+        </div><div data-member-section="invites" hidden><section id="memberInvite" hidden aria-label="会员邀请">
           <h2>个人邀请</h2>
           <button class="provider-choice" id="inviteIssue" type="button" disabled>生成个人邀请链接</button>
           <p class="note">登录后无需再签名。同一时间只保留一个有效链接，3 小时内可用一次。朋友仍须提交申请并等待审核。</p>
@@ -134,13 +162,14 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
             <button class="provider-choice" id="inviteCopy" type="button">复制链接</button>
           </div>
           <p id="inviteNote" class="note" role="status" aria-live="polite"></p>
-        </section>
+          <h3>我的邀请记录</h3><button class="provider-choice" type="button" id="read-invite-history">查看最近邀请</button><div id="invite-history" aria-live="polite"></div>
+        </section><p class="note" id="invite-unavailable" hidden>审核通过后才可以看到邀请功能。</p></div>
         <p class="note">登录有效期为 5 分钟。刷新页面或切换钱包会退出本页。审核通过不会自动发放 SO。</p>
       </div>
     </div>
   </section>
   <footer>SIDUO Member Center · BNB Smart Chain</footer>
 </main>
-<script src="./member.js?v=member-invite-session-20261217" defer></script>
+<script src="./member.js?v=member-benefits-20261218" defer></script>
 </body>
 </html>

@@ -76,6 +76,12 @@ export async function createHostedIncomingPreview(config={}){
    }
    throw Error("UNEXPECTED_FIXTURE_METHOD");
   };
+  const url=new URL(req.url);
+  // The gateway may pass through the full path or strip /functions/v1.
+  if(["/wallet-shop-incoming-preview","/wallet-shop-incoming-preview/member"].includes(url.pathname)){
+   url.pathname="/functions/v1"+url.pathname;
+   req=new Request(url,req);
+  }
   return createIncomingPreviewApi({supabaseUrl:project,enabled:true,memberSessions,adminSessions,
    rpc,readRpc,recover:config.recover,allowFixtureHash,checkAdmission:createIncomingPreviewAdmission({rpc})})(req);
  };

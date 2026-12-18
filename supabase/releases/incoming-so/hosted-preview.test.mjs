@@ -50,6 +50,14 @@ try {
  assert.equal((await api("member",as,recent)).status,401);
  assert.equal((await api("member",os,recent)).status,401);
  assert.equal(calls.length,0);
+ const short=await handler(new Request(stage+"/wallet-shop-incoming-preview/member",{
+  method:"OPTIONS",headers:{origin}
+ }));
+ assert.equal(short.status,204);
+ const unknown=await handler(new Request(stage+"/wallet-shop-incoming-preview/member/extra",{
+  method:"OPTIONS",headers:{origin}
+ }));
+ assert.equal(unknown.status,404);
  const set=async(recipient,revision)=>{
   const intent={operation:"incoming_destination_admin_set",recipient,revision,
    nonce:crypto.randomUUID().replaceAll("-",""),issued:new Date().toISOString()};

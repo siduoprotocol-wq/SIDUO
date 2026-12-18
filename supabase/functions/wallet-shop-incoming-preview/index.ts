@@ -1,4 +1,4 @@
-import {createClient} from "jsr:@supabase/supabase-js@2.120.0";
+import {createClient} from "npm:@supabase/supabase-js@2.120.0";
 import {recoverMessageAddress} from "npm:viem@2.58.13";
 import {createHostedIncomingPreview,isHostedPreviewEnabled} from "../../releases/incoming-so/hosted-preview.mjs";
 

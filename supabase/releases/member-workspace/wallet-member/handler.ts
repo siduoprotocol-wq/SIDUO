@@ -30,7 +30,7 @@ export async function handleMember(req: Request): Promise<Response> {
     let session: string;
     let expires: number;
 
-    const readOwn=body.action==="member_assets"||body.action==="member_invite_history"||body.action==="member_announcements";
+    const readOwn=body.action==="member_assets"||body.action==="member_invite_history"||body.action==="member_announcements"||body.action==="member_reward_history";
     if(readOwn){
       if(Object.keys(body).some(k=>k!=="action"&&k!=="session")||typeof body.session!=="string"||body.session.length>2048)return fail(400);
       let user: string;
@@ -46,6 +46,11 @@ export async function handleMember(req: Request): Promise<Response> {
         const balanceRaw=await readMemberSo(user);
         if(balanceRaw===null)return fail(503);
         return reply({wallet:user,balanceRaw,checkedAt:new Date().toISOString()},200,origin);
+      }
+      if(body.action==="member_reward_history"){
+        const {data,error}=await db.rpc("member_own_referral_rewards",{p_member:user});
+        if(error)return fail(error.message==="MEMBER_REQUIRED"?403:503);
+        return reply({rewards:data},200,origin);
       }
       if(body.action==="member_announcements"){
         const {data,error}=await db.rpc("member_announcements_feed",{p_member:user});

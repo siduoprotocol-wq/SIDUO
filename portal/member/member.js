@@ -11,19 +11,20 @@
   const inviteStatus = msg => el("inviteNote").textContent = msg;
   let eligible=false;
   const pages=new Set(["account","assets","rewards","invites","benefits","messages","security"]);
-  const assetButton=el("read-own-balance"),historyButton=el("read-invite-history"),announcementsButton=el("read-announcements");
+  const assetButton=el("read-own-balance"),historyButton=el("read-invite-history"),announcementsButton=el("read-announcements"),rewardsButton=el("read-rewards");
   function showMemberPage(page){
     if(!pages.has(page))return;
     for(const button of document.querySelectorAll("[data-member-module]"))button.setAttribute("aria-pressed",String(button.dataset.memberModule===page));
     for(const panel of document.querySelectorAll("[data-member-section]"))panel.hidden=panel.dataset.memberSection!==page;
   }
-  for(const button of document.querySelectorAll("[data-member-module]"))button.onclick=()=>{const page=button.dataset.memberModule;showMemberPage(page);if(page==="messages"&&eligible)announcementsButton.click();};
+  for(const button of document.querySelectorAll("[data-member-module]"))button.onclick=()=>{const page=button.dataset.memberModule;showMemberPage(page);if(page==="messages"&&eligible)announcementsButton.click();if(page==="rewards"&&eligible)rewardsButton.click();};
   function clearOwnRead(){
     el("own-balance").textContent="尚未查询。";
     el("own-chain-link").removeAttribute("href");
     el("own-chain-link").hidden=true;
     el("invite-history").replaceChildren();
     el("member-announcements").replaceChildren();
+    el("own-reward-history").replaceChildren();
     el("benefit-status").textContent="";
     el("own-security").textContent="";
   }
@@ -45,6 +46,33 @@
       else {area.textContent="暂时无法查询，请稍后再试。";say("未读到最新数据。");}
     }finally{if(id===version){busy=false;render();}}
   }
+  rewardsButton.onclick=()=>readOwn("member_reward_history",result=>{
+    const rows=result?.rewards,host=el("own-reward-history");
+    if(!Array.isArray(rows)||rows.length>50)throw Error();
+    const cards=rows.map(row=>{
+      if(typeof row.amount_raw!=="string"||!/^[1-9][0-9]{0,25}$/.test(row.amount_raw)||
+        !["prepared","confirmed"].includes(row.status)||!Number.isFinite(Date.parse(row.prepared_at)))throw Error();
+      const raw=BigInt(row.amount_raw),base=10n**18n;
+      if(raw>80000000n*base)throw Error();
+      const fraction=(raw%base).toString().padStart(18,"0").replace(/0+$/,"");
+      const card=document.createElement("article"),amount=document.createElement("h3"),meta=document.createElement("p");
+      amount.textContent=(raw/base).toLocaleString("zh-CN")+(fraction?"."+fraction:"")+" SO";
+      if(row.status==="confirmed"){
+        if(typeof row.tx_hash!=="string"||!/^0x[a-f0-9]{64}$/.test(row.tx_hash)||
+          !Number.isFinite(Date.parse(row.confirmed_at)))throw Error();
+        meta.textContent="发放凭证已核验 · "+date(row.confirmed_at);
+        const link=document.createElement("a");
+        link.href="https://bscscan.com/tx/"+row.tx_hash;link.target="_blank";link.rel="noopener noreferrer";link.textContent="查看 BscScan 交易";
+        card.append(amount,meta,link);
+      }else{
+        if(row.tx_hash!==null||row.confirmed_at!==null)throw Error();
+        meta.textContent="待核验，未确认发放 · "+date(row.prepared_at);card.append(amount,meta);
+      }
+      return card;
+    });
+    host.replaceChildren(...cards);
+    if(!cards.length)host.textContent="暂无邀请奖励记录。";
+  },el("own-reward-history"));
   announcementsButton.onclick=()=>readOwn("member_announcements",result=>{
     const rows=result?.announcements,host=el("member-announcements");
     if(!Array.isArray(rows)||rows.length>30)throw Error();
@@ -88,8 +116,11 @@
     el("memberInvite").hidden = !session || !eligible;
     el("invite-unavailable").hidden = !session || eligible;
     assetButton.disabled=busy||!session;
-    historyButton.disabled=announcementsButton.disabled=busy||!session||!eligible;
-    if(session&&!eligible)el("member-announcements").textContent="通过会员审核后可查看官方公告。";
+    historyButton.disabled=announcementsButton.disabled=rewardsButton.disabled=busy||!session||!eligible;
+    if(session&&!eligible){
+      el("member-announcements").textContent="通过会员审核后可查看官方公告。";
+      el("own-reward-history").textContent="通过会员审核后可查看邀请奖励记录。";
+    }
     const shop = el("memberShop");
     if (shop) shop.hidden = !session || !eligible;
     el("signIn").hidden = Boolean(session);

@@ -65,3 +65,15 @@ RPC adapter, and do not enable the preview before staging permission and
 limit tests pass. There is one rolling state row per member and operation
 group, plus one global row per group; only the current minute is counted.
 No browser credentials have access to the state table or the limiter RPC.
+
+## Staging storefront overlay
+
+Run `python build-staging-shop-overlay.py <verified-staging-zip> <new-zip>`.
+The builder refuses a different baseline and defaults to disabled. It
+preserves the mobile-wallet test changes and every other staging route.
+After staged endpoint deployment and verification, the **separately
+authorized test publication** can use `--enable-fixtures` with the same
+baseline. The shop shows the panel only after its existing scoped login,
+tears it down on account/session changes, and uses fixed fixture values.
+No transfer call or arbitrary destination input is present. Do not deploy
+the local rehearsal server or point this overlay at a production database.

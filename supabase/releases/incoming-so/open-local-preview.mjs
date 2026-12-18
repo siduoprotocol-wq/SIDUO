@@ -1,10 +1,14 @@
 import {createServer} from "node:http";
 import {readFile} from "node:fs/promises";
+import {recoverMessageAddress} from "viem";
+import {generatePrivateKey,privateKeyToAccount} from "viem/accounts";
+import {incomingDestinationMessage} from "./admin-preview.mjs";
 import {PGlite} from "@electric-sql/pglite";
 import {createIncomingPreviewApi} from "./incoming-preview-api.mjs";
 import {createAdminSessions} from "../../functions/wallet-shop/admin-session.mjs";
 const db=new PGlite(),addr=x=>"0x"+x.repeat(40),hash=x=>"0x"+x.repeat(64);
-const admin=addr("1"),seller=addr("2"),other=addr("3"),a=addr("4"),b=addr("5"),tx=hash("6");
+const fixtureSigner=privateKeyToAccount(generatePrivateKey());
+const admin=fixtureSigner.address.toLowerCase(),seller=addr("2"),other=addr("3"),a=addr("4"),b=addr("5"),tx=hash("6");
 const rid="11111111-1111-4111-8111-111111111111", oid="22222222-2222-4222-8222-222222222222";
  await db.exec(`create role anon; create role authenticated; create role service_role;
   create schema siduo_shop_private; grant usage on schema siduo_shop_private to service_role;
@@ -15,11 +19,7 @@ const rid="11111111-1111-4111-8111-111111111111", oid="22222222-2222-4222-8222-2
   create function siduo_shop_private.member_id(text,boolean) returns uuid language sql as $$
   select case $1 when '${seller}' then '${rid}'::uuid when '${other}' then '${oid}'::uuid end $$;`);
  for(const file of ["destination.sql","receipt-ledger.sql","member-instructions.sql"]) await db.exec(await readFile(new URL(file,import.meta.url),"utf8"));
- let n=0;
- const set=(address,version)=>db.query("select public.incoming_so_destination_request($1,'incoming_destination_admin_set',$2,$3,clock_timestamp())",[admin,JSON.stringify([address,version]),String(++n).padStart(32,"0")]);
-
  await db.exec("set role service_role");
- await set(a,0);
  const token="0x0cd87a7812ea5e9b87a4b9fb7aa516d509673e3f", bh=hash("7"), topic=x=>"0x"+"0".repeat(24)+x.slice(2);
 
  const stage="https://vzqrbdgdbqfhunuthmiz.supabase.co",origin="https://staging.siduoprotocol.com", key=crypto.randomUUID()+crypto.randomUUID();
@@ -40,13 +40,14 @@ const rid="11111111-1111-4111-8111-111111111111", oid="22222222-2222-4222-8222-2
    if(name==="incoming_so_instruction_request") query=["select public.incoming_so_instruction_request($1,$2,$3,$4) as data",[p.p_actor,p.p_op,p.p_key,p.p_hash]];
    else if(name==="incoming_so_record_verified") query=["select public.incoming_so_record_verified($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) as data",
     [p.p_hash,p.p_log,p.p_token,p.p_sender,p.p_recipient,p.p_revision,p.p_amount,p.p_block,p.p_block_hash,p.p_time]];
+   else if(name==="incoming_so_destination_request") query=["select public.incoming_so_destination_request($1,$2,$3,$4,$5) as data",[p.p_actor,p.p_op,JSON.stringify(p.p_args),p.p_nonce,p.p_issued_at]];
    else if(name==="incoming_so_admin_receipts") query=["select public.incoming_so_admin_receipts($1) as data",[p.p_actor]];
    else throw Error("Unexpected RPC");
    return (await db.query(...query)).rows[0];
   }catch(e){return {error:{message:e.message}};}
  };
 const api=createIncomingPreviewApi({supabaseUrl:stage,enabled:true,memberSessions,adminSessions,rpc,readRpc,
- recover:async()=>{throw Error("Address changes are not enabled in the local preview");},
+ recover:recoverMessageAddress,
  checkAdmission:async()=>true}); // Local fixture only, never deploy.
 const root="/functions/v1/wallet-shop-incoming-preview";
 const html=await readFile(new URL("local-preview.html",import.meta.url),"utf8");
@@ -64,15 +65,28 @@ const server=createServer(async(req,res)=>{
   }
   let n=0;const buffers=[];
   for await(const part of req){n+=part.length;if(n>1024){reply(res,400,{error:"INVALID_INPUT"});return;}buffers.push(part);}
-  const body=JSON.parse(Buffer.concat(buffers).toString("utf8"));
+  let body=JSON.parse(Buffer.concat(buffers).toString("utf8"));
   if(req.url==="/fixture"&&Object.keys(body??{}).length===1&&body.operation==="finalize"){
    final=true;reply(res,200,{data:{final:true}});return;
   }
   if(req.url!=="/member-api"&&req.url!=="/admin-api"){reply(res,404,{error:"NOT_FOUND"});return;}
   const isMember=req.url==="/member-api";
-  // Allow only explicitly generated fixtures; never accept arbitrary real hashes or signed messages.
-  if((isMember&&body?.operation==="report"&&![tx,wrongTx].includes(body.hash))||
-     (!isMember&&body?.operation!=="incoming_admin_receipts")){
+  // Only the local test server can create a signed fixture intent. No external
+  // address, private key, signature or wallet approval is accepted.
+  if(!isMember&&body?.operation==="fixture_destination_set"){
+   if(Object.keys(body).length!==3||!["a","b","pause"].includes(body.choice)||
+      !Number.isSafeInteger(body.revision)||body.revision<0){
+    reply(res,400,{error:"INVALID_INPUT"});return;
+   }
+   const intent={operation:"incoming_destination_admin_set",recipient:{a,b,pause:null}[body.choice],
+    revision:body.revision,nonce:crypto.randomUUID().replaceAll("-",""),issued:new Date().toISOString()};
+   const signature=await fixtureSigner.signMessage({message:incomingDestinationMessage({...intent,actor:admin})});
+   body={...intent,signature};
+  }else if(!isMember&&!["incoming_admin_receipts","incoming_destination_admin_view"].includes(body?.operation)){
+   reply(res,400,{error:"FIXTURES_ONLY"});return;
+  }
+  // Accept only explicitly generated fake transaction hashes.
+  if(isMember&&body?.operation==="report"&&![tx,wrongTx].includes(body.hash)){
     reply(res,400,{error:"FIXTURES_ONLY"});return;
   }
   const outcome=await api(new Request(stage+root+(isMember?"/member":""),{method:"POST",body:JSON.stringify(body),

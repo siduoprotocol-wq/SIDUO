@@ -41,16 +41,21 @@ try{
  let member=await mount("/member"), admin=await mount("/admin");
  assert.equal(member.disabled("提交或复查凭证"),true);
  assert.match(admin.flatten(),/已确认到账：0 笔/);
+ await member.click("获取演练指引");assert.match(member.status(),/收款已暂停/);
+ await admin.click("设为测试钱包 A");assert.match(admin.flatten(),/当前模拟收款钱包：0x4{40}/);
  await member.click("获取演练指引");
  assert.match(member.flatten(),/模拟收款钱包：0x4{40}/);
  await member.click("提交或复查凭证");assert.match(member.status(),/等待模拟链上确认/);
+ await admin.click("换成测试钱包 B");assert.match(admin.flatten(),/当前模拟收款钱包：0x5{40}/);
  member=await mount("/member");assert.match(member.status(),/已恢复原演练指引/);
+ assert.match(member.flatten(),/模拟收款钱包：0x4{40}（历史指引，仅核验凭证）/);
+ await admin.click("暂停新收款");assert.match(admin.flatten(),/当前收款已暂停/);
  await member.click("模拟链上确认");
  member.select("wrong");await member.click("提交或复查凭证");assert.match(member.status(),/拒绝入账/);
  await admin.click("刷新到账记录");assert.match(admin.flatten(),/已确认到账：0 笔/);
  member.select("correct");
  for(let i=0;i<2;i++){await member.click("提交或复查凭证");assert.match(member.status(),/已确认到账/);}
- await admin.click("刷新到账记录");assert.match(admin.flatten(),/已确认到账：1 笔/);assert.match(admin.flatten(),/2 SO/);
+ await admin.click("刷新到账记录");assert.match(admin.flatten(),/已确认到账：1 笔/);assert.match(admin.flatten(),/2 SO/);assert.match(admin.flatten(),/收款钱包 0x4{40}/);
  console.log("PASS: executed actual page handlers over HTTP, restored original address, rejected wrong recipient, single administrator row");
 }finally{
  clearTimeout(deadline);

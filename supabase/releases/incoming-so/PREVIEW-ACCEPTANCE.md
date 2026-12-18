@@ -36,10 +36,11 @@ as part of this procedure.
 
 ## Local page walkthrough
 
-After installing the existing PGlite test dependency, run
-`node supabase/releases/incoming-so/open-local-preview.mjs` and open the
-loopback URL printed in the terminal. The member page only offers two fake
-receipts. The administrator page is read-only. Restarting the local preview
+In this directory, run `npm ci --ignore-scripts`, `npm test`, then
+`npm run preview` and open the loopback URL printed in the terminal. The
+member page only offers two fake receipts. The administrator page can choose
+fixture address A, choose B, or pause creation of instructions. The address
+change is signed with an ephemeral local test key, not a member's real wallet. Restarting the local preview
 clears the isolated database. Never host this localhost fixture on staging
 or production; it deliberately supplies synthetic scoped sessions.
 

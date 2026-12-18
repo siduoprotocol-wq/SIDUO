@@ -19,7 +19,7 @@ function add(tag,text,root=view){const el=document.createElement(tag);if(text!==
 let busy=false;const controls=[];
 function button(label,action){const b=add("button",label);controls.push(b);b.addEventListener("click",async()=>{
  if(busy)return;busy=true;controls.forEach(x=>x.disabled=true);msg("正在处理…");
- try{await action();}catch(e){msg(e.message==="INVALID_INPUT"?"演练参数无效。":"暂时无法完成，请重试。");}
+ try{await action();}catch(e){msg(({INVALID_INPUT:"演练参数无效。",INCOMING_COLLECTION_PAUSED:"收款已暂停，不能获取新指引。",INCOMING_DESTINATION_CHANGED:"收款设置已改变，请重新读取设置。" })[e.message]||"暂时无法完成，请重试。");}
  finally{busy=false;controls.forEach(x=>x.disabled=false);sync();}});return b;}
 function sync(){}
 async function api(operation,more={},path=admin?"/admin-api":"/member-api"){
@@ -28,6 +28,22 @@ async function api(operation,more={},path=admin?"/admin-api":"/member-api"){
 }
 const hashes={correct:"0x"+"6".repeat(64),wrong:"0x"+"9".repeat(64)};
 if(admin){
+ let configuration;
+ const label=add("p","读取模拟收款设置中…");
+ async function loadConfig(){
+  configuration=await api("incoming_destination_admin_view");
+  label.textContent=configuration.recipient?"当前模拟收款钱包："+configuration.recipient:"当前收款已暂停。";
+ }
+ async function configure(choice){
+  if(!configuration)await loadConfig();
+  try{await api("fixture_destination_set",{choice,revision:configuration.revision});}
+  catch(e){await loadConfig();throw e;}
+  await loadConfig();
+  msg(choice==="pause"?"已暂停新指引，历史凭证仍可核验。":"已更新模拟收款钱包，旧指引不变。");
+ }
+ button("设为测试钱包 A",()=>configure("a"));
+ button("换成测试钱包 B",()=>configure("b"));
+ button("暂停新收款",()=>configure("pause"));
  const ledger=add("section",undefined);ledger.setAttribute("aria-label","已确认到账记录");
  button("刷新到账记录",refresh);
  async function refresh(){
@@ -41,7 +57,7 @@ if(admin){
   msg("未确认或核验不匹配的凭证不会出现在台账。");
  }
  function formatSO(raw){const s=String(raw).padStart(19,"0"),frac=s.slice(-18).replace(/0+$/,"");return s.slice(0,-18)+(frac?"."+frac:"")+" SO";}
- await refresh().catch(()=>msg("暂时无法加载台账。"));
+ await Promise.all([loadConfig(),refresh()]).catch(()=>msg("暂时无法加载台账。"));
 }else{
  let instruction=null, requestKey=null;
  const destination=add("p","尚无演练指引。");
@@ -58,7 +74,7 @@ if(admin){
  });
  button("模拟链上确认",async()=>{await api("finalize",{},"/fixture");msg("模拟链上已确认，请提交或复查凭证。");});
  sync=()=>{submit.disabled=!instruction;};
- function render(row){instruction=row;destination.textContent="模拟收款钱包："+row.recipient;sync();}
+ function render(row){instruction=row;destination.textContent="模拟收款钱包："+row.recipient+(row.can_prepare_new_send?"":"（历史指引，仅核验凭证）");sync();}
  sync();
  try{
   const recent=await api("recent");if(recent.length){render(await api("resume",{id:recent[0].id}));msg("已恢复原演练指引。");}

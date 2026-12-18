@@ -28,7 +28,7 @@ summary{cursor:pointer}summary code{display:inline;margin:0}dd{margin:0 0 8px}dt
 #console-nav button[aria-pressed=true]{background:#ffcf58;color:#182238;border-color:#ffcf58}
 [data-areas][hidden]{display:none!important}#stats-view,#audit-view{margin-top:12px}
 </style>
-<script src="./admin.js?v=admin-workspace-20261218" defer></script>
+<script src="./admin.js?v=admin-announcements-20261218" defer></script>
 </head>
 <body><main>
 <nav><strong>SIDUO　/　管理后台</strong><a href="../../">返回官网</a></nav>
@@ -43,7 +43,15 @@ summary{cursor:pointer}summary code{display:inline;margin:0}dd{margin:0 0 8px}dt
 <div data-areas="audit" hidden><button id="audit-load" disabled>查看最近操作</button><div id="audit-view"></div></div>
 <div data-areas="reward-review" hidden>尚未开放奖励审核。审核与钱包发放是两个独立步骤。</div>
 <div data-areas="reward-records" hidden>尚未开放发放台账；核对链上转账成功后才会记为已发放。</div>
-<div data-areas="announcements" hidden>尚未开放公告编辑与发布。</div>
+<section data-areas="announcements" hidden aria-label="系统公告">
+ <button id="announcement-load" type="button">查看公告</button>
+ <div id="announcement-tools" hidden><form id="announcement-form">
+  <h3 id="announcement-editor">新建公告草稿</h3>
+  <p><label for="announcement-title">标题（最多 120 字）</label><br><input id="announcement-title" required maxlength="120" style="box-sizing:border-box;width:100%"></p>
+  <p><label for="announcement-content">正文（最多 4,000 字）</label><br><textarea id="announcement-content" required maxlength="4000" rows="6" style="box-sizing:border-box;width:100%;font:inherit"></textarea></p>
+  <div class="row"><button type="submit">保存草稿</button><button id="announcement-new" type="button">清空编辑</button></div>
+ </form><div id="announcement-list" style="overflow-wrap:anywhere"></div></div>
+</section>
 <p>仅限已授权的管理员钱包。通过申请不会发放 SO。</p><p id="admin-session" role="status">首次操作需签名登录。</p>
 <div id="notice" role="status" aria-live="polite">审核入口尚未开放。</div>
 <div data-areas="invites" hidden><section id="invite-result" hidden aria-label="一次性邀请码"><code id="invite-code"></code><p id="invite-expiry"></p><button id="invite-hide">隐藏邀请码</button></section>
@@ -60,3 +68,4 @@ summary{cursor:pointer}summary code{display:inline;margin:0}dd{margin:0 0 8px}dt
 <dialog id="confirm"><h2 id="question"></h2><p>请核对申请钱包或邀请码编号。确认的审核或撤销不能在此页反悔。</p><code id="identity"></code>
 <div class="row"><button id="cancel">取消</button><button id="sign" class="primary">确认操作</button></div></dialog>
 </main></body></html>
+

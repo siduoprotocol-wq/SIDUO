@@ -1,4 +1,4 @@
-create function public.admin_console_snapshot(p_admin text,p_view text,p_nonce text,p_issued_at timestamptz)
+create or replace function public.admin_console_snapshot(p_admin text,p_view text,p_nonce text,p_issued_at timestamptz)
 returns jsonb language plpgsql security definer set search_path=pg_catalog as $$
 declare actor_role text; result jsonb;
 begin
@@ -21,7 +21,7 @@ begin
  end if;
  select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc,x.id desc),'[]'::jsonb) into result from
   (select id,admin_wallet,action,created_at from public.admin_audit_log
-   where action in ('member_queue','member_approve','member_reject','member_directory','member_invite_issue','member_invite_list','member_invite_revoke','admin_permissions_enable_admin','admin_permissions_disable_admin')
+   where action in ('member_queue','member_approve','member_reject','member_directory','member_invite_issue','member_invite_list','member_invite_revoke','admin_permissions_enable_admin','admin_permissions_disable_admin','member_announcement_save','member_announcement_publish','member_announcement_archive')
    order by created_at desc,id desc limit 50) x;
  return jsonb_build_object('events',result);
 exception when unique_violation then raise exception 'REVIEW_CONFLICT';

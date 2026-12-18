@@ -31,15 +31,29 @@ export async function handleAdmin(req: Request): Promise<Response> {
     const nonce = session ? body.operation_nonce : body.nonce;
     const issued = session ? new Date().toISOString() : body.issued;
     if (typeof admin !== "string" || !address.test(admin) ||
-        typeof action !== "string" || !["queue","admin_stats","admin_audit","admin_permissions","member_directory","member_so_balance","approve","reject","invite_issue","invite_issue_3h","invite_list","invite_revoke"].includes(action) ||
+        typeof action !== "string" || !["queue","admin_stats","admin_audit","admin_permissions","announcement_list","announcement_save","announcement_publish","announcement_archive","member_directory","member_so_balance","approve","reject","invite_issue","invite_issue_3h","invite_list","invite_revoke"].includes(action) ||
         typeof nonce !== "string" || !/^[a-f0-9]{32}$/.test(nonce) ||
         typeof issued !== "string" || !Number.isFinite(Date.parse(issued)) ||
         new Date(issued).toISOString() !== issued || (!session && (typeof signature !== "string" ||
         !/^0x[a-fA-F0-9]{130}$/.test(signature)))) return fail(400);
     const isInvite = action === "invite_issue" || action === "invite_issue_3h";
     const isLedger = action === "invite_list" || action === "invite_revoke";
+    const announcementAction = action.startsWith("announcement_");
     if (action === "member_so_balance" && !session) return fail(401);
-    if (["admin_permissions","admin_stats","admin_audit"].includes(action) ? (id !== null || applicant !== null) :
+    if (announcementAction && action !== "announcement_list" && !session) return fail(401);
+    const note = body.announcement as Record<string,unknown> | undefined;
+    if (announcementAction) {
+      if (action === "announcement_list") { if(note!==undefined) return fail(400); }
+      else {
+        if (!note || typeof note !== "object" || Array.isArray(note) || Object.keys(note).some(k=>!["id","revision","title","content"].includes(k))) return fail(400);
+        if (note.id === null ? (action !== "announcement_save" || note.revision !== null) :
+          (typeof note.id !== "string" || !uuid.test(note.id) || typeof note.revision !== "number" || !Number.isSafeInteger(note.revision) || note.revision < 1 || note.revision >= 2147483647)) return fail(400);
+        if (action === "announcement_save" ? (typeof note.title !== "string" || typeof note.content !== "string" ||
+          !note.title.trim() || !note.content.trim() || [...note.title].length > 120 || [...note.content].length > 4000 ||
+          note.title.includes("\u0000") || note.content.includes("\u0000")) : (note.title!==undefined||note.content!==undefined)) return fail(400);
+      }
+    } else if (note!==undefined) return fail(400);
+    if (announcementAction || ["admin_permissions","admin_stats","admin_audit"].includes(action) ? (id !== null || applicant !== null) :
         action === "member_so_balance" ? (id !== null || typeof applicant !== "string" || !address.test(applicant)) :
         action === "member_directory" ? (id !== null || (applicant !== null && (typeof applicant !== "string" || !address.test(applicant)))) :
         (action === "queue" || isInvite || action === "invite_list") ? (id !== null || applicant !== null) :
@@ -68,6 +82,14 @@ export async function handleAdmin(req: Request): Promise<Response> {
       return reply(renewed ? {result,session:renewed} : {result},200,origin);
     }
     const db = createClient(endpoint,key,{auth:{autoRefreshToken:false,persistSession:false}});
+    if(announcementAction){
+      const {data,error}=await db.rpc("admin_member_announcements",{
+        p_actor:admin,p_action:action.slice("announcement_".length),p_id:note?.id??null,p_revision:note?.revision??null,
+        p_title:note?.title??null,p_content:note?.content??null,p_nonce:nonce,
+      });
+      if(error)return fail(error.message==="SUPER_ADMIN_REQUIRED"?403:error.message==="ANNOUNCEMENT_CONFLICT"?409:error.message==="ANNOUNCEMENT_INPUT"?400:503);
+      return success(data);
+    }
     if(action==="admin_stats"||action==="admin_audit"){
       const {data,error}=await db.rpc("admin_console_snapshot",{
         p_admin:admin,p_view:action==="admin_stats"?"stats":"audit",p_nonce:nonce,p_issued_at:issued,
@@ -155,3 +177,4 @@ export async function handleAdmin(req: Request): Promise<Response> {
     return success(data);
   } catch { return fail(503); }
 }
+

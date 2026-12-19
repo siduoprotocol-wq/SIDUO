@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import {rewardPreviewAuth} from "./reward-preview-auth.mjs";
+const {recoverMessageAddress}=await import(process.env.VIEM_MODULE||"viem");
+const {privateKeyToAccount}=await import(process.env.VIEM_ACCOUNTS||"viem/accounts");
+// Deterministic test keys only; no connection to a wallet or network.
+const aw=privateKeyToAccount("0x"+"1".repeat(64)),mw=privateKeyToAccount("0x"+"2".repeat(64));
+const adminWallet=aw.address.toLowerCase(),memberWallet=mw.address.toLowerCase();
+const origin="https://reward-payout-qa.siduo-staging.pages.dev",endpoint="https://vzqrbdgdbqfhunuthmiz.supabase.co";
+let now=1700000000000, c=null;
+const sessions=new Map();
+const store={issue:async x=>{c=x;},load:async()=>c,activate:async x=>{
+ if(c?.nonce!==x.nonce||c.expiresAt<=now)return false;
+ c=null;sessions.set(x.tokenDigest,{actor:x.actor,role:x.role,expiresAt:now+x.ttlSeconds*1000});return true;
+},session:async key=>sessions.get(key)};
+const auth=rewardPreviewAuth({origin,endpoint,enabled:"enabled",adminWallet,memberWallet,store,recoverMessageAddress,now:()=>now});
+const start=()=>auth.challenge({actor:adminWallet,role:"admin"});
+assert.equal((await auth.challenge({actor:memberWallet,role:"admin"})).status,400);
+const wrong=rewardPreviewAuth({origin:"https://siduoprotocol.com",endpoint,enabled:"enabled",adminWallet,memberWallet,store,recoverMessageAddress});
+assert.equal((await wrong.challenge({actor:adminWallet,role:"admin"})).status,403);
+const a=await start(),b=await start();
+assert.match(b.message,/Chain ID: 97/);assert.match(b.message,/No token transfer or approval/);
+const input={actor:adminWallet,role:"admin",nonce:b.nonce,signature:await aw.signMessage({message:b.message})};
+assert.equal((await auth.login({...input,nonce:a.nonce})).status,401);
+assert.equal((await auth.login({...input,signature:await mw.signMessage({message:b.message})})).status,401);
+assert.equal((await auth.login({...input,signature:await aw.signMessage({message:b.message.replace("Chain ID: 97","Chain ID: 56")})})).status,401);
+const both=await Promise.all([auth.login(input),auth.login(input)]);
+assert.deepEqual(both.map(r=>r.status).sort(),[200,401]);
+const {token}=both.find(x=>x.status===200);
+assert.equal(sessions.has(token),false);
+const context={origin,endpoint,scope:"reward-preview-admin"};
+assert.equal((await auth.validateSession(token,context)).actor,adminWallet);
+assert.equal(await auth.validateSession(token,{...context,scope:"reward-preview-member"}),null);
+assert.equal(await auth.validateSession(token,{...context,origin:"https://staging.siduoprotocol.com"}),null);
+now+=600001;
+assert.equal(await auth.validateSession(token,context),null);
+console.log("PASS: viem-backed wallet signature, one-use challenge, preview role/domain binding and expiry");

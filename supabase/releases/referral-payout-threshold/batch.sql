@@ -1,0 +1,98 @@
+-- Isolated payout candidate. Not part of a deployed migration.
+-- The trusted application must authenticate the admin/member and verify finality before calling
+-- these functions. No access for browser roles. No signing or broadcasting here.
+create schema siduo_referral_batch;
+revoke all on schema siduo_referral_batch from public, anon, authenticated;
+grant usage on schema siduo_referral_batch to service_role;
+
+create table siduo_referral_batch.settings (
+  singleton boolean primary key default true check (singleton),
+  threshold_raw numeric(78,0) check (threshold_raw > 0),
+  revision bigint not null default 0 check (revision>=0)
+);
+insert into siduo_referral_batch.settings default values;
+
+create table siduo_referral_batch.batches (
+  id uuid primary key,
+  recipient text not null check(recipient ~ '^0x[0-9a-f]{40}$'),
+  payer text not null check(payer ~ '^0x[0-9a-f]{40}$' and payer<>recipient),
+  token text not null check(token ~ '^0x[0-9a-f]{40}$'),
+  chain bigint not null check(chain>0),
+  amount_raw numeric(78,0) not null check(amount_raw>0),
+  threshold_raw numeric(78,0) not null check(threshold_raw>0),
+  revision bigint not null,
+  after_block bigint not null check(after_block>=0),
+  created_at timestamptz not null default now(),
+  tx text check(tx ~ '^0x[0-9a-f]{64}$'),
+  paid_at timestamptz,
+  check ((tx is null) = (paid_at is null)),
+  unique(chain,tx)
+);
+create unique index referral_one_pending_batch on siduo_referral_batch.batches(recipient) where paid_at is null;
+create table siduo_referral_batch.credits (
+  invitee_id uuid primary key,
+  recipient text not null check(recipient ~ '^0x[0-9a-f]{40}$'),
+  amount_raw numeric(78,0) not null check(amount_raw>0),
+  batch_id uuid references siduo_referral_batch.batches(id)
+);
+create index referral_unallocated_by_recipient on siduo_referral_batch.credits(recipient) where batch_id is null;
+create index referral_credits_in_batch on siduo_referral_batch.credits(batch_id);
+
+alter table siduo_referral_batch.settings enable row level security;
+alter table siduo_referral_batch.batches enable row level security;
+alter table siduo_referral_batch.credits enable row level security;
+-- Explicit table privileges for the trusted backend only. Browser roles receive none.
+grant select,update on siduo_referral_batch.settings to service_role;
+grant select,insert,update on siduo_referral_batch.batches to service_role;
+grant select,insert,update on siduo_referral_batch.credits to service_role;
+
+create function siduo_referral_batch.reserve(p_id uuid,p_recipient text,p_payer text,p_token text,p_chain bigint,p_revision bigint,p_after_block bigint)
+returns siduo_referral_batch.batches language plpgsql security invoker set search_path=pg_catalog as $$
+declare s siduo_referral_batch.settings; b siduo_referral_batch.batches; ids uuid[]; total numeric;
+begin
+  if p_id is null or p_recipient is null or p_revision is null or p_after_block is null or p_after_block<0 then raise exception 'REWARD_INPUT'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('siduo-referral:'||p_recipient,0));
+  select * into b from siduo_referral_batch.batches where id=p_id;
+  if found then
+    if (b.recipient,b.payer,b.token,b.chain,b.revision) is distinct from
+       (p_recipient,p_payer,p_token,p_chain,p_revision) then raise exception 'REFERRAL_REQUEST_CONFLICT'; end if;
+    return b;
+  end if;
+  if exists (select 1 from siduo_referral_batch.batches where recipient=p_recipient and paid_at is null) then
+    raise exception 'REFERRAL_IN_FLIGHT';
+  end if;
+  select * into s from siduo_referral_batch.settings where singleton for share;
+  if s.threshold_raw is null then raise exception 'REFERRAL_THRESHOLD_UNSET'; end if;
+  if s.revision<>p_revision then raise exception 'REFERRAL_SETTINGS_CHANGED'; end if;
+  select array_agg(invitee_id),coalesce(sum(amount_raw),0) into ids,total
+    from siduo_referral_batch.credits where recipient=p_recipient and batch_id is null;
+  if total<s.threshold_raw then raise exception 'REFERRAL_BELOW_THRESHOLD'; end if;
+  if total>=115792089237316195423570985008687907853269984665640564039457584007913129639936::numeric then raise exception 'REFERRAL_AMOUNT_OVERFLOW'; end if;
+  insert into siduo_referral_batch.batches(id,recipient,payer,token,chain,amount_raw,threshold_raw,revision,after_block)
+    values(p_id,p_recipient,p_payer,p_token,p_chain,total,s.threshold_raw,s.revision,p_after_block) returning * into b;
+  update siduo_referral_batch.credits set batch_id=b.id where invitee_id=any(ids) and batch_id is null;
+  return b;
+end $$;
+
+-- Privileged boundary: these fields must come from a trusted finalized-receipt verifier,
+-- never directly from a wallet callback, browser, or transaction-hash form.
+create function siduo_referral_batch.record_verified(p_id uuid,p_chain bigint,p_token text,p_payer text,
+ p_recipient text,p_raw numeric,p_tx text,p_block bigint)
+returns siduo_referral_batch.batches language plpgsql security invoker set search_path=pg_catalog as $$
+declare b siduo_referral_batch.batches;
+begin
+  select * into b from siduo_referral_batch.batches where id=p_id for update;
+  if not found then raise exception 'REFERRAL_BATCH_UNKNOWN'; end if;
+  if p_block is null or p_block<=b.after_block or p_tx is null or p_tx !~ '^0x[0-9a-f]{64}$' or
+    (b.chain,b.token,b.payer,b.recipient,b.amount_raw) is distinct from
+    (p_chain,p_token,p_payer,p_recipient,p_raw) then raise exception 'REFERRAL_RECEIPT_MISMATCH'; end if;
+  if b.tx is not null then
+    if b.tx<>p_tx then raise exception 'REFERRAL_ALREADY_PAID'; end if;
+    return b;
+  end if;
+  update siduo_referral_batch.batches set tx=p_tx,paid_at=clock_timestamp() where id=b.id returning * into b;
+  return b;
+exception when unique_violation then raise exception 'REFERRAL_RECEIPT_USED';
+end $$;
+revoke all on all functions in schema siduo_referral_batch from public,anon,authenticated;
+grant execute on all functions in schema siduo_referral_batch to service_role;

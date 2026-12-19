@@ -1,0 +1,30 @@
+import * as mod from "./reference-price-history.mjs";
+export function test({priceView,renderReferencePrice}){
+ const now="2026-12-19T08:00:00.000Z", old="2026-12-18T08:00:00.000Z", half="2026-12-18T20:00:00.000Z";
+ const p=(price,at)=>({price,at});
+ const feed=(a,b)=>({source:"platform_admin",quoteCurrency:"USDT",asOf:now,current:a,baseline24h:b,points:a?[p("1",old),a]:[]});
+ let n=0;const ok=x=>{if(!x)throw Error("assertion "+(n+1));n++};
+ const throws=f=>{try{f();return false;}catch{return true;}};
+ ok(priceView(feed(null,null)).display==="暂无参考价");
+ ok(priceView(feed(p("1.25",now),p("1",old))).change24h==="+25.00%");
+ ok(priceView(feed(p("0.8",now),p("1",old))).change24h==="-20.00%");
+ ok(priceView(feed(p("1",now),p("1",old))).change24h==="0.00%");
+ ok(priceView(feed(p("1",now),null)).change24h===null);
+ ok(priceView(feed(p("1.2",now),p("1",old))).path==="M10.00 100.00 H310.00V10.00");
+ ok(priceView({...feed(p("1",now),null),points:[p("1",now)]}).path===null);
+ ok(priceView({...feed(p("1",now),null),points:[]}).path===null);
+ ok(priceView(feed(p("1.000000000001",now),p("1",old))).change24h==="0.00%");
+ ok(throws(()=>priceView(feed(p("1",now),p("1",half)))));
+ ok(throws(()=>priceView(feed(p("0",now),p("1",old)))));
+ ok(throws(()=>priceView({...feed(p("1",now),null),points:[p("1.1",now)]})));
+ ok(throws(()=>priceView({...feed(p("1",now),null),source:"market"})));
+ const make=()=>({attrs:{},children:[],setAttribute(k,v){this.attrs[k]=v;},append(...a){this.children.push(...a);},replaceChildren(...a){this.children=a;}});
+ const doc={createElement:make,createElementNS:make}, host=make();
+ renderReferencePrice(host,feed(p("1.25",now),p("1",old)),doc);
+ ok(host.children[2].textContent.endsWith("+25.00%"));
+ ok(host.children[3].attrs.role==="img");
+ renderReferencePrice(host,feed(null,null),doc);
+ ok(host.children[2].textContent.includes("暂无可比数据")&&host.children.length===4);
+ return n;
+}
+console.log("PASS: "+test(mod));

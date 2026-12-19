@@ -1,4 +1,5 @@
 "use strict";
+const api="https://vzqrbdgdbqfhunuthmiz.supabase.co/functions/v1/reward-payout-qa";
 const el=id=>document.getElementById(id);
 let session,actor,role,plan,busy=false;
 const wallet=(method,params=[])=>window.ethereum.request({method,params});
@@ -19,12 +20,12 @@ async function post(path,body){
   await check();
   headers.Authorization="Bearer "+session;
  }
- const res=await fetch(path,{method:"POST",headers,body:JSON.stringify(body)});
+ const res=await fetch(api+path,{credentials:"omit",redirect:"error",method:"POST",headers,body:JSON.stringify(body)});
  if(!res.ok){
   if(res.status===401)reset();
   throw Error("Request failed ("+res.status+"). Refresh or sign in again. Never repeat a wallet transfer.");
  }
- return res.json();
+ return res.status===204?null:res.json();
 }
 function bind(id,fn){
  el(id).onclick=async()=>{
@@ -76,3 +77,14 @@ bind("receipt",async()=>{
  await refresh();
  return result.state;
 });
+async function startup(){
+ reset();
+ el("notice").textContent="Preview locked";
+ if(location.origin!=="https://reward-payout-qa.siduo-staging.pages.dev")return;
+ try{
+  await post("/status",{});
+  el("login").disabled=false;
+  el("notice").textContent="Sign in to view rewards.";
+ }catch{}
+}
+startup();

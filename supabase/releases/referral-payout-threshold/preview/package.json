@@ -1,1 +1,1 @@
-{"private":true,"type":"module","scripts":{"build":"esbuild worker.js --bundle --format=esm --loader:.html=text --outfile=dist/_worker.js","test":"npm run build && node --test *.test.js"},"dependencies":{"viem":"2.58.14"},"devDependencies":{"@electric-sql/pglite":"0.6.3","esbuild":"0.28.2","jsdom":"31.3.0"}}
+{"private":true,"type":"module","scripts":{"build":"node build.js","test":"npm run build && node --test *.test.js"},"dependencies":{"viem":"2.58.14"},"devDependencies":{"@electric-sql/pglite":"0.6.3","esbuild":"0.28.2","jsdom":"31.3.0"}}

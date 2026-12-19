@@ -6,30 +6,28 @@ import {previewHandoff} from "../stage-wallet-handoff.mjs";
 import {previewSettlement} from "../stage-receipt-settlement.mjs";
 import {stageSettlementDb} from "../stage-settlement-db.mjs";
 import {testReader} from "../stage-settlement-admin-route.mjs";
-import html from "./index.html";
-import client from "./client.txt";
+
 
 const site="https://reward-payout-qa.siduo-staging.pages.dev";
 const dbUrl="https://vzqrbdgdbqfhunuthmiz.supabase.co";
-const headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff",
- "Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"};
+const headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Vary":"Origin"};
+const cors={"Access-Control-Allow-Origin":site,"Access-Control-Allow-Methods":"POST, OPTIONS",
+ "Access-Control-Allow-Headers":"content-type, authorization"};
 const fail=status=>new Response(null,{status,headers});
 const address=x=>typeof x==="string"&&/^0x[0-9a-f]{40}$/.test(x)&&!/^0x0{40}$/.test(x);
 
 async function handle(req,env){
- const {origin:host,pathname}=new URL(req.url);
- if(host!==site)return fail(403);
- if(req.method==="GET"){
-  if(pathname==="/")return new Response(html,{headers:{...headers,"Content-Type":"text/html;charset=utf-8"}});
-  if(pathname==="/client.js")return new Response(client,{headers:{...headers,"Content-Type":"text/javascript;charset=utf-8"}});
-  return fail(404);
- }
+ const path=new URL(req.url).pathname;
+ const pathname=path.replace(/^\/(?:functions\/v1\/)?reward-payout-qa(?=\/)/,"");
+ if(path===pathname||!["/status","/challenge","/login","/reward"].includes(pathname))return fail(404);
+ if(req.method==="OPTIONS")return fail(204);
  const origin=req.headers.get("Origin");
- const {QA_DB:endpoint,QA_ENABLED:enabled,QA_ADMIN:adminWallet,QA_MEMBER:memberWallet,
-  QA_WRITES:writesEnabled,QA_SERVICE_KEY:key,QA_TOKEN:token,QA_RAW:amountRaw,QA_BATCH:batchId}=env;
+ const {SUPABASE_URL:endpoint,QA_ENABLED:enabled,QA_ADMIN:adminWallet,QA_MEMBER:memberWallet,
+  QA_WRITES:writesEnabled,SUPABASE_SERVICE_ROLE_KEY:key,QA_TOKEN:token,QA_RAW:amountRaw,QA_BATCH:batchId}=env;
  if(origin!==site||endpoint!==dbUrl)return fail(403);
  if(req.method!=="POST")return fail(405);
  if(enabled!=="enabled"||!key||!address(adminWallet)||!address(memberWallet)||adminWallet===memberWallet)return fail(503);
+ if(pathname==="/status")return fail(204);
  const rpc=async(name,args)=>{
   const res=await fetch(endpoint+"/rest/v1/rpc/"+name,{method:"POST",redirect:"error",
    headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},
@@ -91,4 +89,11 @@ async function handle(req,env){
  return createRewardPreviewBoundary({...options,writesEnabled:ready?"enabled":"disabled",
   validateSession:auth.validateSession,dispatch})(req);
 }
-export default {async fetch(req,env){try{return await handle(req,env);}catch{return fail(503);}}};
+export default {async fetch(req,env){
+ // The gateway may rewrite the host. Bind the project via the injected runtime URL.
+ if(req.headers.get("Origin")!==site||env.SUPABASE_URL!==dbUrl)return fail(403);
+ let res;
+ try{res=await handle(req,env);}catch{res=fail(503);}
+ for(const [k,v] of Object.entries(cors))res.headers.set(k,v);
+ return res;
+}};

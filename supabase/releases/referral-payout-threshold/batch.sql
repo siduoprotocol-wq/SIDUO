@@ -23,12 +23,16 @@ create table siduo_referral_batch.batches (
   revision bigint not null,
   after_block bigint not null check(after_block>=0),
   created_at timestamptz not null default now(),
+  dispatched_at timestamptz,
+  cancelled_at timestamptz,
   tx text check(tx ~ '^0x[0-9a-f]{64}$'),
   paid_at timestamptz,
   check ((tx is null) = (paid_at is null)),
+  check (paid_at is null or dispatched_at is not null),
+  check (cancelled_at is null or (dispatched_at is null and paid_at is null)),
   unique(chain,tx)
 );
-create unique index referral_one_pending_batch on siduo_referral_batch.batches(recipient) where paid_at is null;
+create unique index referral_one_pending_batch on siduo_referral_batch.batches(recipient) where paid_at is null and cancelled_at is null;
 create table siduo_referral_batch.credits (
   invitee_id uuid primary key,
   recipient text not null check(recipient ~ '^0x[0-9a-f]{40}$'),
@@ -58,7 +62,7 @@ begin
        (p_recipient,p_payer,p_token,p_chain,p_revision) then raise exception 'REFERRAL_REQUEST_CONFLICT'; end if;
     return b;
   end if;
-  if exists (select 1 from siduo_referral_batch.batches where recipient=p_recipient and paid_at is null) then
+  if exists (select 1 from siduo_referral_batch.batches where recipient=p_recipient and paid_at is null and cancelled_at is null) then
     raise exception 'REFERRAL_IN_FLIGHT';
   end if;
   select * into s from siduo_referral_batch.settings where singleton for share;
@@ -74,6 +78,31 @@ begin
   return b;
 end $$;
 
+-- Persist one handoff before exposing a wallet send request. Do not replay on timeout.
+create function siduo_referral_batch.begin_wallet_request(p_id uuid)
+returns siduo_referral_batch.batches language plpgsql security invoker set search_path=pg_catalog as $$
+declare b siduo_referral_batch.batches;
+begin
+  update siduo_referral_batch.batches set dispatched_at=clock_timestamp()
+   where id=p_id and dispatched_at is null and cancelled_at is null returning * into b;
+  if not found then raise exception 'REFERRAL_WALLET_REQUEST_UNAVAILABLE'; end if;
+  return b;
+end $$;
+
+-- Release only when a wallet request provably has not been handed off.
+create function siduo_referral_batch.cancel_before_wallet_request(p_id uuid)
+returns siduo_referral_batch.batches language plpgsql security invoker set search_path=pg_catalog as $$
+declare b siduo_referral_batch.batches;
+begin
+  select * into b from siduo_referral_batch.batches where id=p_id for update;
+  if not found then raise exception 'REFERRAL_BATCH_UNKNOWN'; end if;
+  if b.dispatched_at is not null then raise exception 'REFERRAL_RECONCILIATION_REQUIRED'; end if;
+  if b.cancelled_at is not null then return b; end if;
+  update siduo_referral_batch.batches set cancelled_at=clock_timestamp() where id=p_id returning * into b;
+  update siduo_referral_batch.credits set batch_id=null where batch_id=p_id;
+  return b;
+end $$;
+
 -- Privileged boundary: these fields must come from a trusted finalized-receipt verifier,
 -- never directly from a wallet callback, browser, or transaction-hash form.
 create function siduo_referral_batch.record_verified(p_id uuid,p_chain bigint,p_token text,p_payer text,
@@ -83,6 +112,7 @@ declare b siduo_referral_batch.batches;
 begin
   select * into b from siduo_referral_batch.batches where id=p_id for update;
   if not found then raise exception 'REFERRAL_BATCH_UNKNOWN'; end if;
+  if b.dispatched_at is null then raise exception 'REFERRAL_WALLET_REQUEST_NOT_OPEN'; end if;
   if p_block is null or p_block<=b.after_block or p_tx is null or p_tx !~ '^0x[0-9a-f]{64}$' or
     (b.chain,b.token,b.payer,b.recipient,b.amount_raw) is distinct from
     (p_chain,p_token,p_payer,p_recipient,p_raw) then raise exception 'REFERRAL_RECEIPT_MISMATCH'; end if;

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIDUO · Reward preview</title>
+<style>
+body{max-width:48rem;margin:6vh auto;padding:1rem;background:#f1f5f4;color:#123932;font:17px/1.5 system-ui}
+section,pre{padding:1rem;background:white;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+button,select,input{font:inherit;padding:.55rem;border-radius:6px;border:1px solid #789;margin:.25rem 0}
+button{background:#166457;color:white;cursor:pointer}button:disabled{opacity:.5}input{width:95%}
+</style>
+<strong>SIDUO / BNB Smart Chain testnet · 97</strong>
+<h1>Referral rewards</h1>
+<p>Test wallets only. Login requests a message signature. This page never sends a transaction. All amounts are raw token units.</p>
+<section>
+<select aria-label="Role" id="role"><option>member</option><option>admin</option></select>
+<button id="login">Sign in with wallet</button>
+<button id="refresh" disabled>Refresh</button>
+<div id="notice" role="status"></div>
+</section>
+<pre id="view">Sign in to see reward history.</pre>
+<section id="actions" hidden>
+<button id="handoff" disabled>Release unsigned details once</button>
+<pre id="details"></pre>
+<label>Existing test transaction hash<input id="hash" autocomplete="off"></label>
+<button id="receipt" disabled>Verify receipt</button>
+</section>
+<script src="/client.js"></script></html>

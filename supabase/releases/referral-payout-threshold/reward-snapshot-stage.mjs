@@ -5,8 +5,16 @@ const amount=/^(0|[1-9][0-9]{0,80})$/;
 const uuid=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const tx=/^0x[0-9a-f]{64}$/;
 export function isStage(origin, endpoint) { return origin===STAGE_ORIGIN && endpoint===STAGE_URL; }
-export async function rewardSnapshot({origin,endpoint,mode,verifiedActor,recipient,rpc}) {
-  if(!isStage(origin,endpoint))return {status:403};
+export async function rewardSnapshot(args) {
+  if(args.origin!=="https://staging.siduoprotocol.com")return {status:403};
+  return run(args);
+}
+export async function previewSnapshot(args) {
+  if(args.origin!=="https://reward-payout-qa.siduo-staging.pages.dev")return {status:403};
+  return run(args);
+}
+async function run({endpoint,mode,verifiedActor,recipient,rpc}) {
+  if(endpoint!=="https://vzqrbdgdbqfhunuthmiz.supabase.co")return {status:403};
   if(typeof verifiedActor!=="string"||!address.test(verifiedActor))return {status:401};
   if(!["member","admin"].includes(mode))return {status:400};
   if(mode==="member"&&recipient!==undefined)return {status:400};

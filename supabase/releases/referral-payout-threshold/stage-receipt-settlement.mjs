@@ -3,9 +3,17 @@ const addr=/^0x[0-9a-f]{40}$/,uuid=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 const is=(re,v)=>typeof v==="string"&&re.test(v);
 const date=v=>typeof v==="string"&&Number.isFinite(Date.parse(v));
 // Adapter dependencies must enforce active administrator access during the write transaction.
-export async function settleStageReferral({origin,endpoint,verifiedActor,body,configuredTestToken,readRpc,db}){
+export async function settleStageReferral(args) {
+  if(args.origin!=="https://staging.siduoprotocol.com")return {status:403};
+  return run(args);
+}
+export async function previewSettlement(args) {
+  if(args.origin!=="https://reward-payout-qa.siduo-staging.pages.dev")return {status:403};
+  return run(args);
+}
+async function run({endpoint,verifiedActor,body,configuredTestToken,readRpc,db}){
+  if(endpoint!=="https://vzqrbdgdbqfhunuthmiz.supabase.co")return {status:403};
  const fail=status=>({status});
- if(origin!=="https://staging.siduoprotocol.com"||endpoint!=="https://vzqrbdgdbqfhunuthmiz.supabase.co")return fail(403);
  if(!is(addr,verifiedActor))return fail(401);
  if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).length!==2||!is(uuid,body.batchId)||!is(hash,body.txHash))return fail(400);
  if(!is(addr,configuredTestToken)||/^0x0{40}$/.test(configuredTestToken)||configuredTestToken==="0x0cd87a7812ea5e9b87a4b9fb7aa516d509673e3f")return fail(503);

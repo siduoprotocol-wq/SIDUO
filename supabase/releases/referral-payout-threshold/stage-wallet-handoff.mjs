@@ -2,8 +2,16 @@ const addr=/^0x[0-9a-f]{40}$/, uuid=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$
 const validAddress=v=>typeof v==="string"&&addr.test(v)&&v!=="0x"+"0".repeat(40);
 const validAmount=v=>typeof v==="string"&&/^[1-9][0-9]{0,77}$/.test(v)&&BigInt(v)<1n<<256n;
 const so="0x0cd87a7812ea5e9b87a4b9fb7aa516d509673e3f";
-export async function prepareTestWalletHandoff({origin,endpoint,enabled,actor,preview,config,dbRpc}){
- if(origin!=="https://staging.siduoprotocol.com"||endpoint!=="https://vzqrbdgdbqfhunuthmiz.supabase.co")return {status:403};
+export async function prepareTestWalletHandoff(args) {
+  if(args.origin!=="https://staging.siduoprotocol.com")return {status:403};
+  return run(args);
+}
+export async function previewHandoff(args) {
+  if(args.origin!=="https://reward-payout-qa.siduo-staging.pages.dev")return {status:403};
+  return run(args);
+}
+async function run({endpoint,enabled,actor,preview,config,dbRpc}){
+  if(endpoint!=="https://vzqrbdgdbqfhunuthmiz.supabase.co")return {status:403};
  if(!validAddress(actor))return {status:401};
  if(enabled!=="enabled"||config?.chain!==97||!validAddress(config.payer)||
    !validAddress(config.token)||config.token===so||!validAddress(config.recipient)||

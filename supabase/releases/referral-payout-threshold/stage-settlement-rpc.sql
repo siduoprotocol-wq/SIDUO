@@ -20,7 +20,8 @@ begin
     and dispatched_at is not null and cancelled_at is null;
   if not found then return null; end if;
   return jsonb_build_object('id',b.id,'chain',b.chain,'payer',b.payer,'recipient',b.recipient,
-    'token',b.token,'amountRaw',b.amount_raw::text,'afterBlock',b.after_block::text,'txHash',b.tx);
+    'token',b.token,'amountRaw',b.amount_raw::text,'afterBlock',b.after_block::text,'txHash',b.tx,'paidAt',b.paid_at,
+    'dispatchedAt',b.dispatched_at,'cancelledAt',b.cancelled_at);
 end $$;
 
 create function public.siduo_stage_referral_record_receipt(
@@ -34,7 +35,7 @@ begin
     raise exception 'REFERRAL_RECEIPT_MISMATCH';
   end if;
   b := siduo_referral_batch.record_verified(p_batch,p_chain,p_token,p_payer,p_recipient,p_raw::numeric,p_tx,p_block);
-  return jsonb_build_object('id',b.id,'chain',b.chain,'txHash',b.tx,'paidAt',b.paid_at);
+  return jsonb_build_object('id',b.id,'chain',b.chain,'token',b.token,'txHash',b.tx,'paidAt',b.paid_at);
 end $$;
 revoke all on function public.siduo_stage_referral_load_for_receipt(text,uuid),
   public.siduo_stage_referral_record_receipt(text,uuid,bigint,text,text,text,text,text,bigint)

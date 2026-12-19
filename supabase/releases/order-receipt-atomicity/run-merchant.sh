@@ -15,5 +15,6 @@ trap '"$n/bin/pg_ctl" -D "$d/data" -m fast -w stop >/dev/null && rm -rf "$d"' EX
 case "${1:-merchant}" in
   merchant) node merchant.test.cjs "$d/socket" ;;
   catalog) node catalog-test/run.cjs "$d/socket" ;;
+  staging-reservations) node staging-reservations/test.cjs "$d/socket" ;;
   *) exit 2 ;;
 esac

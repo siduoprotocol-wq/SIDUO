@@ -126,3 +126,45 @@ exception when unique_violation then raise exception 'REFERRAL_RECEIPT_USED';
 end $$;
 revoke all on all functions in schema siduo_referral_batch from public,anon,authenticated;
 grant execute on all functions in schema siduo_referral_batch to service_role;
+
+create index referral_batches_recipient_history on siduo_referral_batch.batches(recipient,created_at desc,id desc) where cancelled_at is null;
+
+-- Trusted application passes a recipient obtained from the verified member session or
+-- an authorized admin lookup. No browser role can execute this projection.
+create function siduo_referral_batch.recipient_snapshot(p_recipient text)
+returns jsonb language sql stable security invoker set search_path=pg_catalog as $$
+  with totals as (
+    select
+      coalesce(sum(c.amount_raw) filter(where c.batch_id is null),0) as pending,
+      coalesce(sum(c.amount_raw) filter(where b.id is not null and b.paid_at is null),0) as reserved,
+      coalesce(sum(c.amount_raw) filter(where b.paid_at is not null),0) as paid
+    from siduo_referral_batch.credits c
+    left join siduo_referral_batch.batches b on b.id=c.batch_id and b.recipient=c.recipient
+    where c.recipient=p_recipient
+  ), history as (
+    select jsonb_agg(jsonb_build_object(
+      'batchId',b.id, 'amountRaw',b.amount_raw::text,
+      'status',case when b.paid_at is not null then 'paid'
+                    when b.dispatched_at is not null then 'awaiting_receipt'
+                    else 'reserved' end,
+      'chain',b.chain,'txHash',b.tx,'paidAt',b.paid_at
+    ) order by b.created_at desc,b.id desc) as entries
+    from (select id,amount_raw,paid_at,dispatched_at,chain,tx,created_at
+          from siduo_referral_batch.batches
+          where recipient=p_recipient and cancelled_at is null
+          order by created_at desc,id desc limit 50) b
+  )
+  select jsonb_build_object(
+     'state',case when t.reserved>0 then 'in_flight'
+                  when s.threshold_raw is null then 'threshold_unset'
+                  when t.pending>=s.threshold_raw then 'ready'
+                  else 'accumulating' end,
+     'pendingRaw',t.pending::text,'reservedRaw',t.reserved::text,'paidRaw',t.paid::text,
+     'thresholdRaw',s.threshold_raw::text,
+     'remainingRaw',case when s.threshold_raw is not null then greatest(s.threshold_raw-t.pending,0)::text end,
+     'entries',coalesce(h.entries,'[]'::jsonb))
+  from totals t cross join siduo_referral_batch.settings s cross join history h
+  where s.singleton and p_recipient ~ '^0x[0-9a-f]{40}$'
+$$;
+revoke all on function siduo_referral_batch.recipient_snapshot(text) from public,anon,authenticated;
+grant execute on function siduo_referral_batch.recipient_snapshot(text) to service_role;

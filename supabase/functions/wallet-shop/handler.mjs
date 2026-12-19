@@ -45,7 +45,9 @@ async function readBounded(req,limit=4096) {
   return b&&typeof b==="object"&&!Array.isArray(b)?b:null;
  }catch{return null;}finally{reader.releaseLock();}
 }
-export function createShopHandler({origin,endpoint,recover,dispatch,adminSessions=null,memberSessions=null,now=Date.now}){
+export function createShopHandler({origin,endpoint,recover,dispatch,adminSessions=null,memberSessions=null,simulation=null,now=Date.now}){
+ // No environment switch or request flag. Only the isolated test harness supplies this dependency.
+ const lab=origin==="https://mall.test"&&endpoint==="https://api.mall.test"?simulation:null;
  return async req=>{
   if (!origin || req.headers.get("Origin")!==origin) return new Response(null,{status:403});
   const headers={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"apikey, content-type, x-siduo-shop-session, x-siduo-listing-media","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"no-store","Vary":"Origin","X-SIDUO-Shop-Admin-Session":adminSessions?"enabled":"disabled","X-SIDUO-Shop-Member-Session":memberSessions?"enabled":"disabled"};
@@ -62,6 +64,25 @@ export function createShopHandler({origin,endpoint,recover,dispatch,adminSession
   const b=await readBounded(req,upload?205000:8192);
   if(upload&&b?.operation!=="listing_save")return fail(400,"SHOP_INPUT_INVALID");
   if(b?.operation==="listing_save"&&b.args?.length===5&&!upload)return fail(400,"SHOP_INPUT_INVALID");
+  if(lab&&token!==null&&["sim_quote","sim_confirm"].includes(b?.operation)){
+   const a=b.args,quote=b.operation==="sim_quote";
+   if(Object.keys(b).some(k=>!["operation","args"].includes(k))||!Array.isArray(a)||
+      a.length!==(quote?4:2)||!match(a[0],uuid)||!match(a.at(-1),uuid)||
+      (quote&&(!["USDT","USDC"].includes(a[1])||!whole(a[2],1,2147483647))))
+    return fail(400,"SHOP_INPUT_INVALID");
+   try{
+    const auth=await memberSessions?.verify(token);
+    if(!auth)return fail(401,"SHOP_ADMIN_SESSION_EXPIRED");
+    const {data,error}=await dispatch({p_actor:auth.actor,p_op:"member_dashboard",p_args:[],
+      p_nonce:crypto.randomUUID().replaceAll("-",""),p_issued_at:new Date(now()).toISOString()});
+    if(error||!data)return fail(403,"MEMBER_REQUIRED");
+    const item=data.listings?.catalog?.find(x=>x.id===a[0]);
+    if(!item||!lab.offer(item))return fail(409,"LISTING_CHANGED");
+    const result=await lab.execute(auth.actor,item,b.operation,a);
+    if(!result)return fail(409,"SIM_STALE");
+    return Response.json({data:result,session:await memberSessions.issue(auth.actor,auth.startedAt)},{headers});
+   }catch{return fail(503,"SHOP_UNAVAILABLE");}
+  }
   if(token!==null){
    if(!b||Object.keys(b).some(k=>!["operation","args"].includes(k))||
      (!adminOps.has(b.operation)&&!memberOps.has(b.operation))||!allowed(b.operation,b.args))return fail(400,"SHOP_INPUT_INVALID");
@@ -98,6 +119,9 @@ export function createShopHandler({origin,endpoint,recover,dispatch,adminSession
     if(["LISTING_CHAIN_UNAVAILABLE","STORE_CHAIN_UNAVAILABLE"].includes(error.message))return fail(503,error.message);
     if(conflict.has(error.message))return fail(409,error.message);
     return fail(503,"SHOP_UNAVAILABLE");
+   }
+   if(lab&&op==="member_dashboard"&&codec&&Array.isArray(data?.listings?.catalog)){
+    data.listings.catalog=data.listings.catalog.map(item=>({...item,simulation:lab.offer(item)}));
    }
    const session=codec?await codec.issue(actor,startedAt):null;
    return Response.json(session?{data,session}:{data},{status:200,headers});

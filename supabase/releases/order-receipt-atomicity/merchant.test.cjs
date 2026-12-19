@@ -101,6 +101,7 @@ async function run(){
   assert.deepEqual(await ledger(id),[]);
   assert.deepEqual(await query('select available from inventory_fixture'),[{available:1}]);
   console.log('PASS browser checkout, snapshots, mismatch, rollback, replay, last unit, expiry and review');
+  await require("./mall.test.cjs")(browser,owner,service);
 }
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{
   await browser?.close();

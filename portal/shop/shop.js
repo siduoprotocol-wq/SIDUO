@@ -78,9 +78,9 @@
   if(el("member").textContent!==memberLabel)el("member").textContent=memberLabel;
   el("logout").hidden=!shopSession;
  }
- const adminOps=new Set(["admin_dashboard","product","adjust","advance","listing_review","listing_gate_set","store_policy_set","listing_admin_photos"]),memberOps=new Set(["member_dashboard","place","listing_save","listing_withdraw","store_open","store_view","listing_member_photos"]);
+ const adminOps=new Set(["admin_dashboard","product","adjust","advance","listing_review","listing_gate_set","store_policy_set","listing_admin_photos"]),memberOps=new Set(["sim_quote","sim_confirm","member_dashboard","place","listing_save","listing_withdraw","store_open","store_view","listing_member_photos"]);
  async function act(op,args,render,requestKey,report){
-  const say=message=>{note(message);report?.(message);};
+  const say=(message,code)=>{note(message);report?.(message,code);};
   const selected=wallets?.current();
   if(!selected){say("请先选择已安装的钱包。");return;}
   const role=adminOps.has(op)||op==="admin_sign_in"?"admin":"member";
@@ -163,6 +163,7 @@
    }
    if(op==="admin_sign_in"||op==="member_sign_in")renew(body.session,true);
    else if(usingSession)renew(body.session);
+   if(op==="sim_quote"||op==="sim_confirm"){render(body.data);return;}
    if(isRead)showSnapshot(ticket,body.data,render);
    else{
     try{
@@ -193,6 +194,7 @@
    }else if(error.code===4001)say("已取消签名。");
    else if(error.message==="WALLET")say("请核对钱包，并切换到 BNB Smart Chain。");
    else say(({
+     SIM_STALE:"模拟订单已过期、重复或不可用，请刷新。",
      MEMBER_REQUIRED:"此钱包尚未通过会员审核。",ADMIN_REQUIRED:"此钱包没有商城管理员权限。",
      ITEM_UNAVAILABLE:"测试库存不足，订单未提交。",INVALID_PRODUCT:"商品信息无效，未保存。",SHOP_SIGNATURE_INVALID:"签名已过期或不匹配，请重试。",
      SHOP_ADMIN_SESSION_UNAVAILABLE:"后台登录暂不可用。请稍后再试。",SHOP_MEMBER_SESSION_UNAVAILABLE:"会员商城登录暂不可用。请稍后再试。",SHOP_SESSION_UNAVAILABLE:"商城登录暂不可用。请稍后再试。",
@@ -205,7 +207,7 @@
      SHOP_INPUT_INVALID:"提交内容未通过检查，未收到成功确认。请检查照片后再试。",
      INVALID_LISTING_PHOTO:"图片格式或大小不符合试运行限制，请重新选择。",LISTING_CHANGED:"这件商品的状态已变化，请刷新列表再操作。",INVALID_LISTING:"商品名称或说明无效，未保存。",
      INVALID_ORDER_TRANSITION:"订单状态已变化，请刷新。",INVALID_STOCK_BALANCE:"调整后库存不能小于零。"
-   })[error.message]??"结果待确认，重新查看状态后再继续。");
+   })[error.message]??"结果待确认，重新查看状态后再继续。",error.message);
   }finally{if(jobs.get(key)===job){jobs.delete(key);syncButtons(key);}busyUI(false);}
  }
  function draftForm(){
@@ -429,6 +431,36 @@
   };
   return form;
  }
+ function simulatedCheckout(card,item){
+  const offer=item.simulation;
+  if(location.origin!=="https://mall.test"||!offer)return;
+  const box=node("div"),result=node("p");
+  result.setAttribute("role","status");
+  const key="sku:"+item.id;
+  const choose=node("select");
+  choose.setAttribute("aria-label","模拟支付币种");
+  for(const currency of ["USDT","USDC"])choose.append(node("option",currency));
+  const label=node("p","模拟支付 · 不转账、不发货 · 标价 "+offer.price+" USDT / USDC");
+  function showQuote(q){
+   if(q.state!=="held"||q.total!==offer.price){result.textContent="模拟报价已失效，请刷新。";return;}
+   const amount=q.total+" "+q.currency;
+   result.textContent="模拟订单应付 "+amount+" · 平台费由卖家承担";
+   const confirm=button("确认模拟支付",()=>act("sim_confirm",[item.id,q.id],receipt=>{
+    box.replaceChildren(label,result);
+    result.textContent=receipt.state==="confirmed"?"模拟支付已确认 · "+amount+" · 未转账":"模拟订单已失效";
+   },undefined,(message,code)=>{
+    result.textContent=message;
+    if(code==="SIM_STALE"||code==="LISTING_CHANGED")box.replaceChildren(label,result);
+   }),false,key);
+   box.replaceChildren(label,result,confirm);
+  }
+  const start=button("获取模拟报价",()=>{
+   const currency=choose.value;
+   return act("sim_quote",[item.id,currency,offer.version],showQuote,item.id+"|"+currency,
+    message=>{result.textContent=message;});
+  },false,key);
+  box.append(label,choose,start,result);card.append(box);
+ }
  function renderListings(data,adm){
   const rows=adm?data?.queue:data?.mine,catalog=data?.catalog;
   if(!Array.isArray(rows)||(!adm&&!Array.isArray(catalog))){clearListings();return;}
@@ -453,7 +485,7 @@
    return c;
   },adm?"暂无待审商品。":"还没有提交商品。");
   if(!adm)reconcile(el("listing-catalog"),listingCatalog,catalog,"id",false,item=>{
-   const c=node("article");c.className="card listing-details";c.append(node("h3",item.title),node("p",item.description),photoGallery(item,false));return c;
+   const c=node("article");c.className="card listing-details";c.append(node("h3",item.title),node("p",item.description),photoGallery(item,false));simulatedCheckout(c,item);return c;
   },"暂无已上架的会员商品。");
  }
  function clearStore(){

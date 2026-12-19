@@ -1,0 +1,33 @@
+name: Checkout inventory concurrency
+on:
+  push:
+    branches: [review/member-shop-inventory-holds-20261219]
+    paths:
+      - .github/workflows/checkout-inventory-concurrency.yml
+      - supabase/releases/order-receipt-atomicity/**
+permissions:
+  contents: read
+jobs:
+  inventory-race:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify competing inventory and receipt transactions
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/siduo-pg-race
+          d=$(mktemp -d /tmp/siduo-pg-race/ci.XXXXXX)
+          mkdir -m 700 "$d/socket"
+          npm install --prefix "$d" --ignore-scripts --no-audit --no-fund --save-exact @embedded-postgres/linux-x64@17.12.0-beta.19 pg@8.16.3
+          p="$d/node_modules/@embedded-postgres/linux-x64"
+          node "$p"/scripts/*.js
+          n="$p/native"
+          export LD_LIBRARY_PATH="$n/lib" NODE_PATH="$d/node_modules" SIDUO_TEST_SOCKET="$d/socket"
+          "$n/bin/initdb" -D "$d/data" -A trust -U checkout_test --no-locale --encoding=UTF8 >"$d/init.log"
+          trap '"$n/bin/pg_ctl" -D "$d/data" -m fast -w stop >/dev/null 2>&1 || true' EXIT
+          "$n/bin/pg_ctl" -D "$d/data" -l "$d/postgres.log" -o "-k $d/socket -p 55428 -c listen_addresses='' -c unix_socket_permissions=0700" -w start || { cat "$d/postgres.log"; exit 1; }
+          node supabase/releases/order-receipt-atomicity/inventory-race.postgres.cjs

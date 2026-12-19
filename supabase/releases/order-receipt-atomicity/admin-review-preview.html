@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SIDUO · 待复核款项 · 离线预览</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#0c1422;color:#f2f6fe;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1050px;margin:auto;padding:40px 26px} .label{color:#b5c6de;font-weight:650;letter-spacing:.07em}
+h1{font-size:clamp(29px,5vw,42px);margin:5px 0} p{margin:0 0 12px;color:#bfcee2}
+.banner{color:#ffe19a;background:#282315;border:1px solid #635432;border-radius:12px;padding:12px 16px;margin:22px 0}
+.card{border:1px solid #334862;background:#141f32;border-radius:16px;margin:12px 0;padding:16px 18px}
+.attn{color:#ffe19a} .meta{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;margin:16px 0 0;color:#bfcee2}
+dt{font-size:.78rem} dd{margin:0;color:#f2f6fe;overflow-wrap:anywhere}
+summary,button{cursor:pointer} button{background:#21324a;color:#f2f6fe;border:1px solid #557192;padding:10px 15px;border-radius:8px;font:inherit}
+button:focus-visible,summary:focus-visible{outline:3px solid #ffe19a;outline-offset:4px}
+[hidden]{display:none!important}
+@media(max-width:560px){main{padding:24px 15px}.meta{grid-template-columns:1fr}}
+</style>
+<main>
+  <div class="label">SIDUO / 商城管理</div>
+  <h1>待复核款项</h1>
+  <p>订单超时或收到额外款项时，可在这里核对记录。</p>
+  <div class="banner">离线界面预览 · 全部为示例。不会连接钱包或处理资金。</div>
+  <p id="status" role="status" aria-live="polite"></p>
+  <section id="records" aria-label="待复核款项列表"></section>
+  <button id="more" type="button">加载更多</button>
+</main>
+<script>
+'use strict';
+const ids=['A1027','A1024','A1016'];
+const reasons={hold_unavailable:'订单已关闭',received_after_deadline:'超过付款期限',confirmation_after_deadline:'确认时订单已超时',additional_payment:'已付款订单收到额外款项'};
+const records=[
+ {order_id:ids[0],asset:'USDC',displayAmount:'128.50',reason:'confirmation_after_deadline',observed_at:'2026-12-19 09:12',recorded_at:'2026-12-19 09:17',receipt_key:{chainId:'56',txHash:'0x'+'a'.repeat(64),logIndex:'3'}},
+ {order_id:ids[1],asset:'USDT',displayAmount:'49.00',reason:'hold_unavailable',observed_at:'2026-12-19 08:19',recorded_at:'2026-12-19 08:20',receipt_key:{chainId:'56',txHash:'0x'+'b'.repeat(64),logIndex:'2'}},
+ {order_id:ids[2],asset:'USDC',displayAmount:'75.00',reason:'additional_payment',observed_at:'2026-12-18 16:21',recorded_at:'2026-12-18 16:22',receipt_key:{chainId:'56',txHash:'0x'+'c'.repeat(64),logIndex:'0'}}
+];
+const list=document.querySelector('#records');
+const status=document.querySelector('#status');
+const more=document.querySelector('#more');
+let shown=0;
+function field(tag,value){const e=document.createElement(tag); e.textContent=value;return e;}
+function card(r){
+ const box=document.createElement('article');box.className='card';
+ const heading=field('strong',r.displayAmount+' '+r.asset+' · '+(reasons[r.reason]||'需复核'));heading.className='attn';
+ const details=document.createElement('details');details.append(field('summary','查看 '+r.order_id+' 的交易详情'));
+ const meta=document.createElement('dl');meta.className='meta';
+ for(const [key,val] of [['订单号',r.order_id],['网络',r.receipt_key.chainId==='56'?'BNB Smart Chain':'链 '+r.receipt_key.chainId],['链上时间（示例）',r.observed_at],['记录时间（示例）',r.recorded_at],['交易哈希',r.receipt_key.txHash],['事件编号',r.receipt_key.logIndex]]) meta.append(field('dt',key),field('dd',val));
+ details.append(meta);box.append(heading,details);return box;
+}
+function page(){
+ for(const r of records.slice(shown,shown+2))list.append(card(r));
+ shown=list.children.length;
+ status.textContent=shown?'已显示 '+shown+' 条示例待复核记录':'暂无待复核款项';
+ if(shown>=records.length){more.disabled=true;more.textContent='没有更多记录';if(!shown)more.hidden=true;}
+}
+if(new URL(location.href).searchParams.get('sample')==='empty')records.length=0;
+more.addEventListener('click',page);page();
+</script>
+</html>

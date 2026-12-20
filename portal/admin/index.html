@@ -34,7 +34,7 @@ main{width:min(1040px,calc(100% - 32px))}
 :where(button,a,input):focus-visible{outline:2px solid #ffcf58;outline-offset:3px}
 @media(max-width:560px){.admin-toolbar .row>*{flex:1 1 100%}}
 </style>
-<script src="./admin-manual-reward-20261221.js" defer></script>
+<script src="../exchange-ui-20261221.js" defer></script><script src="./admin-exchange-20261221.js" defer></script>
 </head>
 <body><main>
 <nav><strong>SIDUO　/　管理后台</strong><a href="../../">返回官网</a></nav>
@@ -58,6 +58,7 @@ main{width:min(1040px,calc(100% - 32px))}
 <section id="member-list" aria-label="已通过会员"></section>
 <section id="queue" aria-label="待审核申请"></section>
 <section id="invite-list" aria-label="邀请码台账"></section>
+<details id="manual-exchange"><summary>SO 兑换管理</summary></details>
 </div>
 <dialog id="confirm"><h2 id="question"></h2><p>请核对下方信息。确认后会记录本次操作。</p><code id="identity"></code>
 <div class="row"><button id="cancel">取消</button><button id="sign" class="primary">确认操作</button></div></dialog>

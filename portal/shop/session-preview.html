@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; script-src 'self'; style-src 'self'; connect-src https://iboscmmfdiqrmahbeeqg.supabase.co; base-uri 'none'; form-action 'none'">
+<title>SIDUO 会员商城 · 会员试运行</title><link rel="stylesheet" href="./shop.css?v=market-and-seller-gallery-20261218">
+<script src="../../wallet-picker-member-handoff-20261220.js" defer></script><script src="./shop-member-handoff-20261220.js" defer></script></head>
+<body><main><header><p><a id="member-center-return" href="../member/session-preview.html" style="color:inherit">← 返回会员中心</a></p><p class="label">SIDUO / 会员商城</p><h1>会员商城</h1><p>正式站登录接续验收入口 · <a href="./">返回原会员商城</a></p><p>会员试运行 · 仅限已审核会员测试 · 不收款、不发货、不发放 SO</p></header>
+<section class="roles">
+<label for="walletPicker">选择钱包</label>
+<select id="walletPicker"><option value="">请选择已安装的钱包</option></select>
+<div class="row"><button id="member" type="button" aria-pressed="true" disabled>进入会员商城</button><button id="own-shop" type="button" aria-pressed="false" disabled>我的店铺</button><button id="admin" hidden disabled>签名登录平台管理</button><button id="logout" type="button" hidden disabled>退出商城</button></div>
+</section>
+<p id="status" class="status" role="status" aria-live="polite">商城尚未启用。</p>
+<section id="listing-catalog-panel" hidden><h2>在售商品</h2><p>仅展示已审核上架的商品。试运行期间暂不支持真实付款和发货。</p><div id="listing-catalog" class="grid"></div></section>
+<section id="store-settings" hidden><h2 id="store-title">我的店铺</h2><p id="store-gate-status"></p><div id="store-editor"></div></section>
+<section id="storefront" hidden aria-label="独立店铺"><h2 id="storefront-name"></h2><p>已审核商品，仅供浏览。</p><div id="storefront-products" class="grid"></div><a href="./">返回会员商城</a></section>
+<section id="market-items" hidden><h2 id="items-title">平台测试商品</h2><div id="draft-box"></div><div id="items" class="grid"></div></section>
+<section id="listing-panel" hidden>
+<h2 id="listing-title">我的商品</h2>
+<p id="listing-hint"></p><div id="listing-form"></div><div id="listing-rows" class="grid"></div>
+</section>
+<section id="market-orders" hidden><h2 id="orders-title">我的测试订单</h2><div id="orders" class="grid"></div></section>
+</main></body></html>
+

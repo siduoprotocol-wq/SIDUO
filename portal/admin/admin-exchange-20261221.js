@@ -1,0 +1,336 @@
+(() => {
+  "use strict";
+  const config = location.origin === "https://siduoprotocol.com" ? {"endpoint":"https://iboscmmfdiqrmahbeeqg.supabase.co","siteKey":"0x4AAAAAAGm24om0ixpgoVu7","publishableKey":"sb_publishable_7cgdLQ94jjtyKlFRC-FV7A_Kne79Z7e"} : null;
+  if (!config?.endpoint || !config.publishableKey) return;
+  const el = id => document.getElementById(id);
+  const list = el("queue"), dialog = el("confirm"), load = el("load");
+  const say = text => el("notice").textContent = text;
+  const issue = el("issue"), inviteResult = el("invite-result");
+  const ledger = el("invite-ledger"), inviteList = el("invite-list");
+  const members = el("members"), memberList = el("member-list"), memberWallet = el("member-wallet");
+  const walletPattern = /^0x[a-f0-9]{40}$/;
+  el("member-search").onsubmit = event => {
+    event.preventDefault();
+    const wallet = memberWallet.value.trim().toLowerCase();
+    if (wallet && !walletPattern.test(wallet)) return say("请输入完整的钱包地址。");
+    run("member_directory", wallet ? {wallet_address:wallet} : null);
+  };
+  function showMembers(rows) {
+    if (!Array.isArray(rows) || rows.length > 50) throw new Error();
+    const fragment = document.createDocumentFragment();
+    for (const row of rows) {
+      if (!walletPattern.test(row.wallet_address) || row.chain_id !== 56 || !["approved","paid"].includes(row.status)) throw new Error();
+      const date = v => v && Number.isFinite(Date.parse(v)) ? new Date(v).toLocaleString("zh-CN") : "未记录";
+      const article = document.createElement("article"), details = document.createElement("details");
+      const label = document.createElement("summary"), wallet = document.createElement("code"), list = document.createElement("dl");
+      wallet.textContent = row.wallet_address;
+      label.append(wallet);
+      for (const [key,value] of [["钱包地址",row.wallet_address],["网络","BNB Smart Chain"],["审核状态","已通过"],["邀请人钱包",walletPattern.test(row.inviter_wallet ?? "") ? row.inviter_wallet : "未记录会员邀请"],["申请时间",date(row.created_at)],["审核时间",date(row.reviewed_at)]]) {
+        const dt = document.createElement("dt"), dd = document.createElement("dd");
+        dt.textContent = key; dd.textContent = value;
+        if(key==="邀请人钱包" && walletPattern.test(value)){
+          const notice=document.createElement("span"), button=document.createElement("button");
+          notice.setAttribute("role","status");
+          button.type="button";button.textContent="已发放，通知会员";button.hidden=true;
+          dd.append(document.createElement("br"),notice,button);
+          let loaded=false;
+          const panel={notice,button};
+          details.addEventListener("toggle",async()=>{
+            if(!details.open||loaded)return;
+            const e=epoch;
+            for(let i=0;i<40 && busy;i++)await new Promise(r=>setTimeout(r,125));
+            if(e!==epoch||!details.isConnected||!details.open)return;
+            if(busy){notice.textContent="请稍后重新展开以查看奖励状态。";return;}
+            notice.textContent="正在核对奖励状态…";
+            loaded=await run("manual_reward_status",row,panel)===true;
+          });
+          button.onclick=()=>{
+            if(busy||button.hidden||button.disabled)return;
+            el("question").textContent="请确认：你已从自己的钱包向下方邀请人转出这笔 SO？本操作只登记并通知会员，不会转账。";
+            el("identity").textContent=value;
+            el("sign").onclick=async()=>{dialog.close();loaded=await run("manual_reward_notice",row,panel)===true;};
+            dialog.showModal();
+          };
+        }
+        list.append(dt,dd);
+      }
+      const balanceTitle=document.createElement("dt"), balance=document.createElement("dd"), readBalance=document.createElement("button");
+      balanceTitle.textContent="SO 链上余额";
+      balance.textContent="展开详情后自动读取";
+      balance.setAttribute("role","status");
+      readBalance.type="button";
+      readBalance.textContent="重试读取 SO 余额";
+      readBalance.hidden=true;
+      let fetched=false, ticket=0;
+      async function read({automatic=false}={}){
+        const id=++ticket, activeEpoch=epoch;
+        if(automatic)for(let i=0;busy&&i<20;i++){
+          await new Promise(resolve=>setTimeout(resolve,100));
+          if(id!==ticket||activeEpoch!==epoch||!details.isConnected||!details.open)return;
+        }
+        if(!details.isConnected||!details.open||activeEpoch!==epoch)return;
+        if(busy){balance.textContent="后台正在处理其他操作，可稍后重试。";readBalance.hidden=false;return;}
+        readBalance.disabled=true;balance.textContent="正在读取链上余额…";
+        try{fetched=await run("member_so_balance",{wallet_address:row.wallet_address},balance)===true;}
+        finally{readBalance.disabled=false;readBalance.hidden=fetched;}
+      }
+      details.addEventListener("toggle",()=>{
+        if(!details.open){ticket++;return;}
+        if(!fetched&&!readBalance.disabled)void read({automatic:true});
+      });
+      readBalance.onclick=()=>read();
+      list.append(balanceTitle,balance);
+      details.append(label,list,readBalance); article.append(details); fragment.append(article);
+    }
+    list.replaceChildren();
+    inviteList.replaceChildren();
+    memberList.replaceChildren(fragment);
+    say(rows.length ? "已显示 "+rows.length+" 位会员，点开钱包地址查看详情。" : "没有找到符合条件的已通过会员。");
+  }
+  function hideInvite() {
+    inviteResult.hidden = true;
+    el("invite-code").textContent = "";
+    el("invite-expiry").textContent = "";
+  }
+  el("invite-hide").onclick = hideInvite;
+  let owner, provider, busy = false, epoch = 0, timer, adminSession;
+  const loginButton = el("admin-login-button");
+  function sessionLabels(active) {
+    el("admin-login").hidden = active;
+    el("admin-workspace").hidden = !active;
+    el("admin-session").textContent = active ? "已登录。本页操作无需再次签名；退出、切换钱包或会话过期后需要重新登录。" : "首次操作需签名登录，之后无需反复签名。";
+    for (const [button,signed,plain] of [
+      [load,"签名查看待审核申请","查看待审核申请"],
+      [issue,"签名生成邀请码","生成邀请码"],
+      [ledger,"签名查看邀请码台账","查看邀请码台账"],
+      [members,"签名查看会员详情","查看会员详情"],
+    ]) button.textContent = active ? plain : signed;
+  }
+  function clear(message) {
+    epoch++;
+    clearTimeout(timer);
+    for (const name of ["accountsChanged","chainChanged","disconnect"]) provider?.removeListener?.(name,changed);
+    provider = owner = adminSession = undefined;
+    exchange?.clear();
+    sessionLabels(false);
+    hideInvite();
+    inviteList.replaceChildren();
+    list.replaceChildren();
+    memberList.replaceChildren();
+    memberWallet.value = "";
+    dialog.close();
+    el("sign").onclick = null;
+    el("identity").textContent = "";
+    el("exit").hidden = true;
+    busy = loginButton.disabled = members.disabled = ledger.disabled = issue.disabled = load.disabled = false;
+    say(message);
+  }
+  function changed() { clear("钱包账户或网络已变更，请重新验证。"); }
+  el("exit").onclick = () => clear("已清空审核列表。");
+  window.addEventListener("pagehide", changed);
+  el("cancel").onclick = () => dialog.close();
+  dialog.onclose = () => {
+    el("identity").textContent = "";
+    el("sign").onclick = null;
+  };
+  function show(rows) {
+    memberList.replaceChildren();
+    inviteList.replaceChildren();
+    list.replaceChildren();
+    for (const row of rows) {
+      const article = document.createElement("article");
+      const date = document.createElement("small");
+      date.textContent = "申请时间　" + new Date(row.created_at).toLocaleString("zh-CN");
+      const wallet = document.createElement("code");
+      wallet.textContent = row.wallet_address;
+      const controls = document.createElement("div");
+      controls.className = "row";
+      for (const [action,label] of [["reject","拒绝"],["approve","通过"]]) {
+        const button = document.createElement("button");
+        button.textContent = label;
+        if (action === "approve") button.className = "primary";
+        button.onclick = () => {
+          if (busy) return;
+          el("question").textContent = "确认" + label + "这份申请？";
+          el("identity").textContent = row.wallet_address + " / " + row.id;
+          el("sign").onclick = () => { dialog.close(); run(action,row,article); };
+          dialog.showModal();
+        };
+        controls.append(button);
+      }
+      article.append(date,wallet,controls);
+      list.append(article);
+    }
+    say(rows.length ? "已加载 " + rows.length + " 份待审核申请，每次最多显示 50 份。" : "暂无可审核申请。");
+  }
+  function showLedger(rows) {
+    memberList.replaceChildren();
+    list.replaceChildren();
+    inviteList.replaceChildren();
+    const states={unused:"未用",used:"已用",expired:"已过期",revoked:"已撤销"};
+    for (const row of rows) {
+      if (!/^[a-f0-9-]{36}$/.test(row.id) || !Object.hasOwn(states,row.state)) throw new Error();
+      const article=document.createElement("article"), title=document.createElement("strong"), date=document.createElement("p");
+      title.textContent=states[row.state]+" · 编号 "+row.id.slice(-8);
+      date.textContent="创建："+new Date(row.created_at).toLocaleString("zh-CN")+" · 到期："+(row.expires_at?new Date(row.expires_at).toLocaleString("zh-CN"):"未设");
+      article.append(title,date);
+      if (row.revocable===true) {
+        const button=document.createElement("button");
+        button.textContent="撤销未用码";
+        button.onclick=()=>{
+          if (busy) return;
+          el("question").textContent="撤销这枚未使用的邀请码？";
+          el("identity").textContent=row.id;
+          el("sign").onclick=()=>{dialog.close();run("invite_revoke",row,article);};
+          dialog.showModal();
+        };
+        article.append(button);
+      }
+      inviteList.append(article);
+    }
+    say(rows.length?"已显示最新 "+rows.length+" 枚邀请码，不显示邀请码内容。":"暂无邀请码。");
+  }
+  async function run(action, row, article) {
+    if (busy) return;
+    const current = epoch;
+    const check = async () => {
+      if (current !== epoch) throw new Error();
+      const [addresses,chain] = await Promise.all([provider.request({method:"eth_accounts"}),provider.request({method:"eth_chainId"})]);
+      if (current !== epoch || provider !== window.ethereum || addresses?.[0]?.toLowerCase() !== owner || chain !== "0x38") throw new Error("wallet");
+    };
+    busy = loginButton.disabled = members.disabled = ledger.disabled = issue.disabled = load.disabled = true;
+    if (action === "invite_issue_3h") hideInvite();
+    try {
+      if (!owner) {
+        provider = window.ethereum;
+        if (!provider?.request || !provider.on) throw new Error("wallet");
+        const accounts = await provider.request({method:"eth_requestAccounts"});
+        if (current !== epoch) return;
+        owner = accounts?.[0]?.toLowerCase();
+        if (!/^0x[a-f0-9]{40}$/.test(owner)) throw new Error("wallet");
+        for (const name of ["accountsChanged","chainChanged","disconnect"]) provider.on(name,changed);
+      }
+      await check();
+      if (current !== epoch) return;
+      const id = row?.id ?? null, applicant = row?.wallet_address ?? null;
+      const isLedger=action==="invite_list" || action==="invite_revoke";
+      const manual=action==="manual_reward_notice" || action==="manual_reward_status";
+      if(manual && !walletPattern.test(row?.inviter_wallet ?? ""))throw new Error();
+      if (action==="invite_revoke" && !/^[0-9a-f-]{36}$/.test(id)) throw new Error();
+      if (action === "member_so_balance" && (id !== null || !walletPattern.test(applicant ?? ""))) throw new Error();
+      if (action === "member_directory" && (id !== null || (applicant !== null && !walletPattern.test(applicant)))) throw new Error();
+      if (!isLedger && action !== "member_so_balance" && action !== "member_directory" && action !== "queue" && action !== "invite_issue_3h" && (!/^[0-9a-f-]{36}$/.test(id) || !/^0x[a-f0-9]{40}$/.test(applicant))) throw new Error();
+      let credentials;
+      if (adminSession?.expiresAt > Date.now()) credentials = {session:adminSession.token,operation_nonce:crypto.randomUUID().replaceAll("-","")};
+      else {
+      if(action==="member_so_balance"||manual){clear("请重新签名登录后再操作。");return;}
+      const nonce = crypto.randomUUID().replaceAll("-",""), issued = new Date().toISOString();
+      const message = [
+        "SIDUO Member Review", "Site: "+location.origin, "Service: "+new URL(config.endpoint).origin,
+        "Chain ID: 56", "Admin: "+owner, "Action: "+action,
+        "Application: "+((isLedger ? null : id) ?? "-"), "Applicant: "+(applicant ?? "-"),
+        ...(isLedger ? ["Invite ID: "+(id ?? "-")] : []),
+        ...(action === "invite_issue_3h" ? ["Invite: one use, valid for 20 minutes"] : []),
+        "Starts an SIDUO member-admin session for applications, member details and invites. Active use renews it; it expires after 30 minutes idle or 24 hours total.",
+        "Nonce: "+nonce, "Issued At: "+issued, "Valid for 120 seconds. No token transfers or approvals.",
+      ].join("\n");
+      say("请在钱包中核对操作内容并签名。");
+      const hex = Array.from(new TextEncoder().encode(message), b => b.toString(16).padStart(2,"0")).join("");
+      const signature = await provider.request({method:"personal_sign",params:["0x"+hex,owner]});
+      await check();
+      if (current !== epoch) return;
+      credentials = {nonce,issued,signature,start_session:true};
+      }
+      const res = await fetch(config.endpoint+"/functions/v1/wallet-admin",{
+        method:"POST",headers:{apikey:config.publishableKey,"Content-Type":"application/json"},
+        body:JSON.stringify({admin:owner,action,id,applicant,...credentials,...(manual?{recipient:row.inviter_wallet}:{})}),
+        signal:AbortSignal.timeout(20000),redirect:"error",cache:"no-store",
+      });
+      if (!res.ok) throw Object.assign(new Error(), {status:res.status});
+      const {result,session} = await res.json();
+      await check();
+      if (current !== epoch) return;
+      adminSession = typeof session?.token === "string" && session.token.length <= 180 && Number.isFinite(session.expiresAt) && session.expiresAt > Date.now() ? session : undefined;
+      if (!adminSession) { clear("未取得有效管理员会话，请重新登录。"); return; }
+      if (action === "member_so_balance") {
+        const d=result?.balanceRaw, ts=Date.parse(result?.checkedAt);
+        if(result?.wallet!==applicant||typeof d!=="string"||!/^(0|[1-9][0-9]{0,77})$/.test(d)||!Number.isFinite(ts))throw new Error();
+        const base=10n**18n,raw=BigInt(d),fraction=(raw%base).toString().padStart(18,"0").replace(/0+$/,"");
+        article.textContent=(raw/base).toLocaleString("zh-CN")+(fraction?"."+fraction:"")+" SO（"+new Date(ts).toLocaleString("zh-CN")+" 查询）";
+        say("已读取该会员钱包的 SO 余额。");
+      }
+      else if(manual){
+        if(result?.recipient!==row.inviter_wallet || !["not_reported","reported","already_verified"].includes(result?.state))throw new Error();
+        article.button.hidden=result.state!=="not_reported";
+        if(result.state==="reported"&&!Number.isFinite(Date.parse(result.reportedAt)))throw new Error();
+        article.notice.textContent=({reported:"已登记并通知会员 · "+(result.reportedAt?new Date(result.reportedAt).toLocaleString("zh-CN"):""),already_verified:"已有发放记录，无需重复登记",not_reported:"未登记。请先在自己的钱包转账。" })[result.state];
+        if(action==="manual_reward_notice")say(article.notice.textContent);
+      }
+      else if (action === "member_directory") showMembers(result);
+      else if (action === "queue") show(result);
+      else if (action === "invite_list") showLedger(result);
+      else if (action === "invite_revoke") {
+        if (result?.id!==id || result?.state!=="revoked") throw new Error();
+        article.remove();
+        say("未使用的邀请码已撤销。可重新签名查询台账。");
+      }
+      else if (action === "invite_issue_3h") {
+        const expires = new Date(result?.expiresAt);
+        if (!/^[a-f0-9]{64}$/.test(result?.code ?? "") || !Number.isFinite(expires.getTime())) throw new Error();
+        el("invite-code").textContent = result.code;
+        el("invite-expiry").textContent = "有效期至 " + expires.toLocaleString("zh-CN") + "，仅可用一次。请只发给指定申请人。";
+        inviteResult.hidden = false;
+        say("已生成邀请码。本页面不会保存此邀请码。");
+      }
+      else {
+        if (result.id !== id || result.status !== (action==="approve"?"approved":"rejected")) throw new Error();
+        article.remove();
+        say(action === "approve" ? "已通过申请。未发放 SO。" : "已拒绝申请。");
+      }
+      sessionLabels(true);
+      if(action==="queue" && el("manual-exchange")?.open)void exchange?.refresh();
+      el("exit").hidden = false;
+      clearTimeout(timer);
+      timer = setTimeout(() => clear("会话已结束，请重新签名登录。"),adminSession ? Math.max(0,adminSession.expiresAt-Date.now()) : 300000);
+      return true;
+    } catch (e) {
+      if (current !== epoch) return;
+      if (e.status === 403) clear("当前钱包没有审核权限。");
+      else if (e.status === 429) clear("请求太频繁，请稍后重试。");
+      else if (e.status === 409) clear("申请状态已变化或签名已用过，请重新查询。");
+      else if (e.status === 401) clear("会话或签名已失效，请重新签名登录。");
+      else if (action==="member_so_balance") {
+        article.textContent=e.status===404?"该钱包已不在通过审核的会员名单中。":"暂时无法读取链上余额，可重试。";
+        say("未取得 SO 余额。");
+      }
+      else if(action==="manual_reward_status"||action==="manual_reward_notice"){
+        article.button.hidden=true;
+        article.notice.textContent=e.status===404?"未找到可登记的邀请关系。":"暂未确认登记结果，请收起后重新展开会员详情核对，不要重复转账。";
+      }
+      else if (e.code === 4001) clear("已取消签名。");
+      else if (e.message === "wallet") clear("请检查钱包账户和 BNB Smart Chain 网络。");
+      else clear("无法确认操作结果，请重新查询申请状态。");
+    } finally {
+      if (current === epoch) busy = loginButton.disabled = members.disabled = ledger.disabled = issue.disabled = load.disabled = false;
+    }
+  }
+  loginButton.disabled = members.disabled = ledger.disabled = issue.disabled = load.disabled = false;
+  loginButton.onclick = () => { if (!adminSession) return run("queue"); };
+  issue.onclick = () => run("invite_issue_3h");
+  load.onclick = () => run("queue");
+  ledger.onclick = () => run("invite_list");
+  const exchange=window.SiduoManualExchange?.mount(el("manual-exchange"),"admin",async(op,data)=>{
+    const current=epoch;
+    if(!adminSession||adminSession.expiresAt<=Date.now()||!owner)throw Object.assign(Error("login"),{status:401});
+    const accountOK=async()=>{const [accounts,chain]=await Promise.all([provider.request({method:"eth_accounts"}),provider.request({method:"eth_chainId"})]);if(current!==epoch||accounts?.[0]?.toLowerCase()!==owner||chain!=="0x38")throw Error("wallet");};
+    await accountOK();
+    const res=await fetch(config.endpoint+"/functions/v1/wallet-admin",{method:"POST",headers:{apikey:config.publishableKey,"Content-Type":"application/json"},
+      body:JSON.stringify({action:"manual_exchange",admin:owner,session:adminSession.token,operation_nonce:crypto.randomUUID().replaceAll("-",""),op,data}),
+      cache:"no-store",redirect:"error",signal:AbortSignal.timeout(20000)});
+    if(!res.ok)throw Object.assign(Error("exchange"),{status:res.status});
+    const answer=await res.json();await accountOK();return answer.result;
+  });
+  el("manual-exchange")?.addEventListener("toggle",()=>{if(el("manual-exchange").open && adminSession)void exchange?.refresh();});
+  sessionLabels(false);
+  say("请使用已授权的管理员钱包。");
+})();

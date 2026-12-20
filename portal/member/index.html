@@ -148,7 +148,13 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
           </div>
           <p id="inviteNote" class="note" role="status" aria-live="polite"></p>
         </section>
-</section>
+        <section id="invite-history" hidden aria-label="我的邀请记录">
+          <h3>我的邀请记录</h3>
+          <p class="note">只显示通过你的个人邀请提交的注册申请，不包含 SO 奖励。</p>
+          <p id="invite-history-state" role="status" aria-live="polite"></p>
+          <ul id="invite-history-list"></ul>
+          <button id="invite-history-refresh" class="provider-choice" type="button">刷新记录</button>
+        </section></section>
         <section class="member-panel" id="memberPaneRights" aria-labelledby="memberTabRights" hidden><h2>会员权益</h2><p id="rightsStatus"></p><p>会员等级：暂不分级，权益按审核状态开放。</p><p id="rightsAccess"></p><p class="note">开店和上架资格以商城页面为准。</p></section>
         <section class="member-panel" id="memberPaneMessages" aria-labelledby="memberTabMessages" hidden><h2>消息中心</h2><p>会员消息通知尚未开通。申请进度可在「账户资料」查看。</p></section>
         <section class="member-panel" id="memberPaneSecurity" aria-labelledby="memberTabSecurity" hidden><h2>安全设置</h2><p>已通过当前钱包的登录签名验证。</p><p class="note">闲置 30 分钟或登录满 24 小时需重新登录。切换钱包或网络会退出。</p></section>
@@ -158,6 +164,6 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
   </section>
   <footer>SIDUO Member Center · BNB Smart Chain</footer>
 </main>
-<script src="./member-dashboard-handoff-20261220.js" defer></script>
+<script src="./member-dashboard-invitation-history-20261220.js" defer></script>
 </body>
 </html>

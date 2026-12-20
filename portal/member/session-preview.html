@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10192d">
+<title>SIDUO | 会员中心</title>
+<style>
+:root{--bg:#0e1729;--panel:#202d43;--line:#34445e;--text:#f4f7fc;--muted:#aab7ca;--gold:#f0b900;--gold2:#ffd34d}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -20%,#233653 0,#10192d 52%,#0b1425 100%);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh}
+.wrap{width:min(700px,calc(100% - 32px));margin:0 auto;padding:52px 0 60px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;color:var(--muted);font-size:14px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--text);font-weight:800;letter-spacing:.08em}
+.logo{height:38px;width:38px;border-radius:12px;background:linear-gradient(135deg,#ffe17b,#d99a00);color:#142039;display:grid;place-items:center;font-weight:900}
+.top a{color:var(--muted);text-decoration:none}
+.card{background:linear-gradient(145deg,rgba(35,49,72,.98),rgba(25,37,57,.98));border:1px solid var(--line);border-radius:18px;padding:32px;box-shadow:0 20px 60px #0005}
+h1{font-size:clamp(27px,5vw,36px);margin:0 0 10px;color:var(--gold2);letter-spacing:-.04em}
+.lead{margin:0 0 24px;color:var(--muted);line-height:1.8;font-size:15px}
+.notice{border:1px solid #80651b;background:#342b16;color:#f6d878;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.65;margin-bottom:22px}
+.walletbox{border:1px solid var(--line);background:#111e32;border-radius:14px;padding:20px;display:flex;align-items:center;gap:15px}
+.walleticon{width:48px;height:48px;border-radius:14px;background:#263751;display:grid;place-items:center;font-size:23px;flex:none}
+.walletcopy{min-width:0;flex:1}
+.walletcopy strong{display:block;font-size:15px;margin-bottom:5px}
+.walletcopy span{display:block;color:var(--muted);font-size:12px;line-height:1.6}
+.detect{color:#e6c45e;font-size:11px;white-space:nowrap}
+.wallet-state{margin-top:12px;border:1px solid #2b3c56;background:#142239;border-radius:10px;padding:11px 13px;color:var(--muted);font-size:12px;line-height:1.65}
+.wallet-state strong{color:#d8e6f7;font-weight:700}
+.wallet-state.ok{border-color:#28634f;color:#9ee0c4}
+.wallet-state.warn{border-color:#80651b;color:#f1d57c}
+.invite{margin-top:22px}
+label{display:block;font-size:13px;color:#c4cede;margin-bottom:8px}
+input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:10px;background:#101c30;color:var(--text);font-size:14px;outline:none}
+input::placeholder{color:#75849a}
+.primary{width:100%;margin-top:18px;border:0;border-radius:11px;padding:16px 18px;background:linear-gradient(180deg,#ffd13e,#e8ad00);color:#172238;font-size:16px;font-weight:800;cursor:not-allowed;opacity:.82}
+.note{font-size:12px;color:var(--muted);line-height:1.8;margin:16px 0 0}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:22px}
+.feature{background:#142239;border:1px solid #2b3c56;border-radius:12px;padding:13px}
+.feature b{display:block;font-size:13px;margin-bottom:5px}
+.feature span{font-size:11px;color:var(--muted);line-height:1.5}
+footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top:24px}
+ .provider-choices{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+.provider-choices[hidden],.wallet-state[hidden]{display:none}
+.provider-choice{border:1px solid #526783;background:#172740;color:#f4f7fc;border-radius:9px;padding:10px 13px;font-size:13px;cursor:pointer}
+.provider-choice:hover{border-color:#e6c45e}
+.provider-choice:disabled{opacity:.55;cursor:wait}
+.primary{cursor:pointer}
+.primary:disabled{cursor:not-allowed;opacity:.55}
+@media(max-width:560px){.wrap{padding-top:24px}.card{padding:22px 18px}.features{grid-template-columns:1fr}.detect{white-space:normal;text-align:right}}
+[hidden]{display:none!important}
+#account{overflow-wrap:anywhere;font:14px/1.6 monospace}
+#memberView dl{margin:22px 0;border-block:1px solid var(--line);padding:10px 0}
+#memberView dl div{display:flex;justify-content:space-between;gap:14px;padding:12px 0;font-size:14px}
+#memberView dt{color:var(--muted)}
+#memberView dd{margin:0;text-align:right}
+#reviewStatus{color:var(--gold2);font-weight:700}
+#memberNotice{min-height:1.5em;margin-bottom:12px}
+#memberView button{margin:0 8px 8px 0}
+#memberAccess a{color:var(--gold2)}
+#memberShop,#memberInvite{margin:18px 0;padding:16px;background:#142239;border:1px solid var(--line);border-radius:12px}
+#memberShop h2,#memberInvite h2{margin:0;font-size:17px}
+#memberShop p,#memberInvite p{margin:6px 0 12px}
+#memberShop a{display:inline-block;text-decoration:none}
+.wrap:has(#memberView:not([hidden])){width:min(1000px,calc(100% - 32px))}
+.member-summary,.member-panel{border:1px solid #3c5274;border-radius:16px;padding:22px;background:#15233a;margin:18px 0}
+.member-summary h2,.member-panel h2{margin:0 0 15px;font-size:clamp(21px,4vw,30px)}.member-summary p,.member-panel p{line-height:1.65}
+.member-summary strong,#assetSo{color:var(--gold2)}.member-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.member-shortcuts button,.member-shortcuts a{background:#253852;color:var(--text);border:1px solid #4c668a;border-radius:12px;padding:16px;font:inherit;text-align:left;text-decoration:none;display:block;width:100%;height:100%;cursor:pointer}
+.member-shortcuts span{display:block;margin-top:6px;color:#c7d4e6;font-size:13px;line-height:1.5}.member-nav{display:flex;flex-wrap:wrap;gap:8px}.member-nav .provider-choice[aria-current=true]{background:#ffd34d;color:#18243a;border-color:#ffd34d;font-weight:700}.member-nav button:focus-visible,.member-shortcuts :is(button,a):focus-visible{outline:2px solid #ffd34d;outline-offset:3px}
+#memberView .member-shortcuts button,#memberView .member-nav button{margin:0}#memberView .member-shortcuts #memberShop{padding:0;margin:0;border:0;background:none}#memberView .member-shortcuts #memberShop a{color:var(--text);display:block}
+#memberView .member-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:620px){.member-shortcuts{grid-template-columns:1fr}.member-summary,.member-panel{padding:16px}.member-nav button{flex:1 1 28%}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <nav class="top">
+    <div class="brand"><span class="logo">SO</span><span>SIDUO <small style="display:block;font-size:9px;color:#91a1b8;font-weight:500;letter-spacing:.22em">MEMBER CENTER</small></span></div>
+    <a href="../../">← 返回 SIDUO 官网</a>
+  </nav>
+
+  <section class="card">
+    <h1>SIDUO (SO) 会员中心</h1><p class="lead">正式站登录接续验收入口 · <a href="./" style="color:inherit">返回原会员中心</a></p>
+    <div id="reviewLock">
+    <p class="lead">SIDUO 会员注册功能正在进行安全复核。复核完成并通过测试后，才会开放钱包连接、签名验证与邀请码注册。</p>
+
+    <div class="notice">安全复核期间：钱包连接、账户读取、签名登录及注册入口均已关闭。当前页面不会检测钱包提供商，也不会调用任何钱包接口。</div>
+
+    <div class="walletbox">
+      <div class="walleticon">🔗</div>
+      <div class="walletcopy">
+        <strong id="walletTitle">安全复核中</strong>
+        <span id="walletDesc">暂不检测钱包、读取账户或请求任何连接权限。</span>
+      </div>
+      <div class="detect" id="detectTag">暂未开放</div>
+    </div>
+    <div class="wallet-state warn" id="walletState" role="status" aria-live="polite">安全复核尚未完成。请勿在任何页面输入助记词或私钥。</div>
+    <div id="providerChoices" class="provider-choices" hidden aria-label="检测到的钱包"></div>
+    <div id="connectedPanel" class="wallet-state ok" hidden></div>
+
+    <div class="invite">
+      <label for="invite">邀请码（暂未开放）</label>
+      <input id="invite" type="text" disabled autocomplete="off" placeholder="注册开放后再填写">
+    </div>
+
+    <button class="primary" id="connectBtn" type="button" disabled>安全复核期间暂不可连接</button>
+    <p class="note">当前版本不执行钱包发现、账户读取、签名、转账或代币授权。注册开放时间以官网公告为准。</p>
+
+    <div class="features">
+      <div class="feature"><b>安全复核</b><span>完成钱包与登录流程安全检查后再开放</span></div>
+      <div class="feature"><b>邀请注册</b><span>开放后按正式规则验证邀请码</span></div>
+      <div class="feature"><b>资产隔离</b><span>会员验证与资产交易严格分离</span></div>
+    </div>
+    </div>
+    <div id="memberAccess" hidden>
+      <p id="memberNotice" class="lead" role="status" aria-live="polite">使用提交申请时的钱包登录，查看审核进度。</p>
+      <div id="signIn">
+        <div class="notice">请核对钱包中的网站域名和登录用途。登录无需转账、代币授权或助记词。</div>
+        <div id="captcha"></div>
+        <button class="primary" id="login" disabled>连接钱包并签名登录</button>
+        <p class="note">使用 BNB Smart Chain 浏览器钱包。还没有申请？<a href="../../register.html">前往邀请注册</a></p>
+      </div>
+      <div id="memberView" hidden>
+        <section class="member-summary" aria-label="会员首页">
+          <h2>会员首页</h2>
+          <p><span>审核状态：</span><strong id="summaryStatus"></strong></p>
+          <p id="summaryAccess" class="lead"></p>
+          <p>SO 链上余额：<strong id="summarySo" aria-live="polite"></strong></p>
+          <div class="member-shortcuts">
+            <button type="button" data-member-shortcut="Assets"><strong>查看 SO 余额</strong><span>BNB Smart Chain 主网余额</span></button>
+            <button type="button" data-member-shortcut="Invites" id="memberInviteShortcut" hidden><strong>邀请朋友</strong><span>管理个人邀请链接</span></button>
+            <section id="memberShop" hidden aria-label="会员商城"><a href="../shop/session-preview.html"><strong>逛会员商城</strong><span>浏览已上架商品</span></a></section>
+          </div>
+        </section>
+        <nav class="member-nav" aria-label="会员功能"><button type="button" class="provider-choice" id="memberTabProfile" aria-controls="memberPaneProfile">账户资料</button><button type="button" class="provider-choice" id="memberTabAssets" aria-controls="memberPaneAssets">我的资产</button><button type="button" class="provider-choice" id="memberTabRewards" aria-controls="memberPaneRewards">我的奖励</button><button type="button" class="provider-choice" id="memberTabInvites" aria-controls="memberPaneInvites">邀请中心</button><button type="button" class="provider-choice" id="memberTabRights" aria-controls="memberPaneRights">会员权益</button><button type="button" class="provider-choice" id="memberTabMessages" aria-controls="memberPaneMessages">消息中心</button><button type="button" class="provider-choice" id="memberTabSecurity" aria-controls="memberPaneSecurity">安全设置</button></nav>
+        <section class="member-panel" id="memberPaneProfile" aria-labelledby="memberTabProfile" hidden><h2>账户资料</h2><div class="walletbox"><div class="walletcopy"><strong>当前钱包</strong><span id="account"></span></div></div>
+          <dl><div><dt>申请状态</dt><dd id="reviewStatus"></dd></div><div><dt>提交时间</dt><dd id="submittedAt"></dd></div><div><dt>审核时间</dt><dd id="reviewedAt"></dd></div></dl></section>
+        <section class="member-panel" id="memberPaneAssets" aria-labelledby="memberTabAssets" hidden><h2>我的资产</h2><p>当前钱包 · BNB Smart Chain 主网</p><strong id="assetSo" aria-live="polite"></strong><p class="note">登录后自动读取链上余额。仅查询，不签名、不转账。</p><button type="button" id="retrySo" class="provider-choice" hidden>重试查询</button></section>
+        <section class="member-panel" id="memberPaneRewards" aria-labelledby="memberTabRewards" hidden><h2>我的奖励</h2><p>正式站尚未开放邀请奖励发放或到账查询。审核通过不会自动发放 SO。</p></section>
+        <section class="member-panel" id="memberPaneInvites" aria-labelledby="memberTabInvites" hidden><h2>邀请中心</h2><p id="inviteLocked">会员审核通过后可生成个人邀请链接。</p>        <section id="memberInvite" hidden aria-label="会员邀请">
+          <h2>个人邀请</h2>
+          <button class="provider-choice" id="inviteIssue" type="button" disabled>生成个人邀请链接</button>
+          <p class="note">登录后无需再签名。同一时间只保留一个有效链接，3 小时内可用一次。朋友仍须提交申请并等待审核。</p>
+          <div id="inviteLinkGroup" hidden>
+            <label for="inviteLink">只把链接发给指定申请人</label>
+            <input id="inviteLink" type="text" readonly autocomplete="off" spellcheck="false">
+            <button class="provider-choice" id="inviteCopy" type="button">复制链接</button>
+          </div>
+          <p id="inviteNote" class="note" role="status" aria-live="polite"></p>
+        </section>
+</section>
+        <section class="member-panel" id="memberPaneRights" aria-labelledby="memberTabRights" hidden><h2>会员权益</h2><p id="rightsStatus"></p><p>会员等级：暂不分级，权益按审核状态开放。</p><p id="rightsAccess"></p><p class="note">开店和上架资格以商城页面为准。</p></section>
+        <section class="member-panel" id="memberPaneMessages" aria-labelledby="memberTabMessages" hidden><h2>消息中心</h2><p>会员消息通知尚未开通。申请进度可在「账户资料」查看。</p></section>
+        <section class="member-panel" id="memberPaneSecurity" aria-labelledby="memberTabSecurity" hidden><h2>安全设置</h2><p>已通过当前钱包的登录签名验证。</p><p class="note">闲置 30 分钟或登录满 24 小时需重新登录。切换钱包或网络会退出。</p></section>
+        <div class="member-actions"><button class="provider-choice" id="refresh" type="button">刷新状态</button><button class="provider-choice" id="logout" type="button">退出登录</button></div>
+      </div>
+    </div>
+  </section>
+  <footer>SIDUO Member Center · BNB Smart Chain</footer>
+</main>
+<script src="./member-dashboard-handoff-20261220.js" defer></script>
+</body>
+</html>
+

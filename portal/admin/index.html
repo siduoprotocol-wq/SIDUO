@@ -24,14 +24,32 @@ dialog{width:min(490px,90%);border:1px solid #566681;border-radius:16px;backgrou
 dialog::backdrop{background:#0009}
 #member-search{margin-top:22px}#member-search input{flex:1;min-width:min(280px,100%);font:inherit;color:inherit;background:#10192d;border:1px solid #526683;border-radius:9px;padding:10px 12px}
 summary{cursor:pointer}summary code{display:inline;margin:0}dd{margin:0 0 8px}dt{color:#b8c8df}
+[hidden]{display:none!important}
+main{width:min(1040px,calc(100% - 32px))}
+#admin-login{max-width:560px;margin:clamp(28px,9vh,100px) auto 18px;padding:clamp(20px,5vw,38px);background:linear-gradient(130deg,#20334e,#172439);border:1px solid #3c5274;border-radius:20px}
+#admin-login h1{margin-top:0}#admin-login button{margin-top:10px}
+#admin-login:not([hidden]) + #notice{max-width:560px;margin-inline:auto}
+#admin-workspace{margin-top:18px}.admin-toolbar{border:1px solid #3c5274;background:#17263d;border-radius:14px;padding:18px}.admin-toolbar h2{font-size:18px;margin:0 0 10px}
+.admin-toolbar .row{justify-content:flex-start}
+:where(button,a,input):focus-visible{outline:2px solid #ffcf58;outline-offset:3px}
+@media(max-width:560px){.admin-toolbar .row>*{flex:1 1 100%}}
 </style>
-<script src="./admin-invite-20m-20261220.js" defer></script>
+<script src="./admin-workspace-20261220.js" defer></script>
 </head>
 <body><main>
 <nav><strong>SIDUO　/　管理后台</strong><a href="../../">返回官网</a></nav>
-<header><h1>会员管理</h1><div class="row"><button id="load" class="primary" disabled>签名查看待审核申请</button><button id="issue" disabled>签名生成邀请码</button><button id="invite-ledger" disabled>签名查看邀请码台账</button><button id="exit" hidden>退出</button></div></header>
-<p>仅限已授权的管理员钱包。通过申请不会发放 SO。</p><p id="admin-session" role="status">首次操作需签名登录。</p>
-<div id="notice" role="status" aria-live="polite">审核入口尚未开放。</div>
+<section id="admin-login" aria-labelledby="admin-login-title">
+<h1 id="admin-login-title">管理员登录</h1>
+<p>请使用已授权的管理员钱包。登录只签消息，不转账、不授权代币。</p>
+<button id="admin-login-button" class="primary" type="button" disabled>连接钱包并签名登录</button>
+</section>
+<div id="notice" role="status" aria-live="polite">正在加载登录入口。</div>
+<div id="admin-workspace" hidden>
+<header><h1>会员管理</h1><button id="exit" type="button" hidden>退出登录</button></header>
+<p id="admin-session" role="status"></p>
+<section class="admin-toolbar" aria-label="常用操作"><h2>常用操作</h2>
+<div class="row"><button id="load" class="primary" type="button" disabled>查看待审核申请</button><button id="issue" type="button" disabled>生成邀请码</button><button id="invite-ledger" type="button" disabled>查看邀请码台账</button></div>
+</section>
 <section id="invite-result" hidden aria-label="一次性邀请码"><code id="invite-code"></code><p id="invite-expiry"></p><button id="invite-hide">隐藏邀请码</button></section>
 <form id="member-search">
 <label for="member-wallet">按钱包查找会员</label>
@@ -40,6 +58,7 @@ summary{cursor:pointer}summary code{display:inline;margin:0}dd{margin:0 0 8px}dt
 <section id="member-list" aria-label="已通过会员"></section>
 <section id="queue" aria-label="待审核申请"></section>
 <section id="invite-list" aria-label="邀请码台账"></section>
+</div>
 <dialog id="confirm"><h2 id="question"></h2><p>请核对申请钱包或邀请码编号。确认的审核或撤销不能在此页反悔。</p><code id="identity"></code>
 <div class="row"><button id="cancel">取消</button><button id="sign" class="primary">确认操作</button></div></dialog>
 </main></body></html>

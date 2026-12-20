@@ -61,6 +61,15 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
 #memberShop h2,#memberInvite h2{margin:0;font-size:17px}
 #memberShop p,#memberInvite p{margin:6px 0 12px}
 #memberShop a{display:inline-block;text-decoration:none}
+.wrap:has(#memberView:not([hidden])){width:min(1000px,calc(100% - 32px))}
+.member-summary,.member-panel{border:1px solid #3c5274;border-radius:16px;padding:22px;background:#15233a;margin:18px 0}
+.member-summary h2,.member-panel h2{margin:0 0 15px;font-size:clamp(21px,4vw,30px)}.member-summary p,.member-panel p{line-height:1.65}
+.member-summary strong,#assetSo{color:var(--gold2)}.member-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.member-shortcuts button,.member-shortcuts a{background:#253852;color:var(--text);border:1px solid #4c668a;border-radius:12px;padding:16px;font:inherit;text-align:left;text-decoration:none;display:block;width:100%;height:100%;cursor:pointer}
+.member-shortcuts span{display:block;margin-top:6px;color:#c7d4e6;font-size:13px;line-height:1.5}.member-nav{display:flex;flex-wrap:wrap;gap:8px}.member-nav .provider-choice[aria-current=true]{background:#ffd34d;color:#18243a;border-color:#ffd34d;font-weight:700}.member-nav button:focus-visible,.member-shortcuts :is(button,a):focus-visible{outline:2px solid #ffd34d;outline-offset:3px}
+#memberView .member-shortcuts button,#memberView .member-nav button{margin:0}#memberView .member-shortcuts #memberShop{padding:0;margin:0;border:0;background:none}#memberView .member-shortcuts #memberShop a{color:var(--text);display:block}
+#memberView .member-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:620px){.member-shortcuts{grid-template-columns:1fr}.member-summary,.member-panel{padding:16px}.member-nav button{flex:1 1 28%}}
 </style>
 </head>
 <body>
@@ -112,19 +121,23 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
         <p class="note">使用 BNB Smart Chain 浏览器钱包。还没有申请？<a href="../../register.html">前往邀请注册</a></p>
       </div>
       <div id="memberView" hidden>
-        <div class="walletbox"><div class="walletcopy"><strong>当前钱包</strong><span id="account"></span></div></div>
-        <dl>
-          <div><dt>申请状态</dt><dd id="reviewStatus"></dd></div>
-          <div><dt>提交时间</dt><dd id="submittedAt"></dd></div>
-          <div><dt>审核时间</dt><dd id="reviewedAt"></dd></div>
-        </dl>
-        <button class="provider-choice" id="refresh">刷新状态</button>
-        <button class="provider-choice" id="logout">退出登录</button>
-        <section id="memberShop" hidden aria-label="会员商城">
-          <h2>会员商城</h2><p class="note">试运行期间不收款、不发货、不发放 SO。</p>
-          <a class="provider-choice" href="../shop/">进入会员商城</a>
+        <section class="member-summary" aria-label="会员首页">
+          <h2>会员首页</h2>
+          <p><span>审核状态：</span><strong id="summaryStatus"></strong></p>
+          <p id="summaryAccess" class="lead"></p>
+          <p>SO 链上余额：<strong id="summarySo" aria-live="polite"></strong></p>
+          <div class="member-shortcuts">
+            <button type="button" data-member-shortcut="Assets"><strong>查看 SO 余额</strong><span>BNB Smart Chain 主网余额</span></button>
+            <button type="button" data-member-shortcut="Invites" id="memberInviteShortcut" hidden><strong>邀请朋友</strong><span>管理个人邀请链接</span></button>
+            <section id="memberShop" hidden aria-label="会员商城"><a href="../shop/"><strong>逛会员商城</strong><span>浏览已上架商品</span></a></section>
+          </div>
         </section>
-        <section id="memberInvite" hidden aria-label="会员邀请">
+        <nav class="member-nav" aria-label="会员功能"><button type="button" class="provider-choice" id="memberTabProfile" aria-controls="memberPaneProfile">账户资料</button><button type="button" class="provider-choice" id="memberTabAssets" aria-controls="memberPaneAssets">我的资产</button><button type="button" class="provider-choice" id="memberTabRewards" aria-controls="memberPaneRewards">我的奖励</button><button type="button" class="provider-choice" id="memberTabInvites" aria-controls="memberPaneInvites">邀请中心</button><button type="button" class="provider-choice" id="memberTabRights" aria-controls="memberPaneRights">会员权益</button><button type="button" class="provider-choice" id="memberTabMessages" aria-controls="memberPaneMessages">消息中心</button><button type="button" class="provider-choice" id="memberTabSecurity" aria-controls="memberPaneSecurity">安全设置</button></nav>
+        <section class="member-panel" id="memberPaneProfile" aria-labelledby="memberTabProfile" hidden><h2>账户资料</h2><div class="walletbox"><div class="walletcopy"><strong>当前钱包</strong><span id="account"></span></div></div>
+          <dl><div><dt>申请状态</dt><dd id="reviewStatus"></dd></div><div><dt>提交时间</dt><dd id="submittedAt"></dd></div><div><dt>审核时间</dt><dd id="reviewedAt"></dd></div></dl></section>
+        <section class="member-panel" id="memberPaneAssets" aria-labelledby="memberTabAssets" hidden><h2>我的资产</h2><p>当前钱包 · BNB Smart Chain 主网</p><strong id="assetSo" aria-live="polite"></strong><p class="note">登录后自动读取链上余额。仅查询，不签名、不转账。</p><button type="button" id="retrySo" class="provider-choice" hidden>重试查询</button></section>
+        <section class="member-panel" id="memberPaneRewards" aria-labelledby="memberTabRewards" hidden><h2>我的奖励</h2><p>正式站尚未开放邀请奖励发放或到账查询。审核通过不会自动发放 SO。</p></section>
+        <section class="member-panel" id="memberPaneInvites" aria-labelledby="memberTabInvites" hidden><h2>邀请中心</h2><p id="inviteLocked">会员审核通过后可生成个人邀请链接。</p>        <section id="memberInvite" hidden aria-label="会员邀请">
           <h2>个人邀请</h2>
           <button class="provider-choice" id="inviteIssue" type="button" disabled>生成个人邀请链接</button>
           <p class="note">登录后无需再签名。同一时间只保留一个有效链接，3 小时内可用一次。朋友仍须提交申请并等待审核。</p>
@@ -135,12 +148,16 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
           </div>
           <p id="inviteNote" class="note" role="status" aria-live="polite"></p>
         </section>
-        <p class="note">登录有效期为 5 分钟。刷新页面或切换钱包会退出本页。审核通过不会自动发放 SO。</p>
+</section>
+        <section class="member-panel" id="memberPaneRights" aria-labelledby="memberTabRights" hidden><h2>会员权益</h2><p id="rightsStatus"></p><p>会员等级：暂不分级，权益按审核状态开放。</p><p id="rightsAccess"></p><p class="note">开店和上架资格以商城页面为准。</p></section>
+        <section class="member-panel" id="memberPaneMessages" aria-labelledby="memberTabMessages" hidden><h2>消息中心</h2><p>会员消息通知尚未开通。申请进度可在「账户资料」查看。</p></section>
+        <section class="member-panel" id="memberPaneSecurity" aria-labelledby="memberTabSecurity" hidden><h2>安全设置</h2><p>已通过当前钱包的登录签名验证。</p><p class="note">登录有效期为 5 分钟。刷新页面或切换钱包需要重新登录。</p></section>
+        <div class="member-actions"><button class="provider-choice" id="refresh" type="button">刷新状态</button><button class="provider-choice" id="logout" type="button">退出登录</button></div>
       </div>
     </div>
   </section>
   <footer>SIDUO Member Center · BNB Smart Chain</footer>
 </main>
-<script src="./member.js?v=member-invite-session-20261217" defer></script>
+<script src="./member-dashboard-20261220.js" defer></script>
 </body>
 </html>

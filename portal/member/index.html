@@ -70,6 +70,11 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
 #memberView .member-shortcuts button,#memberView .member-nav button{margin:0}#memberView .member-shortcuts #memberShop{padding:0;margin:0;border:0;background:none}#memberView .member-shortcuts #memberShop a{color:var(--text);display:block}
 #memberView .member-actions{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:620px){.member-shortcuts{grid-template-columns:1fr}.member-summary,.member-panel{padding:16px}.member-nav button{flex:1 1 28%}}
+#mobileWalletEntry h2{margin:0 0 6px;font-size:19px;color:var(--text)}
+#mobileWalletEntry p{font-size:14px;line-height:1.7;color:var(--muted);overflow-wrap:anywhere;margin:8px 0 14px}
+.mobile-wallet-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#memberAccess .mobile-wallet-options a{min-height:44px;display:grid;place-items:center;text-decoration:none;color:var(--text);text-align:center;padding:8px}
+.mobile-wallet-options a:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -116,9 +121,22 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
       <p id="memberNotice" class="lead" role="status" aria-live="polite">使用提交申请时的钱包登录，查看审核进度。</p>
       <div id="signIn">
         <div class="notice">请核对钱包中的网站域名和登录用途。登录无需转账、代币授权或助记词。</div>
-        <div id="captcha"></div>
-        <button class="primary" id="login" disabled>连接钱包并签名登录</button>
-        <p class="note">使用 BNB Smart Chain 浏览器钱包。还没有申请？<a href="../../register.html">前往邀请注册</a></p>
+        <section id="mobileWalletEntry" hidden aria-labelledby="mobileWalletTitle">
+          <h2 id="mobileWalletTitle">用手机钱包登录</h2>
+          <p>选择已安装的钱包，打开会员中心。进入钱包后，请用注册时的地址登录，并确认网络是 BNB Smart Chain 主网。</p>
+          <div class="mobile-wallet-options">
+            <a class="provider-choice" id="mobileMetaMask" rel="noreferrer">MetaMask</a>
+            <a class="provider-choice" id="mobileTrust" rel="noreferrer">Trust Wallet</a>
+            <a class="provider-choice" id="mobileTokenPocket" rel="noreferrer">TokenPocket</a>
+            <a class="provider-choice" id="mobileBitget" rel="noreferrer">Bitget Wallet</a>
+          </div>
+          <p class="note">打不开？在钱包 App 的「浏览器」或「发现」里打开 <a href="https://siduoprotocol.com/portal/member/">siduoprotocol.com/portal/member/</a>。</p>
+        </section>
+        <div id="injectedWalletEntry">
+          <div id="captcha"></div>
+          <button class="primary" id="login" disabled>连接钱包并签名登录</button>
+        </div>
+        <p class="note">还没有申请？<a href="../../register.html">前往邀请注册</a></p>
       </div>
       <div id="memberView" hidden>
         <section class="member-summary" aria-label="会员首页">
@@ -165,5 +183,6 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
   <footer>SIDUO Member Center · BNB Smart Chain</footer>
 </main>
 <script src="../exchange-member-evm2-20261221.js" defer></script><script src="./member-exchange-20261221.js" defer></script>
+<script src="./mobile-wallet-entry-20261221.js" defer></script>
 </body>
 </html>

@@ -127,7 +127,7 @@
     const pending=data.history.find(r=>r.state==="pending");
     selfTierOptions.replaceChildren();
     selfTierHistory.replaceChildren();
-    selfTierOptions.append(line("p",data.current?"当前等级："+data.current.tier_name:"当前等级：尚未定级"));
+    selfTierOptions.append(line("p",data.current?"当前等级："+data.current.tier_name:"当前等级：普通会员"));
     if(data.current?.benefits)selfTierOptions.append(line("p","当前等级权益："+data.current.benefits));
     if(!data.tiers.length)selfTierOptions.append(line("p","暂无开放申请的等级。"));
     for(const t of data.tiers){

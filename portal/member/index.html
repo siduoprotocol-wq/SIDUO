@@ -75,6 +75,13 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
 .mobile-wallet-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #memberAccess .mobile-wallet-options a{min-height:44px;display:grid;place-items:center;text-decoration:none;color:var(--text);text-align:center;padding:8px}
 .mobile-wallet-options a:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.so-day-price{border:1px solid #3c5274;border-radius:14px;background:#16253a;padding:clamp(14px,3vw,22px);margin:18px 0}
+.so-day-price h2{font-size:clamp(20px,4vw,28px);margin:0 0 8px}
+.so-day-price strong{color:#ffcf62;font-size:clamp(20px,5vw,28px);overflow-wrap:anywhere}
+.so-day-price form label{display:block;margin:10px 0 4px}
+.so-day-price input{display:block;max-width:350px;width:100%;padding:10px;border-radius:8px;border:1px solid #526683;background:#10192d;color:inherit;font:inherit}
+.so-day-price form button{margin-top:10px}.so-day-price details{padding:5px 0 10px}
+.so-day-price ul{padding-left:22px;overflow-wrap:anywhere}.so-day-chart{width:100%;max-width:650px;height:auto;display:block}
 </style>
 </head>
 <body>
@@ -153,7 +160,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
         <nav class="member-nav" aria-label="会员功能"><button type="button" class="provider-choice" id="memberTabProfile" aria-controls="memberPaneProfile">账户资料</button><button type="button" class="provider-choice" id="memberTabAssets" aria-controls="memberPaneAssets">我的资产</button><button type="button" class="provider-choice" id="memberTabRewards" aria-controls="memberPaneRewards">我的奖励</button><button type="button" class="provider-choice" id="memberTabInvites" aria-controls="memberPaneInvites">邀请中心</button><button type="button" class="provider-choice" id="memberTabRights" aria-controls="memberPaneRights">会员权益</button><button type="button" class="provider-choice" id="memberTabMessages" aria-controls="memberPaneMessages">消息中心</button><button type="button" class="provider-choice" id="memberTabSecurity" aria-controls="memberPaneSecurity">安全设置</button></nav>
         <section class="member-panel" id="memberPaneProfile" aria-labelledby="memberTabProfile" hidden><h2>账户资料</h2><div class="walletbox"><div class="walletcopy"><strong>当前钱包</strong><span id="account"></span></div></div>
           <dl><div><dt>申请状态</dt><dd id="reviewStatus"></dd></div><div><dt>提交时间</dt><dd id="submittedAt"></dd></div><div><dt>审核时间</dt><dd id="reviewedAt"></dd></div></dl></section>
-        <section class="member-panel" id="memberPaneAssets" aria-labelledby="memberTabAssets" hidden><h2>我的资产</h2><p>当前钱包 · BNB Smart Chain 主网</p><strong id="assetSo" aria-live="polite"></strong><p class="note">登录后自动读取链上余额。仅查询，不签名、不转账。</p><button type="button" id="retrySo" class="provider-choice" hidden>重试查询</button><section id="manual-exchange" hidden></section></section>
+        <section class="member-panel" id="memberPaneAssets" aria-labelledby="memberTabAssets" hidden><h2>我的资产</h2><p>当前钱包 · BNB Smart Chain 主网</p><strong id="assetSo" aria-live="polite"></strong><p class="note">登录后自动读取链上余额。仅查询，不签名、不转账。</p><button type="button" id="retrySo" class="provider-choice" hidden>重试查询</button><section id="member-so-price" class="so-day-price" aria-label="今日 SO 平台参考价" hidden></section><section id="manual-exchange" hidden></section></section>
         <section class="member-panel" id="memberPaneRewards" aria-labelledby="memberTabRewards" hidden><h2>我的奖励</h2><p>邀请奖励由管理员手动发放，审核通过不会自动发放 SO。</p><p id="rewardHistoryState" role="status"></p><ul id="rewardHistoryList"></ul></section>
         <section class="member-panel" id="memberPaneInvites" aria-labelledby="memberTabInvites" hidden><h2>邀请中心</h2><p id="inviteLocked">会员审核通过后可生成个人邀请链接。</p>        <section id="memberInvite" hidden aria-label="会员邀请">
           <h2>个人邀请</h2>
@@ -182,7 +189,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
   </section>
   <footer>SIDUO Member Center · BNB Smart Chain</footer>
 </main>
-<script src="../exchange-member-evm2-20261221.js" defer></script><script src="./member-wallet-connect-first-20261221.js" defer></script>
+<script src="../exchange-member-evm2-20261221.js" defer></script><script src="../so-daily-reference-20261221.js" defer></script><script src="./member-daily-price-20261221.js" defer></script>
 <script src="./mobile-wallet-entry-20261221.js" defer></script>
 </body>
 </html>

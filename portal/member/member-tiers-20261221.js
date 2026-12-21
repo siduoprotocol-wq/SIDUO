@@ -1,0 +1,615 @@
+(() => {
+  "use strict";
+  // Set public values only at build time on a reviewed host.
+  const config = location.origin === "https://siduoprotocol.com" ? {"endpoint":"https://iboscmmfdiqrmahbeeqg.supabase.co","siteKey":"0x4AAAAAAGm24om0ixpgoVu7","publishableKey":"sb_publishable_7cgdLQ94jjtyKlFRC-FV7A_Kne79Z7e"} : null;
+  if (!config?.siteKey || !config.publishableKey || !config.endpoint) return;
+ const handoffKeys={forward:"siduo-formal:member-shop:v1",back:"siduo-formal:shop-member:v1"};
+ const handoffWallet=/^0x[a-f0-9]{40}$/, handoffCode=/^[0-9a-f]{64}$/;
+ function stashHandoff(key,value,wallet){
+   if(value?.wallet!==wallet || !handoffWallet.test(wallet) || !handoffCode.test(value.code??"") ||
+      !Number.isFinite(value.expiresAt)||value.expiresAt<=Date.now()||value.expiresAt>Date.now()+35000)throw Error("HANDOFF");
+   sessionStorage.setItem(key,JSON.stringify({code:value.code,wallet,expiresAt:value.expiresAt}));
+ }
+ function consumeHandoff(key){
+   try{const raw=sessionStorage.getItem(key);sessionStorage.removeItem(key);
+     if(!raw||raw.length>240)return null;
+     const d=JSON.parse(raw);
+     return handoffWallet.test(d.wallet??"")&&handoffCode.test(d.code??"")&&Number.isFinite(d.expiresAt)&&d.expiresAt>Date.now()&&d.expiresAt<=Date.now()+35000?d:null;
+   }catch{return null;}
+ }
+ async function exchangeHandoff(payload){
+   const res=await fetch(config.endpoint+"/functions/v1/wallet-shop-handoff",{
+     method:"POST",headers:{apikey:config.publishableKey,"Content-Type":"application/json"},
+     body:JSON.stringify(payload),signal:AbortSignal.timeout(9000),cache:"no-store",redirect:"error"
+   });
+   if(!res.ok)throw Error("HANDOFF");
+   return res.json();
+ }
+  const el = id => document.getElementById(id);
+  const say = message => el("memberNotice").textContent = message;
+  const login = el("login");
+  const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+    || (/Mac/i.test(navigator.platform ?? "") && navigator.maxTouchPoints > 1);
+  let pendingMobileSign, mobileSignTimer;
+  let mobileConnected=false, captchaLoading=false;
+  const refresh = el("refresh");
+  const issue = el("inviteIssue");
+  const inviteStatus = msg => el("inviteNote").textContent = msg;
+  let eligible = false;
+  const fields = ["account", "reviewStatus", "submittedAt", "reviewedAt"];
+  const names = {pending:"等待审核", approved:"已通过审核", rejected:"未通过审核", paid:"已标记发放"};
+  const date = value => value ? new Date(value).toLocaleString("zh-CN", {hour12:false}) : "尚未审核";
+  const panes = ["Profile","Assets","Orders","Rewards","Invites","Rights","Messages","Security"];
+  function pickPane(name) {
+    if (!panes.includes(name)) return;
+    for (const pane of panes) {
+      el("memberPane"+pane).hidden = pane !== name;
+      if (pane === name) el("memberTab"+pane).setAttribute("aria-current","true");
+      else el("memberTab"+pane).removeAttribute("aria-current");
+    }
+  }
+  for (const pane of panes) el("memberTab"+pane).onclick = () => openPane(pane);
+  async function loadOwnCampaigns(){
+    if(!session||!eligible){el("campaign-benefits").textContent="会员审核通过后可查看当前活动。";return;}
+    const id=version,wallet=address;
+    const active=el("campaign-benefits"), rewards=el("campaign-own-rewards"), notices=el("campaign-notices");
+    const labels={signup:"注册奖励",invite:"邀请奖励"};
+    const textNode=value=>{const p=document.createElement("p");p.textContent=value;return p;};
+    const amount=value=>String(value).replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,"");
+    const timeCN=value=>new Date(value).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai",hour12:false});
+    try{
+      await check(id);
+      const d=await post("wallet-member",{action:"member_reward_campaign",session});
+      await check(id);
+      if(version!==id||address!==wallet||!session||!eligible)return;
+      if(!Array.isArray(d.active)||!Array.isArray(d.entries))throw Error();
+      active.replaceChildren(...(d.active.length?d.active.map(c=>textNode(labels[c.kind]+" · "+c.title+"：每位 "+amount(c.amount)+" SO（审核通过后符合条件，有效至北京时间 "+timeCN(c.endsAt)+"）")):[textNode("目前没有进行中的奖励活动。")]));
+      rewards.replaceChildren(...d.entries.map(e=>textNode(labels[e.kind]+" · "+amount(e.amount)+" SO · "+(e.reportedAt?"管理员已登记发放 · "+e.txHash:"待管理员发放"))));
+      notices.replaceChildren(...d.entries.filter(e=>e.reportedAt).map(e=>textNode(labels[e.kind]+" "+amount(e.amount)+" SO，管理员已登记发放（"+timeCN(e.reportedAt)+"）。")));
+    }catch(error){
+      if(version!==id||address!==wallet||!session)return;
+      if(error.message==="wallet"){changed();return;}
+      if(error.status===401){expired();return;}
+      active.replaceChildren(textNode("暂时无法查询推广活动。"));
+    }
+  }
+
+
+
+  let officialAnnouncementRead=0;
+  async function readOfficialAnnouncements(){
+    const box=el("official-announcement-list"), state=el("official-announcement-state"), seq=++officialAnnouncementRead, id=version;
+    box.replaceChildren();
+    if(!session||!eligible){state.textContent="会员审核通过后可查看系统公告。";return;}
+    state.textContent="正在读取公告…";
+    const applicable=()=>id===version&&seq===officialAnnouncementRead&&session&&eligible&&Date.now()<deadline;
+    try{
+      await check(id); if(!applicable())return;
+      const d=await post("wallet-member",{action:"member_system_announcements",session});
+      await check(id); if(!applicable())return;
+      if(!Array.isArray(d.rows)||d.rows.length>30||d.rows.some(r=>typeof r?.title!=="string"||typeof r?.content!=="string"||!Number.isFinite(Date.parse(r.published_at))))throw Error("announcement");
+      for(const item of d.rows){
+        const li=document.createElement("li"),header=document.createElement("strong"),detail=document.createElement("p"),when=document.createElement("small");
+        header.textContent=item.title;detail.textContent=item.content;detail.style.whiteSpace="pre-wrap";when.textContent=date(item.published_at);
+        li.append(header,detail,when);box.append(li);
+      }
+      state.textContent=d.rows.length?"":"暂无系统公告。";
+    }catch(e){if(applicable())state.textContent="暂时无法读取公告，可点刷新重试。";}
+  }
+  el("official-announcement-refresh").onclick=()=>void readOfficialAnnouncements();
+
+
+  let tierReadSeq=0,tierWriteBusy=false;
+  const selfTierStatus=el("tier-member-state"), selfTierOptions=el("tier-member-options"), selfTierHistory=el("tier-member-history");
+  function clearSelfTiers(){tierReadSeq++;tierWriteBusy=false;selfTierStatus.textContent="";selfTierOptions.replaceChildren();selfTierHistory.replaceChildren();}
+  async function selfTierRequest(op,data){
+    const id=version,token=session;if(!eligible||!token||Date.now()>=deadline)throw Object.assign(Error(),{status:401});
+    await check(id);
+    const answer=await post("wallet-member",{action:"member_tiers",session:token,op,...(data?{data,operation_nonce:crypto.randomUUID().replaceAll("-","")}:{})});
+    await check(id);if(id!==version||token!==session||!eligible||Date.now()>=deadline)throw Object.assign(Error(),{status:401});
+    return answer.result;
+  }
+  async function refreshSelfTiers(){
+    if(tierWriteBusy)return;
+    if(!eligible||!session){clearSelfTiers();selfTierStatus.textContent="会员审核通过后可选择等级。";return;}
+    const id=version,seq=++tierReadSeq;selfTierStatus.textContent="正在读取等级…";
+    try{
+      const data=await selfTierRequest("read");
+      if(id!==version||seq!==tierReadSeq)return;
+      if(!Array.isArray(data.tiers)||!Array.isArray(data.history))throw Error();
+      renderSelfTiers(data);
+      selfTierStatus.textContent="";
+    }catch(e){if(id===version&&seq===tierReadSeq)selfTierStatus.textContent="暂时无法读取等级，请刷新。";}
+  }
+  function renderSelfTiers(data){
+    const line=(tag,txt)=>{const node=document.createElement(tag);node.textContent=txt;return node;};
+    const btn=(label,click)=>{const n=line("button",label);n.type="button";n.className="provider-choice";n.onclick=click;return n;};
+    const pending=data.history.find(r=>r.state==="pending");
+    selfTierOptions.replaceChildren();
+    selfTierHistory.replaceChildren();
+    selfTierOptions.append(line("p",data.current?"当前等级："+data.current.tier_name:"当前等级：尚未定级"));
+    if(data.current?.benefits)selfTierOptions.append(line("p","当前等级权益："+data.current.benefits));
+    if(!data.tiers.length)selfTierOptions.append(line("p","暂无开放申请的等级。"));
+    for(const t of data.tiers){
+      const card=document.createElement("article");
+      card.append(line("h4",t.name),line("p","申请条件："+t.requirements),line("p","对应权益："+t.benefits));
+      const already=data.current?.tier_id===t.id;
+      const apply=btn(already?"当前等级":"申请此等级",()=>{if(confirm("请确认你已阅读「"+t.name+"」的条件。提交后由管理员审核，当前等级不会立即改变。"))void changeSelfTier("apply",{id:t.id,revision:t.revision});});
+      apply.disabled=Boolean(pending)||already;card.append(apply);selfTierOptions.append(card);
+    }
+    if(data.history.length){
+      selfTierHistory.append(line("h4","申请记录"));
+      for(const r of data.history){
+        const row=line("p",r.tier_name+" · "+({pending:"待审核",approved:"已通过",rejected:"未通过",cancelled:"已取消"}[r.state]??"状态待核对"));
+        if(r.state==="pending")row.append(" ",btn("撤回申请",()=>{if(confirm("撤回本次等级申请？"))void changeSelfTier("cancel",{id:r.id});}));
+        selfTierHistory.append(row);
+      }
+    }
+  }
+  async function changeSelfTier(op,data){
+    if(tierWriteBusy)return;
+    const id=version;tierWriteBusy=true;tierReadSeq++;
+    try{await selfTierRequest(op,data);if(id!==version)return;tierWriteBusy=false;await refreshSelfTiers();if(id===version&&!selfTierStatus.textContent)selfTierStatus.textContent=op==="apply"?"已提交，等待管理员审核。":"已撤回申请。";}
+    catch(e){if(id===version)selfTierStatus.textContent=e.status===409?"已存在待审核申请，或等级条件已更新。请刷新后再选择。":"暂未确认结果，请先刷新。";}
+    finally{if(id===version)tierWriteBusy=false;}
+  }
+  el("tier-member-refresh").onclick=()=>void refreshSelfTiers();
+
+  function openPane(name) {
+    pickPane(name);
+    if(name==="Rights")void refreshSelfTiers();
+    if(["Rights","Rewards","Messages"].includes(name))void loadOwnCampaigns();
+    if(name==="Messages")void readOfficialAnnouncements();
+    if(name==="Invites")void readInvitations();
+    if(name==="Messages"||name==="Rewards")void readRewardNotices();
+    if((name==="Messages"||name==="Assets"||name==="Orders")&&session&&eligible)void exchange?.refresh();
+    if(name==="Assets"&&session&&eligible)void dailyPrice?.load();
+  }
+  let noticeRead=0;
+  const noticePanels=()=>[["rewardNoticeState","rewardNoticeList"],["rewardHistoryState","rewardHistoryList"]];
+  function showRewardNotices(message,rows=[]){
+    for(const [state,list] of noticePanels()){
+      el(state).textContent=message;el(list).replaceChildren();
+      for(const row of rows){
+        const item=document.createElement("li");
+        item.textContent="邀请奖励已发放（管理员登记） · "+date(row.reportedAt);
+        el(list).append(item);
+      }
+    }
+  }
+  async function readRewardNotices(){
+    if(!session||!eligible)return showRewardNotices("会员审核通过后可查看邀请奖励通知。");
+    const id=version, read=++noticeRead;
+    const current=()=>id===version&&read===noticeRead&&session&&eligible&&Date.now()<deadline;
+    showRewardNotices("正在读取邀请奖励通知…");
+    try{
+      await check(id);if(!current())return;
+      const result=await post("wallet-member",{action:"member_reward_notices",session});
+      await check(id);if(!current())return;
+      if(!Array.isArray(result.rows)||result.rows.length>50||result.rows.some(r=>!r||!Number.isFinite(Date.parse(r.reportedAt))))throw new Error();
+      showRewardNotices(result.rows.length?"管理员发放登记，不代表平台已核验链上到账。":"暂无邀请奖励通知。",result.rows);
+    }catch(error){
+      if(!current())return;
+      if(error.message==="wallet")return changed();
+      if(error.status===401)return expired();
+      showRewardNotices("暂时无法读取，请重新打开此栏目。");
+    }
+  }
+  for (const btn of document.querySelectorAll("[data-member-shortcut]")) btn.onclick = () => {
+    openPane(btn.dataset.memberShortcut);
+    el("memberTab"+btn.dataset.memberShortcut).focus();
+  };
+  pickPane("Profile");
+  let inviteRead=0;
+  async function readInvitations() {
+    if(!session||!eligible||Date.now()>=deadline)return;
+    const id=version, read=++inviteRead;
+    const current=()=>id===version&&read===inviteRead&&session&&eligible&&Date.now()<deadline;
+    const state=el("invite-history-state"), list=el("invite-history-list");
+    list.replaceChildren();state.textContent="正在读取邀请记录…";
+    el("invite-history-refresh").disabled=true;
+    try{
+      await check(id);if(!current())return;
+      const result=await post("wallet-member",{action:"member_invitation_history",session});
+      await check(id);if(!current())return;
+      const labels={pending:"待审核",approved:"已通过",rejected:"未通过",unknown:"状态待核对"};
+      if(!Array.isArray(result.rows)||result.rows.length>50||result.rows.some(r=>!r||!Object.hasOwn(labels,r.status)||!Number.isFinite(Date.parse(r.application_at))))throw Error("history");
+      for(const row of result.rows){
+        const item=document.createElement("li");
+        item.textContent=date(row.application_at)+" · "+labels[row.status];list.append(item);
+      }
+      state.textContent=result.rows.length?"最近 "+result.rows.length+" 笔邀请注册申请":"暂无通过你的链接提交的注册申请。";
+    }catch(error){
+      if(!current())return;
+      if(error.message==="wallet")return changed();
+      if(error.status===401)return expired();
+      state.textContent="暂时无法读取邀请记录，请重试。";
+    }finally{if(id===version&&read===inviteRead)el("invite-history-refresh").disabled=false;}
+  }
+  el("invite-history-refresh").onclick=readInvitations;
+  let balanceRead = 0;
+  const setSo = text => { el("summarySo").textContent = el("assetSo").textContent = text; };
+  function balanceTimeout(promise) {
+    let timeout;
+    return Promise.race([promise,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error("timeout")),10000);})]).finally(()=>clearTimeout(timeout));
+  }
+  async function readSo() {
+    if (!session || !address || Date.now() >= deadline) return;
+    const id = version, requestId = ++balanceRead, owner = address;
+    const current = () => id === version && requestId === balanceRead && session && address === owner && Date.now() < deadline;
+    setSo("正在读取…");
+    el("retrySo").hidden = true;
+    try {
+      await balanceTimeout(check(id));
+      if (!current()) return;
+      const result = await balanceTimeout(provider.request({method:"eth_call",params:[{
+        to:"0x0cd87a7812ea5e9b87a4b9fb7aa516d509673e3f",
+        data:"0x70a08231"+owner.slice(2).padStart(64,"0")
+      },"latest"]}));
+      await balanceTimeout(check(id));
+      if (!current()) return;
+      if (!/^0x[0-9a-f]{64}$/i.test(result)) throw new Error("invalid balance");
+      const digits = BigInt(result).toString().padStart(19,"0");
+      const fraction = digits.slice(-18).replace(/0+$/,"");
+      setSo(digits.slice(0,-18) + (fraction ? "."+fraction : "") + " SO · " + date(new Date().toISOString()));
+    } catch (error) {
+      if (!current()) return;
+      if (error.message === "wallet") return changed();
+      setSo("暂时无法查询");
+      el("retrySo").hidden = false;
+    }
+  }
+  el("retrySo").onclick = readSo;
+  let provider, timer, session, address, deadline;
+  let token = "", version = 0, busy = false;
+  const exchange=window.SiduoManualExchange?.mount(el("manual-exchange"),"member",async(op,data)=>{
+    const current=version, currentSession=session;
+    if(!eligible||!session||Date.now()>=deadline)throw Object.assign(Error("login"),{status:401});
+    const result=await post("wallet-member",{action:"manual_exchange",session:currentSession,op,data});
+    if(current!==version||currentSession!==session||!eligible||Date.now()>=deadline)throw Error("wallet");
+    return result.result;
+  },el("manual-exchange-notices"),el("member-exchange-orders"),(refreshNeeded)=>{
+    if(!session||!eligible)return;
+    if(refreshNeeded)openPane("Orders");
+    else pickPane("Orders");
+    el("memberTabOrders").focus();
+  });
+
+  const dailyPrice=window.SiduoDailyPrice?.mount(el("member-so-price"),{read:async()=>{
+    const id=version,currentSession=session;
+    if(!eligible||!currentSession||Date.now()>=deadline)throw Error("login");
+    await check(id);
+    const data=await post("wallet-member",{action:"algorithm_reference_price",session:currentSession});
+    await check(id);
+    if(id!==version||session!==currentSession||!eligible||Date.now()>=deadline)throw Error("login");
+    return data.result;
+  }});
+  function render() {
+    el("member-so-price").hidden=!session||!eligible;
+    login.disabled = busy || Boolean(session) || (mobile ? mobileConnected && !token && !pendingMobileSign : !token);
+    if(mobile){
+      el("captcha").hidden = !mobileConnected || Boolean(pendingMobileSign);
+      login.textContent = pendingMobileSign ? "签名登录" : !mobileConnected ? "连接注册钱包" : token ? "准备登录签名" : "请完成人机验证";
+    }
+    refresh.disabled = busy || !session;
+    issue.disabled = busy || !session || !eligible;
+    el("memberInvite").hidden = !session || !eligible;
+    if(el("manual-exchange"))el("manual-exchange").hidden=!session||!eligible;
+    el("memberTabOrders").hidden=!session||!eligible;
+    if((!session||!eligible)&&!el("memberPaneOrders").hidden)pickPane("Profile");
+    const shop = el("memberShop");
+    if (shop) shop.hidden = !session || !eligible;
+    el("memberInviteShortcut").hidden = !session || !eligible;
+    el("inviteLocked").hidden = eligible;
+    el("invite-history").hidden = !session || !eligible;
+    if(!eligible){
+      el("invite-history-list").replaceChildren();
+      el("invite-history-state").textContent="";
+    }
+    el("signIn").hidden = Boolean(session);
+    el("memberView").hidden = !session;
+  }
+  function resetCaptcha() {
+    token = "";
+    try { window.turnstile?.reset(); } catch { /* not ready */ }
+  }
+  function clearInvite() {
+    el("inviteLink").value = "";
+    el("inviteLinkGroup").hidden = true;
+    inviteStatus("");
+  }
+  function clear(message) {
+    eligible = false;
+    clearInvite();
+    version++;
+    clearTimeout(timer);
+    clearTimeout(mobileSignTimer);
+    pendingMobileSign=undefined;
+    mobileConnected=false;
+    for (const event of ["accountsChanged", "chainChanged", "disconnect"]) {
+      provider?.removeListener?.(event, changed);
+    }
+    provider = session = address = deadline = undefined;
+    busy = false;
+    balanceRead++;
+    inviteRead++;
+    noticeRead++;
+    exchange?.clear();
+    dailyPrice?.clear();
+    showRewardNotices("");
+    clearSelfTiers();
+    officialAnnouncementRead++;el("official-announcement-list").replaceChildren();el("official-announcement-state").textContent="";
+    for(const id of ["campaign-benefits","campaign-own-rewards","campaign-notices"])el(id).replaceChildren();
+    el("invite-history-refresh").disabled=false;
+    setSo("");
+    el("retrySo").hidden = true;
+    for (const id of ["summaryStatus","summaryAccess","rightsStatus","rightsAccess"]) el(id).textContent = "";
+    pickPane("Profile");
+    for (const id of fields) el(id).textContent = "";
+    render();
+    resetCaptcha();
+    render();
+    say(message);
+  }
+  function changed() { clear("账户或网络已改变，请重新登录。"); }
+  function expired() { clear("登录已过期，请重新登录。"); }
+  el("logout").onclick = () => clear("已退出本页。");
+  window.addEventListener("pagehide", () => clear("请重新登录。"));
+  document.addEventListener("visibilitychange", () => {
+    if (session && Date.now() >= deadline) expired();
+  });
+  async function post(route, body) {
+    const response = await fetch(config.endpoint + "/functions/v1/" + route, {
+      method: "POST", headers: { "Content-Type": "application/json", apikey: config.publishableKey },
+      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(20000),
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) throw Object.assign(new Error(), { status: response.status, route });
+    return response.json();
+  }
+  const legacyStatement = "Sign in to SIDUO to view your registration status. No transfers or token approvals.";
+  const referralStatement = "Sign in to SIDUO to view your member status, manage personal invitations and access the member marketplace and your storefront. No transfers or token approvals.";
+  function validate(challenge, wallet) {
+    const { message, nonce, expires_at: end } = challenge;
+    const expiry = Date.parse(end);
+    if (challenge.success !== true || challenge.wallet !== wallet || challenge.chainId !== 56 ||
+        !/^[0-9a-f]{32}$/.test(nonce) || typeof message !== "string" ||
+        !Number.isFinite(expiry) || expiry <= Date.now() || expiry > Date.now()+360000 ||
+        new Date(expiry).toISOString() !== end) return false;
+    const signer = message.split("\n")[1];
+    return signer?.toLowerCase() === wallet && message === [
+      location.host + " wants you to sign in with your Ethereum account:", signer, "",
+      legacyStatement, "",
+      "URI: " + location.origin + "/portal/member/", "Version: 1", "Chain ID: 56", "Nonce: " + nonce,
+      "Issued At: " + new Date(expiry - 300000).toISOString(), "Expiration Time: " + end,
+    ].join("\n");
+  }
+  async function check(id, explainNetwork=false) {
+    if (id !== version) throw new Error();
+    const wallet = provider;
+    const [accounts, chain] = await Promise.all([
+      wallet.request({ method:"eth_accounts" }), wallet.request({ method:"eth_chainId" }),
+    ]);
+    if (id !== version) throw new Error();
+    if (wallet !== window.ethereum || accounts?.[0]?.toLowerCase() !== address) throw Error("wallet");
+    if (chain !== "0x38") throw Error(explainNetwork ? "chain" : "wallet");
+  }
+  function display(data) {
+    const record = data.registration;
+    if (data.wallet !== address || !record || !Object.hasOwn(names, record.status) ||
+        !Number.isFinite(data.expires_at) || data.expires_at <= Date.now()) throw new Error();
+    eligible = record.status === "approved" || record.status === "paid";
+    if (!eligible) {clearInvite();dailyPrice?.clear();}
+    el("account").textContent = address;
+    el("reviewStatus").textContent = names[record.status];
+    el("submittedAt").textContent = date(record.created_at);
+    el("reviewedAt").textContent = date(record.reviewed_at);
+    el("summaryStatus").textContent = names[record.status];
+    el("summaryAccess").textContent = eligible ? "邀请和商城已可使用。开店及上架条件请查看商城。" : "你可以查看申请进度与当前钱包余额。";
+    el("rightsStatus").textContent = "当前会员状态：" + names[record.status];
+    el("rightsAccess").textContent = eligible ? "可使用个人邀请并浏览会员商城。商城目前不收款、不发货。" : "个人邀请和会员商城在审核通过后开放。";
+    say("我的注册申请");
+  }
+  async function update(signingIn) {
+    if (busy || (signingIn ? session || (!token && !pendingMobileSign && (!mobile || mobileConnected)) : !session)) return;
+    const id = version;
+    busy = true;
+    render();
+    try {
+      if (signingIn) {
+        let challenge, hex;
+        if(pendingMobileSign){
+          const prepared=pendingMobileSign;
+          if(Date.now()>=Date.parse(prepared.challenge.expires_at))return clear("签名请求已过期，请重新验证。");
+          if(prepared.provider!==window.ethereum || prepared.provider!==provider || prepared.address!==address)throw Error("wallet");
+          ({challenge,hex}=prepared);
+          pendingMobileSign=undefined;
+          clearTimeout(mobileSignTimer);
+        }else{
+          if(!mobile || !mobileConnected){
+            provider = window.ethereum;
+            if (!provider?.request || !provider.on) return clear("请解锁钱包，并从钱包 App 内的浏览器打开会员中心。");
+            say("请确认连接申请注册时使用的钱包。");
+            const accounts = await provider.request({ method:"eth_requestAccounts" });
+            if (id !== version) return;
+            address = accounts?.[0]?.toLowerCase();
+            if (!/^0x[a-f0-9]{40}$/.test(address)) throw new Error("wallet");
+            for (const event of ["accountsChanged", "chainChanged", "disconnect"]) provider.on(event,changed);
+            await check(id,true);
+            if(mobile){
+              mobileConnected=true;
+              render();
+              say("钱包已连接。请完成人机验证，然后签名登录。");
+              loadCaptcha();
+              return;
+            }
+          }
+          await check(id,true);
+          if (id !== version || !token) throw new Error();
+          say("正在准备登录签名…");
+          challenge = await post("wallet-challenge", { wallet: address, chainId: 56,
+            purpose:"member-login", turnstileToken:token });
+          await check(id);
+          if (id !== version || !validate(challenge,address)) throw new Error("message");
+          hex = Array.from(new TextEncoder().encode(challenge.message.replace(legacyStatement,referralStatement)), b => b.toString(16).padStart(2,"0")).join("");
+          if(mobile){
+            token="";
+            pendingMobileSign={challenge,hex,provider,address};
+            mobileSignTimer=setTimeout(() => {
+              if(id===version && pendingMobileSign)clear("签名请求已过期，请重新验证。");
+            },Date.parse(challenge.expires_at)-Date.now());
+            say("钱包已连接。点「签名登录」，在钱包里确认 SIDUO 登录消息。登录不转账、不授权代币。");
+            return;
+          }
+        }
+        say("请在钱包中核对并签署登录消息。");
+        const signature = await provider.request({ method:"personal_sign", params:["0x"+hex,address] });
+        await check(id);
+        if (id !== version || Date.now() >= Date.parse(challenge.expires_at)) throw new Error();
+        const result = await post("wallet-member", { action:"login_member_workspace",wallet:address,chainId:56,nonce:challenge.nonce,signature });
+        await check(id);
+        if (id !== version || typeof result.session !== "string" || !result.session) throw new Error();
+        display(result);
+        session = result.session;
+        token = "";
+        deadline = Math.min(Date.now()+1800000,result.expires_at);
+        timer = setTimeout(expired,deadline-Date.now());
+        void readSo();
+      } else {
+        await check(id);
+        if (id !== version || Date.now() >= deadline) throw new Error();
+        const data = await post("wallet-member", { action:"status",session });
+        await check(id);
+        if (id === version) {
+          display(data);
+          if(typeof data.session!=="string"||!data.session||data.session.length>2048)throw Error("session");
+          session=data.session; deadline=Math.min(Date.now()+1800000,data.expires_at);
+          clearTimeout(timer);timer=setTimeout(expired,deadline-Date.now());void readSo();
+        }
+      }
+    } catch (error) {
+      if (id !== version) return;
+      if (error.code === 4001) clear("已取消钱包操作。");
+      else if (error.code === -32002) clear("钱包已有一条待确认请求。请先在钱包里处理，再返回重试。");
+      else if (error.message === "chain") clear("钱包网络不对。请切换到 BNB Smart Chain 主网，再连接钱包。");
+      else if (error.message === "wallet") clear("没读到已连接的账户，请解锁钱包并选中注册时的地址。");
+      else if (error.message === "message") clear("登录消息校验失败，已停止签名。");
+      else if (error.status === 404 && error.route === "wallet-member") clear("该钱包暂无注册申请。");
+      else if (error.status === 429) clear("请求过于频繁，请等待 30 秒后重试。");
+      else if (error.route==="wallet-challenge" && [400,403].includes(error.status) && mobileConnected) {
+        resetCaptcha();
+        say("钱包仍已连接，但服务器没有通过这次人机验证。请重新验证，不用重新连接钱包。");
+      }
+      else if (error.status === 403) clear("人机验证失败，请重试。");
+      else if (error.status === 401) clear("登录验证失效，请重新登录。");
+      else clear("暂时无法查看申请，请稍后重新登录。");
+    } finally {
+      if (id === version) { busy = false; render(); }
+    }
+  }
+  async function issueLink() {
+    if (busy || !session || !eligible) return;
+    const id = version;
+    busy = true;
+    render();
+    try {
+      await check(id);
+      if (Date.now() >= deadline) return expired();
+      inviteStatus("正在读取固定邀请链接…");
+      const result = await post("wallet-member",{action:"member_fixed_invite",session});
+      await check(id);
+      if (id !== version || Date.now() >= deadline) return;
+      if (result.kind !== "fixed" || !/^[a-f0-9]{64}$/.test(result.code ?? "")) throw new Error();
+      el("inviteLink").value = new URL("/register.html#invite="+result.code,location.origin).href;
+      el("inviteLinkGroup").hidden = false;
+      inviteStatus("这是你的固定邀请链接，可长期重复使用。新申请仍须审核。");
+    } catch (error) {
+      if (id !== version) return;
+      if (error.message === "wallet") changed();
+      else if (error.status === 403) { eligible = false; clearInvite(); say("当前会员状态不能使用固定邀请链接。"); }
+      else if (error.status === 401) expired();
+      else inviteStatus("暂时无法读取固定邀请链接，请稍后重试。");
+    } finally {
+      if (id === version) { busy = false; render(); }
+    }
+  }
+  issue.onclick = issueLink;
+  el("inviteCopy").onclick = async () => {
+    const id=version, value=el("inviteLink").value;
+    if (!session || !eligible || !value || Date.now() >= deadline) return;
+    try { await navigator.clipboard.writeText(value); if (id===version) inviteStatus("已复制。请只发给指定申请人。"); }
+    catch { if (id===version) { el("inviteLink").select(); inviteStatus("请手动复制选中的链接。"); } }
+  };
+  const shopLink=el("memberShop").querySelector("a");
+  shopLink.onclick=async event=>{
+    if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    if(busy)return;
+    const id=version;
+    if(!session||!eligible||Date.now()>=deadline)return expired();
+    const owner=address;busy=true;render();
+    try{
+      await check(id);if(id!==version||Date.now()>=deadline)return;
+      const grant=await exchangeHandoff({action:"issue",session});
+      await check(id);if(id!==version||Date.now()>=deadline)return;
+      stashHandoff(handoffKeys.forward,grant,owner);
+      location.assign(shopLink.href);
+    }catch(error){
+      if(id!==version)return;
+      if(error.message==="wallet")return changed();
+      say("暂时无法接续登录。可稍后重试，或在新标签页单独打开商城。");
+    }finally{if(id===version){busy=false;render();}}
+  };
+  async function restoreMember(){
+    const grant=consumeHandoff(handoffKeys.back);
+    if(!grant)return;
+    const id=version;
+    busy=true;render();say("正在恢复会员登录…");
+    try{
+      provider=window.ethereum;
+      if(!provider?.request||!provider.on)throw Error("wallet");
+      address=grant.wallet;
+      for(const event of ["accountsChanged","chainChanged","disconnect"])provider.on(event,changed);
+      await check(id);
+      const result=await exchangeHandoff({action:"return_take",wallet:grant.wallet,code:grant.code});
+      await check(id);
+      if(id!==version||typeof result.session!=="string"||!result.session||result.session.length>2048)throw Error("session");
+      display(result);
+      if(!eligible)throw Error("not approved");
+      session=result.session;deadline=Math.min(Date.now()+1800000,result.expires_at);
+      timer=setTimeout(expired,deadline-Date.now());
+      void readSo();
+    }catch{if(id===version)clear("没能恢复会员登录，请重新签名。");}
+    finally{if(id===version){busy=false;render();}}
+  }
+  el("reviewLock").hidden = true;
+  el("memberAccess").hidden = false;
+  login.onclick = () => update(true);
+  refresh.onclick = () => update(false);
+  const widget = el("captcha");
+  widget.className = "cf-turnstile";
+  window.memberVerified = value => {
+    if(mobile && (!mobileConnected || pendingMobileSign || session))return;
+    token = value || "";
+    render();
+    if(mobile && token && !busy)void update(true);
+  };
+  window.memberExpired = () => { token = ""; render(); };
+  Object.assign(widget.dataset, { sitekey:config.siteKey, callback:"memberVerified",
+    expiredCallback:"memberExpired", errorCallback:"memberExpired", size:"flexible" });
+  function loadCaptcha(){
+    if(captchaLoading)return;
+    captchaLoading=true;
+    const script = document.createElement("script");
+    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+    script.onerror = () => {
+      captchaLoading=false;script.remove();
+      clear("暂时无法加载人机验证，请检查网络后重新连接。");
+    };
+    document.head.append(script);
+  }
+  if(!mobile)loadCaptcha();
+  render();
+  void restoreMember();
+})();
+

@@ -182,7 +182,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
           <ul id="invite-history-list"></ul>
           <button id="invite-history-refresh" class="provider-choice" type="button">刷新记录</button>
         </section></section>
-        <section class="member-panel" id="memberPaneRights" aria-labelledby="memberTabRights" hidden><h2>会员权益</h2><p id="rightsStatus"></p><p>会员等级：暂不分级，权益按审核状态开放。</p><p id="rightsAccess"></p><h3>推广奖励</h3><div id="campaign-benefits" aria-live="polite"></div><p class="note">活动期间通过审核才计入奖励。由管理员手动发放，不会自动到账。</p><p class="note">开店和上架资格以商城页面为准。</p></section>
+        <section class="member-panel" id="memberPaneRights" aria-labelledby="memberTabRights" hidden><h2>会员权益</h2><p id="rightsStatus"></p><section aria-label="选择会员等级"><h3>选择会员等级</h3><p>比较每个等级的条件和权益，选择你目前符合的等级。提交申请不改变当前等级。</p><p id="tier-member-state" role="status"></p><div id="tier-member-options"></div><div id="tier-member-history"></div><button id="tier-member-refresh" class="provider-choice" type="button">刷新等级</button></section><p id="rightsAccess"></p><h3>推广奖励</h3><div id="campaign-benefits" aria-live="polite"></div><p class="note">活动期间通过审核才计入奖励。由管理员手动发放，不会自动到账。</p><p class="note">开店和上架资格以商城页面为准。</p></section>
         <section class="member-panel" id="memberPaneMessages" aria-labelledby="memberTabMessages" hidden><h2>消息中心</h2><section aria-label="系统公告"><h3>系统公告</h3><p id="official-announcement-state" role="status"></p><ul id="official-announcement-list"></ul><button id="official-announcement-refresh" type="button" class="provider-choice">刷新公告</button></section><p id="rewardNoticeState" role="status"></p><ul id="rewardNoticeList"></ul><div id="campaign-notices" aria-live="polite"></div><ul id="manual-exchange-notices"></ul><p class="note">申请进度可在「账户资料」查看。</p></section>
         <section class="member-panel" id="memberPaneSecurity" aria-labelledby="memberTabSecurity" hidden><h2>安全设置</h2><p>已通过当前钱包的登录签名验证。</p><p class="note">闲置 30 分钟或登录满 24 小时需重新登录。切换钱包或网络会退出。</p></section>
         <div class="member-actions"><button class="provider-choice" id="refresh" type="button">刷新状态</button><button class="provider-choice" id="logout" type="button">退出登录</button></div>
@@ -191,7 +191,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
   </section>
   <footer>SIDUO Member Center · BNB Smart Chain</footer>
 </main>
-<script src="../exchange-member-custom-amount-20261221.js" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./member-announcements-formal-20261221.js" defer></script>
+<script src="../exchange-member-custom-amount-20261221.js" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./member-tiers-20261221.js" defer></script>
 <script src="./mobile-wallet-entry-20261221.js" defer></script>
 </body>
 </html>

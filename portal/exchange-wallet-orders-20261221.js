@@ -111,8 +111,9 @@
       if(o.chain_id!==56)card.append(node("p","请在订单指定的网络付款。转账后切回 BNB Smart Chain 登录本站，再提交付款交易哈希。"));
       const tx=input(card,"付款交易哈希","",hash);
       button("已付款，通知管理员",g=>update("report",{id:o.id,hash:tx()},g),card);
-      if(walletContext&&o.chain_id===56&&!o.pay_hash){
-       window.SiduoOrderWallet?.mount(card,{order:o,walletContext,read:()=>request("mine",{}),fill:tx.set,current:()=>g===generation});
+      if(walletContext&&o.wallet_payment_started===true)card.append(node("p","此订单已发起钱包付款。请查看钱包交易记录，不要重复转账。"));
+      if(walletContext&&o.chain_id===56&&!o.pay_hash&&o.wallet_payment_started!==true){
+       window.SiduoOrderWallet?.mount(card,{order:o,walletContext,request,read:()=>request("mine",{}),fill:tx.set,current:()=>g===generation});
       }
      }
      if(admin&&o.state==="review"){

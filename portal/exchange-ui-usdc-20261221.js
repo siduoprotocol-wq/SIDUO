@@ -1,0 +1,83 @@
+(() => {
+ "use strict";
+ const node=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e;};
+ const states={requested:"待管理员报价",quoted:"待会员付款",review:"待核对来款",confirmed:"已核对，待发 SO",sent:"SO 已发放（管理员登记）"};
+ const addr=/^0x[0-9a-f]{40}$/i, hash=/^0x[0-9a-f]{64}$/i, amt=/^\d{1,18}(\.\d{1,18})?$/;
+ const mount=(root,mode,request,notifications)=>{
+  if(!root)return {clear(){},refresh(){}};
+  const admin=mode==="admin", summary=node("p"), items=node("div"), controls=node("div");
+  let generation=0;
+  const clear=()=>{generation++;items.replaceChildren();controls.replaceChildren();summary.textContent="";notifications?.replaceChildren();};
+  const button=(text,fn,parent)=>{const b=node("button",text);b.type="button";parent.append(b);b.onclick=async()=>{const g=generation;b.disabled=true;try{await fn(g);}catch(e){if(g===generation)summary.textContent=e.status===403?"当前钱包没有这项权限。":e.status===409?"订单状态已变化、通道关闭或交易已登记。请刷新核对，不要重复转账。":"未能确认结果，请刷新核对，不要重复转账。";}finally{b.disabled=false;}};return b;};
+  const input=(form,label,value="",validator=null)=>{
+   const l=node("label",label+" "),i=node("input");i.value=value;l.append(i);form.append(l);
+   return ()=>{const v=i.value.trim();if(validator&&!validator.test(v))throw Error("input");return v;};
+  };
+  const update=async(op,data,g)=>{await request(op,data);if(g===generation)await refresh();};
+  async function refresh(){
+   const g=++generation;summary.textContent="正在读取…";
+   try{
+    const [rows,settings]=await Promise.all([request(admin?"queue":"mine",{}),request(admin?"settings":"available",{})]);
+    if(g!==generation)return;
+    if(!Array.isArray(rows)||!Array.isArray(settings))throw Error("data");
+    items.replaceChildren();controls.replaceChildren();notifications?.replaceChildren();
+    summary.textContent=admin?"待核对来款："+rows.filter(x=>x.state==="review").length+" 笔":(settings.length?"先获取管理员报价，再按订单信息自行转账。":"暂未开放新申请。请勿转币。");
+    if(admin){
+     for(const asset of ["USDT","USDC","BNB"]){
+      const prior=settings.find(s=>s.asset===asset);if(prior)controls.append(node("p",asset+" · "+(prior.enabled?"已开放":"已关闭")+" · "+prior.receiver));
+     }
+     const editor=node("details");editor.append(node("summary","收款设置（超级管理员）"));controls.append(editor);
+     for(const asset of ["USDT","USDC","BNB"]){
+      const prior=settings.find(s=>s.asset===asset), form=node("div");form.append(node("h4",asset+" · BNB Smart Chain 主网"));
+      const receiver=input(form,"收款钱包",prior?.receiver??"",addr);
+      const contract=asset!=="BNB"?input(form,asset+" 代币合约",prior?.token_contract??"",addr):()=>null;
+      const l=node("label","开放新申请 "),enabled=node("input");
+      enabled.type="checkbox";enabled.checked=prior?.enabled===true;l.append(enabled);form.append(l);
+      button("保存 "+asset+" 设置",async (g)=>{
+       const data={asset,receiver:receiver(),contract:contract(),enabled:enabled.checked};
+       if(!confirm("确认 "+(data.enabled?"开放":"关闭")+" "+asset+" 新申请？\n网络：BNB Smart Chain 主网\n收款钱包："+data.receiver+(data.contract?"\n代币合约："+data.contract:"")+"\n已报价订单保留原收款资料。"))return;
+       await update("configure",data,g);
+      },form);editor.append(form);
+     }
+    }else{
+     for(const asset of settings.filter(x=>x==="USDT"||x==="USDC"||x==="BNB")){
+      if(rows.some(x=>x.asset===asset&&x.state!=="sent"))continue;
+      button("申请 "+asset+" 兑换 SO",g=>update("request",{asset,key:crypto.randomUUID()},g),controls);
+     }
+    }
+    for(const o of rows){
+     if(!states[o.state]||!["USDT","USDC","BNB"].includes(o.asset))continue;
+     const card=node("article");items.append(card);card.append(node("h3",o.asset+" → SO · "+states[o.state]),node("p","订单："+o.id));
+     if(admin)card.append(node("p","会员钱包："+o.member));
+     if(o.pay_amount!==null&&o.so_amount!==null)card.append(node("p","付款 "+o.pay_amount+" "+o.asset+"，可获 "+o.so_amount+" SO"));
+     if(o.receiver)card.append(node("p","BNB Smart Chain 主网 · 收款钱包："+o.receiver));
+     if(o.token_contract)card.append(node("p",o.asset+" 合约："+o.token_contract));
+     if(o.pay_hash)card.append(node("p","付款哈希："+o.pay_hash));
+     if(o.payout_hash)card.append(node("p","SO 发放哈希："+o.payout_hash));
+     if(o.state==="sent"&&!admin)notifications?.append(node("li","兑换 SO 已发放（管理员登记） · "+o.so_amount+" SO · "+o.payout_hash));
+     if(admin&&o.state==="requested"){
+      const pay=input(card,"付款数量","",amt),so=input(card,"SO 数量","",amt);
+      button("确认报价",async(g)=>{const data={id:o.id,pay:pay(),so:so()};if(confirm("确认：会员付 "+data.pay+" "+o.asset+"，获得 "+data.so+" SO？"))await update("quote",data,g);},card);
+     }
+     if(!admin&&o.state==="quoted"){
+      card.append(node("p","如果已经转过账，请填写已有交易的哈希，不要再转一次。"));
+      const tx=input(card,"付款交易哈希","",hash);
+      button("已付款，通知管理员",g=>update("report",{id:o.id,hash:tx()},g),card);
+     }
+     if(admin&&o.state==="review"){
+      button("退回付款凭证",async(g)=>{if(confirm("仅在付款哈希有误时退回。会员可重新提交凭证，但不应重复转账。"))await update("return_proof",{id:o.id},g);},card);
+      button("确认来款",async(g)=>{if(confirm("请确认已核对正确网络、转出钱包、收款地址、代币和金额，且交易已成功。确认不会发 SO。"))await update("confirm",{id:o.id},g);},card);
+     }
+     if(admin&&o.state==="confirmed"){
+      const tx=input(card,"SO 发放交易哈希","",hash);
+      button("SO 已发放，通知会员",async(g)=>{const h=tx();if(confirm("请确认已手动转出 "+o.so_amount+" SO 至 "+o.member+"。此操作只登记并通知，不会再次转账。"))await update("sent",{id:o.id,hash:h},g);},card);
+     }
+    }
+   }catch(e){if(g!==generation)return;items.replaceChildren();controls.replaceChildren();summary.textContent="暂时无法读取兑换记录。请勿根据旧画面转账。";}
+  }
+  root.append(node("h2",admin?"SO 兑换管理":"兑换 SO"),node("p","转账由本人在钱包完成。本站只登记和通知，不自动转账或验证到账。"));
+  button("刷新兑换记录",refresh,root);root.append(summary,controls,items);
+  return {clear,refresh};
+ };
+ window.SiduoManualExchange=Object.freeze({mount});
+})();

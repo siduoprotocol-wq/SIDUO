@@ -1,6 +1,8 @@
 (() => {
  "use strict";
  const node=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e;};
+ const bjDay=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"});
+ const isToday=stamp=>typeof stamp==="string"&&Number.isFinite(Date.parse(stamp))&&bjDay.format(new Date(stamp))===bjDay.format(new Date());
  const states={requested:"待管理员报价",quoted:"待会员付款",review:"待核对来款",confirmed:"已核对，待发 SO",sent:"SO 已发放（管理员登记）",cancelled:"已取消"};
  const chains={"1":"以太坊主网（ERC‑20）","10":"OP Mainnet 主网","25":"Cronos 主网","50":"XDC 主网","56":"BNB Smart Chain 主网（BEP‑20）","130":"Unichain 主网","137":"Polygon PoS 主网","143":"Monad 主网","146":"Sonic 主网","196":"X Layer 主网","324":"ZKsync Era 主网","480":"World Chain 主网","999":"HyperEVM 主网","1329":"Sei 主网","2222":"Kava EVM 主网","2818":"Morph 主网","8217":"Kaia 主网","8453":"Base 主网","42161":"Arbitrum One 主网","42220":"Celo 主网","43114":"Avalanche C-Chain 主网","57073":"Ink 主网","59144":"Linea 主网"};
  const chainTokens={"1":{"USDT":"0xdac17f958d2ee523a2206206994597c13d831ec7","USDC":"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"},"10":{"USDC":"0x0b2c639c533813f4aa9d7837caf62653d097ff85"},"25":{"USDC":"0x3d7f2c478aafdb65542bcb44bceec05849999d2d"},"50":{"USDC":"0xfa2958cb79b0491cc627c1557f441ef849ca8eb1"},"130":{"USDC":"0x078d782b760474a361dda0af3839290b0ef57ad6"},"137":{"USDC":"0x3c499c542cef5e3811e1192ce70d8cc03d5c3359"},"143":{"USDC":"0x754704bc059f8c67012fed69bc8a327a5aafb603"},"146":{"USDC":"0x29219dd400f2bf60e5a23d13be72b486d4038894"},"196":{"USDC":"0xb6ceceab302e2e4948951ee7843fc24e92933061"},"324":{"USDC":"0x1d17cbcf0d6d143135ae902365d2e5e2a16538d4"},"480":{"USDC":"0x79a02482a880bce3f13e09da970dc34db4cd24d1"},"999":{"USDC":"0xb88339cb7199b77e23db6e890353e22632ba630f"},"1329":{"USDC":"0xe15fc38f6d8c56af07bbcbe3baf5708a2bf42392"},"2222":{"USDT":"0x919c1c267bc06a7039e03fcc2ef738525769109c"},"2818":{"USDC":"0xcfb1186f4e93d60e60a8bdd997427d1f33bc372b"},"8217":{"USDT":"0xd077a400968890eacc75cdc901f0356c943e4fdb"},"8453":{"USDC":"0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"},"42161":{"USDC":"0xaf88d065e77c8cc2239327c5edb3a432268e5831"},"42220":{"USDT":"0x48065fbbe25f71c9282ddf5e1cd6d6a887483d5e","USDC":"0xceba9300f2b948710d2653dd7b07f33a8b32118c"},"43114":{"USDT":"0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7","USDC":"0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e"},"57073":{"USDC":"0x2d270e6886d130d724215a266106e6832161eaed"},"59144":{"USDC":"0x176211869ca2b568f2a7d4ee941e073a821ee1ff"}};
@@ -52,10 +54,12 @@
      for(const route of settings.filter((x,i)=>x.enabled&&settings.findIndex(y=>y.enabled&&y.asset===x.asset)===i)){
       const asset=route.asset, current=offers.find(x=>x.asset===asset), form=node("div");
       form.className="payout-form";
-      form.append(node("h4",asset+" → SO"),node("p",current?"当前报价：付 "+current.pay_amount+" "+asset+"，得 "+current.so_amount+" SO":"未发布报价"));
+      const active=Boolean(current&&isToday(current.published_at));
+      form.append(node("h4",asset+" → SO"),node("p",current?(active?"今日有效：":"上次报价（已过期）：")+"付 "+current.pay_amount+" "+asset+"，得 "+current.so_amount+" SO":"今日未发布报价"));
+      if(!active)form.append(node("p","发布今日报价后，会员才可按该币种创建新订单。原比例可直接沿用。"));
       const pay=input(form,"比例基准付款数量",current?.pay_amount??"",amt), so=input(form,"对应 SO 数量",current?.so_amount??"",amt);
-      button("发布 "+asset+" 报价",async(g)=>{const data={asset,pay:pay(),so:so()};if(confirm("发布报价：会员付 "+data.pay+" "+asset+"，得 "+data.so+" SO？"))await update("publish_offer",data,g);},form);
-      if(current)button("撤下 "+asset+" 报价",async(g)=>{if(confirm("撤下此报价？已确认的订单不受影响。"))await update("withdraw_offer",{asset},g);},form);
+      button(active?"更新 "+asset+" 今日报价":"发布 "+asset+" 今日报价",async(g)=>{const data={asset,pay:pay(),so:so()};if(confirm("发布报价：会员付 "+data.pay+" "+asset+"，得 "+data.so+" SO？"))await update("publish_offer",data,g);},form);
+      if(active)button("撤下 "+asset+" 报价",async(g)=>{if(confirm("撤下此报价？已确认的订单不受影响。"))await update("withdraw_offer",{asset},g);},form);
       board.append(form);
      }
      const editor=receiving;

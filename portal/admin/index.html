@@ -55,7 +55,7 @@ main{width:min(1040px,calc(100% - 32px))}
 #wallet-stat-values>div{border:1px solid #415671;border-radius:10px;padding:12px}
 #wallet-stat-values dd{margin:5px 0 0;font-size:1.5rem;font-weight:700;color:#ffcf58}
 </style>
-<script src="../exchange-admin-continuous-rate-20261221.js" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./admin-wallet-stats-20261221.js" defer></script>
+<script src="../exchange-admin-continuous-rate-20261221.js" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./admin-reward-campaign-formal-20261221.js" defer></script>
 </head>
 <body><main>
 <nav><strong>SIDUO　/　管理后台</strong><a href="../../">返回官网</a></nav>
@@ -71,6 +71,7 @@ main{width:min(1040px,calc(100% - 32px))}
 <nav id="admin-sections" aria-label="后台模块">
 <button id="admin-tab-members" type="button" aria-controls="admin-member-section" aria-pressed="true">会员管理</button>
 <button id="admin-tab-wallet-stats" type="button" aria-controls="wallet-stats" aria-pressed="false">钱包绑定统计</button>
+<button id="admin-tab-campaigns" type="button" aria-controls="admin-campaigns" aria-pressed="false">推广活动</button>
 <button id="admin-tab-payout" type="button" aria-controls="manual-exchange" aria-pressed="false">兑付管理</button>
 <button id="admin-tab-so-price" type="button" aria-controls="admin-so-price" aria-pressed="false">SO 算法参考价管理</button>
 </nav>
@@ -92,6 +93,24 @@ main{width:min(1040px,calc(100% - 32px))}
 <p>按提交注册的钱包地址去重，不代表实际人数。今日新增按北京时间统计。</p>
 <button id="wallet-stat-refresh" type="button">刷新统计</button>
 <p id="wallet-stat-status" role="status"></p><dl id="wallet-stat-values"></dl>
+</section>
+<section id="admin-campaigns" hidden aria-label="奖励推广活动">
+ <p>注册奖励发给新会员；邀请奖励发给邀请人。以审核通过时间为准，暂停只停止新增，不影响已获得的奖励。</p>
+ <p>本页不调用钱包转账。登记只记录管理员的操作，不核验链上到账。</p>
+ <button type="button" id="campaign-refresh">刷新活动与记录</button>
+ <form id="campaign-form" hidden>
+  <fieldset><legend>新建推广活动</legend>
+   <label>奖励类型 <select id="campaign-kind"><option value="signup">注册奖励</option><option value="invite">邀请奖励</option></select></label>
+   <label>活动名称 <input id="campaign-title" required maxlength="80"></label>
+   <label>每位奖励（SO） <input id="campaign-amount" required inputmode="decimal" placeholder="例如 10 或 1"></label>
+   <label>开始时间（北京时间，留空立即开始） <input type="datetime-local" id="campaign-start"></label>
+   <label>结束时间（北京时间） <input type="datetime-local" required id="campaign-end"></label>
+   <button type="submit">发布活动</button>
+  </fieldset>
+ </form>
+ <p id="campaign-status" role="status"></p>
+ <h3>活动列表</h3><div id="campaign-list"></div>
+ <h3>待发与已登记记录</h3><p>显示最近 100 条，待发优先。</p><div id="campaign-entries"></div>
 </section>
 <section id="manual-exchange" aria-label="兑付管理" hidden></section>
 <section id="admin-so-price" class="so-day-price" aria-label="SO 参考价管理" hidden></section>

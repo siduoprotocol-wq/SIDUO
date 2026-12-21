@@ -163,7 +163,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
           <dl><div><dt>申请状态</dt><dd id="reviewStatus"></dd></div><div><dt>提交时间</dt><dd id="submittedAt"></dd></div><div><dt>审核时间</dt><dd id="reviewedAt"></dd></div></dl></section>
         <section class="member-panel" id="memberPaneAssets" aria-labelledby="memberTabAssets" hidden><h2>我的资产</h2><p>当前钱包 · BNB Smart Chain 主网</p><strong id="assetSo" aria-live="polite"></strong><p class="note">登录后自动读取链上余额。仅查询，不签名、不转账。</p><button type="button" id="retrySo" class="provider-choice" hidden>重试查询</button><section id="member-so-price" class="so-day-price" aria-label="今日 SO 平台算法参考价" hidden></section><section id="manual-exchange" hidden></section></section>
         <section class="member-panel" id="memberPaneOrders" aria-labelledby="memberTabOrders" hidden><section id="member-exchange-orders" aria-label="SO 兑付订单"></section></section>
-        <section class="member-panel" id="memberPaneRewards" aria-labelledby="memberTabRewards" hidden><h2>我的奖励</h2><p>这里显示管理员登记的奖励发放记录。</p><p id="rewardHistoryState" role="status"></p><ul id="rewardHistoryList"></ul></section>
+        <section class="member-panel" id="memberPaneRewards" aria-labelledby="memberTabRewards" hidden><h2>我的奖励</h2><p>这里显示推广奖励状态和历史发放登记。</p><div id="campaign-own-rewards" aria-live="polite"></div><p id="rewardHistoryState" role="status"></p><ul id="rewardHistoryList"></ul></section>
         <section class="member-panel" id="memberPaneInvites" aria-labelledby="memberTabInvites" hidden><h2>邀请中心</h2><p id="inviteLocked">会员审核通过后可生成个人邀请链接。</p>        <section id="memberInvite" hidden aria-label="会员邀请">
           <h2>个人邀请</h2>
           <button class="provider-choice" id="inviteIssue" type="button" disabled>查看固定邀请链接</button>
@@ -182,8 +182,8 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
           <ul id="invite-history-list"></ul>
           <button id="invite-history-refresh" class="provider-choice" type="button">刷新记录</button>
         </section></section>
-        <section class="member-panel" id="memberPaneRights" aria-labelledby="memberTabRights" hidden><h2>会员权益</h2><p id="rightsStatus"></p><p>会员等级：暂不分级，权益按审核状态开放。</p><p id="rightsAccess"></p><p><strong>注册奖励：10 SO</strong>。适用于注册并通过审核；注册奖励发放尚未开放。</p><p><strong>邀请奖励：每成功邀请 1 位送 1 SO</strong>。受邀者须通过审核，奖励由管理员手动发放，不自动到账。</p><p class="note">开店和上架资格以商城页面为准。</p></section>
-        <section class="member-panel" id="memberPaneMessages" aria-labelledby="memberTabMessages" hidden><h2>消息中心</h2><p id="rewardNoticeState" role="status"></p><ul id="rewardNoticeList"></ul><ul id="manual-exchange-notices"></ul><p class="note">申请进度可在「账户资料」查看。</p></section>
+        <section class="member-panel" id="memberPaneRights" aria-labelledby="memberTabRights" hidden><h2>会员权益</h2><p id="rightsStatus"></p><p>会员等级：暂不分级，权益按审核状态开放。</p><p id="rightsAccess"></p><h3>推广奖励</h3><div id="campaign-benefits" aria-live="polite"></div><p class="note">活动期间通过审核才计入奖励。由管理员手动发放，不会自动到账。</p><p class="note">开店和上架资格以商城页面为准。</p></section>
+        <section class="member-panel" id="memberPaneMessages" aria-labelledby="memberTabMessages" hidden><h2>消息中心</h2><p id="rewardNoticeState" role="status"></p><ul id="rewardNoticeList"></ul><div id="campaign-notices" aria-live="polite"></div><ul id="manual-exchange-notices"></ul><p class="note">申请进度可在「账户资料」查看。</p></section>
         <section class="member-panel" id="memberPaneSecurity" aria-labelledby="memberTabSecurity" hidden><h2>安全设置</h2><p>已通过当前钱包的登录签名验证。</p><p class="note">闲置 30 分钟或登录满 24 小时需重新登录。切换钱包或网络会退出。</p></section>
         <div class="member-actions"><button class="provider-choice" id="refresh" type="button">刷新状态</button><button class="provider-choice" id="logout" type="button">退出登录</button></div>
       </div>
@@ -191,7 +191,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
   </section>
   <footer>SIDUO Member Center · BNB Smart Chain</footer>
 </main>
-<script src="../exchange-member-custom-amount-20261221.js" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./member-algorithm-price-20261221.js" defer></script>
+<script src="../exchange-member-custom-amount-20261221.js" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./member-reward-campaign-formal-20261221.js" defer></script>
 <script src="./mobile-wallet-entry-20261221.js" defer></script>
 </body>
 </html>

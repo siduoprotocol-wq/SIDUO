@@ -55,7 +55,7 @@ main{width:min(1040px,calc(100% - 32px))}
 #wallet-stat-values>div{border:1px solid #415671;border-radius:10px;padding:12px}
 #wallet-stat-values dd{margin:5px 0 0;font-size:1.5rem;font-weight:700;color:#ffcf58}
 </style>
-<script src="../exchange-admin-continuous-rate-20261221.js" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./admin-reward-campaign-formal-20261221.js" defer></script>
+<script src="../exchange-admin-continuous-rate-20261221.js" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./admin-announcements-formal-20261221.js" defer></script>
 </head>
 <body><main>
 <nav><strong>SIDUO　/　管理后台</strong><a href="../../">返回官网</a></nav>
@@ -72,6 +72,7 @@ main{width:min(1040px,calc(100% - 32px))}
 <button id="admin-tab-members" type="button" aria-controls="admin-member-section" aria-pressed="true">会员管理</button>
 <button id="admin-tab-wallet-stats" type="button" aria-controls="wallet-stats" aria-pressed="false">钱包绑定统计</button>
 <button id="admin-tab-campaigns" type="button" aria-controls="admin-campaigns" aria-pressed="false">推广活动</button>
+<button id="admin-tab-announcements" type="button" aria-controls="admin-announcements" aria-pressed="false">系统公告</button>
 <button id="admin-tab-payout" type="button" aria-controls="manual-exchange" aria-pressed="false">兑付管理</button>
 <button id="admin-tab-so-price" type="button" aria-controls="admin-so-price" aria-pressed="false">SO 算法参考价管理</button>
 </nav>
@@ -111,6 +112,17 @@ main{width:min(1040px,calc(100% - 32px))}
  <p id="campaign-status" role="status"></p>
  <h3>活动列表</h3><div id="campaign-list"></div>
  <h3>待发与已登记记录</h3><p>显示最近 100 条，待发优先。</p><div id="campaign-entries"></div>
+</section>
+<section id="admin-announcements" aria-label="系统公告" hidden>
+<h2>系统公告</h2><p>超级管理员可保存草稿、发布或撤下。发布后，仅审核通过的会员可在消息中心查看。</p>
+<button type="button" id="announcement-refresh">刷新公告</button>
+<form id="announcement-form" hidden>
+<h3 id="announcement-form-title">新建公告草稿</h3>
+<label for="announcement-title">标题</label><input id="announcement-title" maxlength="120" required>
+<label for="announcement-body">内容</label><textarea id="announcement-body" rows="5" maxlength="4000" required style="display:block;width:100%;box-sizing:border-box"></textarea>
+<div class="row"><button type="submit" class="primary">保存草稿</button><button type="button" id="announcement-cancel">清空编辑</button></div>
+</form>
+<p id="announcement-state" role="status"></p><div id="announcement-list"></div>
 </section>
 <section id="manual-exchange" aria-label="兑付管理" hidden></section>
 <section id="admin-so-price" class="so-day-price" aria-label="SO 参考价管理" hidden></section>

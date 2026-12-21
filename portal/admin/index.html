@@ -55,7 +55,7 @@ main{width:min(1040px,calc(100% - 32px))}
 #wallet-stat-values>div{border:1px solid #415671;border-radius:10px;padding:12px}
 #wallet-stat-values dd{margin:5px 0 0;font-size:1.5rem;font-weight:700;color:#ffcf58}
 </style>
-<script src="../exchange-admin-continuous-rate-20261221.js" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./admin-announcements-formal-20261221.js" defer></script>
+<script src="../exchange-admin-continuous-rate-20261221.js" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./admin-member-tiers-20261221.js" defer></script>
 </head>
 <body><main>
 <nav><strong>SIDUO　/　管理后台</strong><a href="../../">返回官网</a></nav>
@@ -72,6 +72,7 @@ main{width:min(1040px,calc(100% - 32px))}
 <button id="admin-tab-members" type="button" aria-controls="admin-member-section" aria-pressed="true">会员管理</button>
 <button id="admin-tab-wallet-stats" type="button" aria-controls="wallet-stats" aria-pressed="false">钱包绑定统计</button>
 <button id="admin-tab-campaigns" type="button" aria-controls="admin-campaigns" aria-pressed="false">推广活动</button>
+<button id="admin-tab-tiers" type="button" aria-controls="admin-tiers" aria-pressed="false">会员等级</button>
 <button id="admin-tab-announcements" type="button" aria-controls="admin-announcements" aria-pressed="false">系统公告</button>
 <button id="admin-tab-payout" type="button" aria-controls="manual-exchange" aria-pressed="false">兑付管理</button>
 <button id="admin-tab-so-price" type="button" aria-controls="admin-so-price" aria-pressed="false">SO 算法参考价管理</button>
@@ -113,7 +114,16 @@ main{width:min(1040px,calc(100% - 32px))}
  <h3>活动列表</h3><div id="campaign-list"></div>
  <h3>待发与已登记记录</h3><p>显示最近 100 条，待发优先。</p><div id="campaign-entries"></div>
 </section>
-<section id="admin-announcements" aria-label="系统公告" hidden>
+<section id="admin-tiers" aria-label="会员等级" hidden>
+<h2>会员等级</h2><p>超级管理员配置等级条件与权益；会员自行选择并提交，管理员按条件审核。等级不自动修改开店、管理后台或代币权限。</p>
+<button type="button" id="tier-refresh">刷新等级和申请</button>
+<form id="tier-form" hidden><h3 id="tier-form-title">新建等级</h3>
+<label for="tier-name">等级名称</label><input id="tier-name" maxlength="60" required>
+<label for="tier-requirements">申请条件</label><textarea id="tier-requirements" maxlength="2000" rows="4" required style="display:block;width:100%;box-sizing:border-box"></textarea>
+<label for="tier-benefits">对应权益</label><textarea id="tier-benefits" maxlength="2000" rows="4" required style="display:block;width:100%;box-sizing:border-box"></textarea>
+<div class="row"><button type="submit" class="primary">保存等级</button><button id="tier-cancel" type="button">清空编辑</button></div>
+</form><p role="status" id="tier-admin-state"></p><h3>等级设置</h3><div id="tier-options"></div><h3>待审核申请</h3><div id="tier-queue"></div>
+</section><section id="admin-announcements" aria-label="系统公告" hidden>
 <h2>系统公告</h2><p>超级管理员可保存草稿、发布或撤下。发布后，仅审核通过的会员可在消息中心查看。</p>
 <button type="button" id="announcement-refresh">刷新公告</button>
 <form id="announcement-form" hidden>

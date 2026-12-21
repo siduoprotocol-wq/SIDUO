@@ -51,8 +51,11 @@ main{width:min(1040px,calc(100% - 32px))}
 .so-day-price form button{margin-top:10px}.so-day-price details{padding:5px 0 10px}
 .so-day-price ul{padding-left:22px;overflow-wrap:anywhere}.so-day-chart{width:100%;max-width:650px;height:auto;display:block}
 .so-chart-picker{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}.so-chart-picker button[aria-pressed=true]{background:#ffcf58;color:#172039;border-color:#ffcf58}
+#wallet-stat-values{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+#wallet-stat-values>div{border:1px solid #415671;border-radius:10px;padding:12px}
+#wallet-stat-values dd{margin:5px 0 0;font-size:1.5rem;font-weight:700;color:#ffcf58}
 </style>
-<script src="../exchange-admin-continuous-rate-20261221.js" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./admin-algorithm-price-20261221.js" defer></script>
+<script src="../exchange-admin-continuous-rate-20261221.js" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./admin-wallet-stats-20261221.js" defer></script>
 </head>
 <body><main>
 <nav><strong>SIDUO　/　管理后台</strong><a href="../../">返回官网</a></nav>
@@ -67,6 +70,7 @@ main{width:min(1040px,calc(100% - 32px))}
 <p id="admin-session" role="status"></p>
 <nav id="admin-sections" aria-label="后台模块">
 <button id="admin-tab-members" type="button" aria-controls="admin-member-section" aria-pressed="true">会员管理</button>
+<button id="admin-tab-wallet-stats" type="button" aria-controls="wallet-stats" aria-pressed="false">钱包绑定统计</button>
 <button id="admin-tab-payout" type="button" aria-controls="manual-exchange" aria-pressed="false">兑付管理</button>
 <button id="admin-tab-so-price" type="button" aria-controls="admin-so-price" aria-pressed="false">SO 算法参考价管理</button>
 </nav>
@@ -82,6 +86,12 @@ main{width:min(1040px,calc(100% - 32px))}
 <section id="member-list" aria-label="已通过会员"></section>
 <section id="queue" aria-label="待审核申请"></section>
 <section id="invite-list" aria-label="邀请码台账"></section>
+</section>
+<section id="wallet-stats" aria-labelledby="wallet-stat-title" hidden>
+<h2 id="wallet-stat-title">钱包绑定统计</h2>
+<p>按提交注册的钱包地址去重，不代表实际人数。今日新增按北京时间统计。</p>
+<button id="wallet-stat-refresh" type="button">刷新统计</button>
+<p id="wallet-stat-status" role="status"></p><dl id="wallet-stat-values"></dl>
 </section>
 <section id="manual-exchange" aria-label="兑付管理" hidden></section>
 <section id="admin-so-price" class="so-day-price" aria-label="SO 参考价管理" hidden></section>

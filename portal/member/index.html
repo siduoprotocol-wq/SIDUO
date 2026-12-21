@@ -83,6 +83,11 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
 .so-day-price form button{margin-top:10px}.so-day-price details{padding:5px 0 10px}
 .so-day-price ul{padding-left:22px;overflow-wrap:anywhere}.so-day-chart{width:100%;max-width:650px;height:auto;display:block}
 .so-chart-picker{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}.so-chart-picker button[aria-pressed=true]{background:#ffcf58;color:#172039;border-color:#ffcf58}
+#member-wallet-demo[hidden]{display:none}
+#member-wallet-demo .wallet-demo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:9px;margin:12px 0 0}
+#wallet-demo-title{font-size:1.12rem}
+.wallet-demo-grid>div{border:1px solid #506280;border-radius:10px;padding:9px}
+.wallet-demo-grid dd{margin:4px 0 0;font-size:1.2rem;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -158,7 +163,18 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
             <section id="memberShop" hidden aria-label="会员商城"><a href="../shop/"><strong>逛会员商城</strong><span>浏览已上架商品</span></a></section>
           </div>
         </section>
-        <nav class="member-nav" aria-label="会员功能"><button type="button" class="provider-choice" id="memberTabProfile" aria-controls="memberPaneProfile">账户资料</button><button type="button" class="provider-choice" id="memberTabAssets" aria-controls="memberPaneAssets">我的资产</button><button type="button" class="provider-choice" id="memberTabOrders" aria-controls="memberPaneOrders" hidden>我的订单</button><button type="button" class="provider-choice" id="memberTabRewards" aria-controls="memberPaneRewards">我的奖励</button><button type="button" class="provider-choice" id="memberTabInvites" aria-controls="memberPaneInvites">邀请中心</button><button type="button" class="provider-choice" id="memberTabRights" aria-controls="memberPaneRights">会员权益</button><button type="button" class="provider-choice" id="memberTabMessages" aria-controls="memberPaneMessages">消息中心</button><button type="button" class="provider-choice" id="memberTabSecurity" aria-controls="memberPaneSecurity">安全设置</button></nav>
+        <section id="member-wallet-demo" class="member-panel" aria-labelledby="wallet-demo-title" aria-describedby="wallet-demo-note">
+<h2 id="wallet-demo-title">钱包统计演示 · 非真实人数</h2>
+<p id="wallet-demo-note">以下为固定演示数字，不代表 SIDUO 实际会员人数或钱包绑定量。</p>
+<dl class="wallet-demo-grid">
+ <div><dt>演示 · 累计绑定</dt><dd>120</dd></div>
+ <div><dt>演示 · 审核通过</dt><dd>96</dd></div>
+ <div><dt>演示 · 待审核</dt><dd>18</dd></div>
+ <div><dt>演示 · 未通过</dt><dd>6</dd></div>
+ <div><dt>演示 · 今日新增</dt><dd>8</dd></div>
+</dl>
+</section>
+<nav class="member-nav" aria-label="会员功能"><button type="button" class="provider-choice" id="memberTabProfile" aria-controls="memberPaneProfile">账户资料</button><button type="button" class="provider-choice" id="memberTabAssets" aria-controls="memberPaneAssets">我的资产</button><button type="button" class="provider-choice" id="memberTabOrders" aria-controls="memberPaneOrders" hidden>我的订单</button><button type="button" class="provider-choice" id="memberTabRewards" aria-controls="memberPaneRewards">我的奖励</button><button type="button" class="provider-choice" id="memberTabInvites" aria-controls="memberPaneInvites">邀请中心</button><button type="button" class="provider-choice" id="memberTabRights" aria-controls="memberPaneRights">会员权益</button><button type="button" class="provider-choice" id="memberTabMessages" aria-controls="memberPaneMessages">消息中心</button><button type="button" class="provider-choice" id="memberTabSecurity" aria-controls="memberPaneSecurity">安全设置</button></nav>
         <section class="member-panel" id="memberPaneProfile" aria-labelledby="memberTabProfile" hidden><h2>账户资料</h2><div class="walletbox"><div class="walletcopy"><strong>当前钱包</strong><span id="account"></span></div></div>
           <dl><div><dt>申请状态</dt><dd id="reviewStatus"></dd></div><div><dt>提交时间</dt><dd id="submittedAt"></dd></div><div><dt>审核时间</dt><dd id="reviewedAt"></dd></div></dl></section>
         <section class="member-panel" id="memberPaneAssets" aria-labelledby="memberTabAssets" hidden><h2>我的资产</h2><p>当前钱包 · BNB Smart Chain 主网</p><strong id="assetSo" aria-live="polite"></strong><p class="note">登录后自动读取链上余额。仅查询，不签名、不转账。</p><button type="button" id="retrySo" class="provider-choice" hidden>重试查询</button><section id="member-so-price" class="so-day-price" aria-label="今日 SO 平台算法参考价" hidden></section><section id="manual-exchange" hidden></section></section>

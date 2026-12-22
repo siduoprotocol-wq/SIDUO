@@ -55,7 +55,7 @@ main{width:min(1040px,calc(100% - 32px))}
 #wallet-stat-values>div{border:1px solid #415671;border-radius:10px;padding:12px}
 #wallet-stat-values dd{margin:5px 0 0;font-size:1.5rem;font-weight:700;color:#ffcf58}
 </style>
-<script src="../exchange-admin-continuous-rate-20261221.js" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./admin-member-tiers-20261221.js" defer></script>
+<script src="../exchange-admin-continuous-rate-20261221.js" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./admin-member-tiers-20261221.js?v=invite-link-20261222" defer></script>
 </head>
 <body><main>
 <nav><strong>SIDUO　/　管理后台</strong><a href="../../">返回官网</a></nav>
@@ -79,9 +79,9 @@ main{width:min(1040px,calc(100% - 32px))}
 </nav>
 <section id="admin-member-section" aria-label="会员管理">
 <section class="admin-toolbar" aria-label="常用操作"><h2>常用操作</h2>
-<div class="row"><button id="load" class="primary" type="button" disabled>查看待审核申请</button><button id="issue" type="button" disabled>生成邀请码</button><button id="invite-ledger" type="button" disabled>查看邀请码台账</button></div>
+<div class="row"><button id="load" class="primary" type="button" disabled>查看待审核申请</button><button id="issue" type="button" disabled>生成邀请链接</button><button id="invite-ledger" type="button" disabled>查看邀请码台账</button></div>
 </section>
-<section id="invite-result" hidden aria-label="一次性邀请码"><code id="invite-code"></code><p id="invite-expiry"></p><button id="invite-hide">隐藏邀请码</button></section>
+<section id="invite-result" hidden aria-label="一次性邀请链接"><code id="invite-code" style="overflow-wrap:anywhere"></code><p id="invite-expiry"></p><button id="invite-copy" type="button">复制邀请链接</button><button id="invite-hide">隐藏邀请链接</button></section>
 <form id="member-search">
 <label for="member-wallet">按钱包查找会员</label>
 <div class="row"><input id="member-wallet" type="text" maxlength="42" spellcheck="false" autocomplete="off" placeholder="完整钱包地址（留空显示最近 50 位）"><button id="members" type="submit" disabled>签名查看会员详情</button></div>

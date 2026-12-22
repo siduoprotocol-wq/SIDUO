@@ -54,8 +54,13 @@ main{width:min(1040px,calc(100% - 32px))}
 #wallet-stat-values{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
 #wallet-stat-values>div{border:1px solid #415671;border-radius:10px;padding:12px}
 #wallet-stat-values dd{margin:5px 0 0;font-size:1.5rem;font-weight:700;color:#ffcf58}
+#admin-recent-feed{margin:16px 0 20px;padding:18px;background:#17263d;border:1px solid #3c5274;border-radius:14px}
+#admin-recent-feed header{align-items:center;justify-content:space-between;gap:8px}#admin-recent-feed h2{color:#ffcf58;font-size:20px;margin:0}
+#admin-feed-counts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#admin-feed-counts button{font-size:14px;padding:8px 11px}.admin-feed-count-active{border-color:#ffcf58!important;color:#ffcf58!important}
+#admin-feed-list{margin:10px 0;padding:0;list-style:none}.admin-feed-row{padding:12px 0;border-bottom:1px solid #344660;display:grid;gap:4px}.admin-feed-row:last-child{border-bottom:0}.admin-feed-row p{margin:0;overflow-wrap:anywhere}.admin-feed-event{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.admin-feed-event strong{color:#edf4ff}.admin-feed-time{font-size:13px;color:#adc6e1}.admin-feed-pending{border:1px solid #ffcf58;color:#ffcf58;border-radius:20px;padding:0 9px;font-size:12px}.admin-feed-row button{justify-self:start;padding:5px 10px;font-size:13px}
+#admin-feed-status{margin:7px 0;font-size:13px}#admin-feed-more{font-size:14px;padding:8px 12px}
 </style>
-<script src="../exchange-admin-continuous-rate-20261221.js" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./admin-member-tiers-20261221.js?v=invite-link-20261222" defer></script>
+<script src="../exchange-admin-continuous-rate-20261221.js" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./admin-recent-feed-20261222.js" defer></script>
 </head>
 <body><main>
 <nav><strong>SIDUO　/　管理后台</strong><a href="../../">返回官网</a></nav>
@@ -68,6 +73,13 @@ main{width:min(1040px,calc(100% - 32px))}
 <div id="admin-workspace" hidden>
 <header><h1>管理后台</h1><button id="exit" type="button" hidden>退出登录</button></header>
 <p id="admin-session" role="status"></p>
+<section id="admin-recent-feed" hidden aria-label="最新消息">
+<header><h2>最新消息</h2><button id="admin-feed-refresh" type="button">刷新消息</button></header>
+<div id="admin-feed-counts" aria-label="待处理事项"></div>
+<p id="admin-feed-status" role="status" aria-live="polite"></p>
+<ul id="admin-feed-list" aria-label="最近30天消息，最新在前"></ul>
+<button id="admin-feed-more" type="button" hidden>查看更多</button>
+</section>
 <nav id="admin-sections" aria-label="后台模块">
 <button id="admin-tab-members" type="button" aria-controls="admin-member-section" aria-pressed="true">会员管理</button>
 <button id="admin-tab-wallet-stats" type="button" aria-controls="wallet-stats" aria-pressed="false">钱包绑定统计</button>

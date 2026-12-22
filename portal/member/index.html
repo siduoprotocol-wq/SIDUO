@@ -56,6 +56,19 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
 #memberView dd{margin:0;text-align:right}
 #reviewStatus{color:var(--gold2);font-weight:700}
 #memberNotice{min-height:1.5em;margin-bottom:12px}
+.wrap:has(#memberAccess:not([hidden]) #signIn:not([hidden])){width:min(460px,calc(100% - 38px))}
+.card:has(#memberAccess:not([hidden]) #signIn:not([hidden])){padding:18px 0 28px;background:none;border:0;box-shadow:none}
+#memberAccess:has(#signIn:not([hidden]) .entry-disclosure:not([open]))>#memberNotice{position:absolute;width:1px;height:1px;min-height:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#signIn .entry-intro{margin:0 0 24px;color:#d9e1ed}
+#signIn .entry-action{display:block;width:100%;min-height:56px;padding:14px 16px;text-align:center;border-radius:13px;font:inherit;font-size:17px;font-weight:750;cursor:pointer;list-style:none;text-decoration:none}
+#signIn .entry-action::-webkit-details-marker{display:none}
+#signIn .entry-action:focus-visible{outline:2px solid #fff3c3;outline-offset:3px}
+#signIn .entry-login{background:linear-gradient(135deg,#ffe088,#f8c749);color:#18243a;border:1px solid #ffde75}
+#signIn .entry-register{background:#1b2a40;color:#eef4ff;border:1px solid #526786}
+#signIn .entry-caption{text-align:center;color:#b9c5d8;font-size:13px;margin:8px 0 20px}
+#signIn .entry-expansion{margin:13px 0 18px}
+#signIn .entry-expansion .notice{margin-bottom:12px}
+
 #memberView button{margin:0 8px 8px 0}
 #memberAccess a{color:var(--gold2)}
 #memberShop,#memberInvite{margin:18px 0;padding:16px;background:#142239;border:1px solid var(--line);border-radius:12px}
@@ -94,7 +107,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
   </nav>
 
   <section class="card">
-    <h1>SIDUO (SO) 会员中心</h1>
+    <h1>会员中心</h1>
     <div id="reviewLock">
     <p class="lead">SIDUO 会员注册功能正在进行安全复核。复核完成并通过测试后，才会开放钱包连接、签名验证与邀请码注册。</p>
 
@@ -129,6 +142,11 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
     <div id="memberAccess" hidden>
       <p id="memberNotice" class="lead" role="status" aria-live="polite">使用提交申请时的钱包登录，查看审核进度。</p>
       <div id="signIn">
+        <p class="entry-intro">欢迎回来，或通过邀请加入 SIDUO。</p>
+        <details class="entry-disclosure">
+          <summary class="entry-action entry-login" aria-describedby="entry-login-caption">会员登录</summary>
+          <p class="entry-caption" id="entry-login-caption">使用注册时的钱包</p>
+          <div class="entry-expansion">
         <div class="notice">请核对钱包中的网站域名和登录用途。登录无需转账、代币授权或助记词。</div>
         <section id="mobileWalletEntry" hidden aria-labelledby="mobileWalletTitle">
           <h2 id="mobileWalletTitle">用手机钱包登录</h2>
@@ -145,7 +163,10 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
           <div id="captcha"></div>
           <button class="primary" id="login" disabled>连接钱包并签名登录</button>
         </div>
-        <p class="note">还没有申请？<a href="../../register.html">前往邀请注册</a></p>
+          </div>
+        </details>
+        <a class="entry-action entry-register" href="../../register.html" aria-describedby="entry-register-caption">邀请注册</a>
+        <p class="entry-caption" id="entry-register-caption">使用邀请码申请，审核通过后加入</p>
       </div>
       <div id="memberView" hidden>
         <section class="member-summary" aria-label="会员首页">

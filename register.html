@@ -4,10 +4,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
 <meta name="description" content="Apply to join SIDUO by invitation.">
 <title>SIDUO — Member Registration</title>
 
-<script src="./registration.js?v=member-referral-20261217" defer></script>
+<script src="./register-wallet-picker-20261222.js?v=1" defer></script>
+<script src="./registration.js?v=wallet-invite-formal-20261222" defer></script>
+<script src="./register-mobile-wallet-20261222.js?v=formal-20261222" defer></script>
 
 <style>
 :root{
@@ -63,6 +66,15 @@ input:focus{border-color:var(--gold)}
 footer{border-top:1px solid var(--line);padding:25px 0 38px;color:var(--muted);font-size:13px}
 .status{margin-top:14px;min-height:42px;color:var(--gold2);font-size:13px;overflow-wrap:anywhere}
 .wallet-info{font-size:13px;color:var(--muted);margin-top:8px;overflow-wrap:anywhere}
+[hidden],.reg-injected-hidden{display:none!important}
+.reg-wallet-apps{background:#141922;border:1px solid #414859;border-radius:12px;padding:14px;margin:13px 0}
+.reg-wallet-apps h3{margin:0 0 4px;color:var(--gold2);font-size:17px}
+.reg-wallet-apps p{margin:7px 0;font-size:13px}
+.reg-wallet-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.reg-wallet-links a{display:grid;place-items:center;min-height:44px;padding:6px;text-align:center;border:1px solid #645332;border-radius:8px;font-size:13px;overflow-wrap:anywhere}
+#reg-copy-invite,#reg-fill-invite{margin:9px 0;min-height:44px;font-size:13px}
+#reg-wallet-note:empty{display:none}
+
 .turnstile-box{margin-top:18px;min-height:65px;overflow:hidden}
 @media(max-width:760px){
   .layout{grid-template-columns:1fr;margin-top:12px}
@@ -117,16 +129,30 @@ footer{border-top:1px solid var(--line);padding:25px 0 38px;color:var(--muted);f
         会员实行邀请制，审核通过后默认为普通会员。请使用 BSC 钱包和邀请码提交申请。
       </p>
 
-      <button class="btn primary" id="connectBtn" type="button" disabled
-        data-en="Connect MetaMask Wallet" data-zh="连接 MetaMask 钱包">
-        连接 MetaMask 钱包
+      <section class="reg-wallet-apps" id="reg-wallet-apps" hidden aria-labelledby="reg-wallet-heading">
+        <h3 id="reg-wallet-heading" data-zh="选择手机钱包" data-en="Choose a mobile wallet">选择手机钱包</h3>
+        <p class="muted" data-zh="通过会员邀请链接进入，选择已安装的钱包，邀请码会自动填入。" data-en="Open a member invitation link and choose an installed wallet to fill the code automatically.">通过会员邀请链接进入，选择已安装的钱包，邀请码会自动填入。</p>
+        <div class="reg-wallet-links">
+          <a data-open-wallet="MetaMask" rel="noreferrer">MetaMask</a>
+          <a data-open-wallet="Trust Wallet" rel="noreferrer">Trust Wallet</a>
+          <a data-open-wallet="TokenPocket" rel="noreferrer">TokenPocket</a>
+          <a data-open-wallet="Bitget Wallet" rel="noreferrer">Bitget Wallet</a>
+        </div>
+      </section>
+      <p class="wallet-info" id="reg-wallet-note" role="status" aria-live="polite"></p>
+      <button class="btn" id="reg-wallet-retry" type="button" hidden>重试邀请码</button>
+      <div id="reg-wallet-form">
+      <div class="wallet-choice" style="margin:12px 0;"><label for="walletPicker" data-zh="选择钱包" data-en="Choose a wallet">选择钱包</label>
+<select id="walletPicker" style="max-width:100%;padding:8px;"><option value="" data-zh="请选择已安装的钱包" data-en="Select an installed wallet">请选择已安装的钱包</option></select></div>
+<button class="btn primary" id="connectBtn" type="button" disabled
+        data-en="Connect Wallet" data-zh="连接钱包">
+        连接钱包
       </button>
 
       <div class="wallet-info" id="walletInfo"></div>
 
       <label for="inviteCode" data-en="Invitation code (required)" data-zh="邀请码（必填）">邀请码（必填）</label>
-      <input id="inviteCode" type="text" disabled required maxlength="80" autocomplete="off" placeholder="请输入邀请人提供的邀请码">
-
+      <input id="inviteCode" type="text" readonly disabled required maxlength="80" autocomplete="off" placeholder="通过邀请链接自动填入">
       <label for="wallet" data-en="BSC wallet address" data-zh="BSC 钱包地址">BSC 钱包地址</label>
       <input id="wallet" type="text" placeholder="0x..." readonly autocomplete="off">
 
@@ -143,6 +169,7 @@ footer{border-top:1px solid var(--line);padding:25px 0 38px;color:var(--muted);f
         安全复核期间暂不开放注册，页面不会连接钱包或请求签名。
       </div>
 
+      </div>
       <div class="notice"
         data-en="The signature only verifies wallet ownership. It does not authorize token transfers or spending."
         data-zh="本次签名仅用于验证钱包所有权，不会授权转账或使用你的代币。">

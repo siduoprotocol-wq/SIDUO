@@ -31,7 +31,10 @@ header{border-bottom:1px solid var(--line);background:#090a0ddd;backdrop-filter:
 .brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.12em;color:var(--text)}
 .mark{width:40px;height:40px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold2);font-weight:900}
 .lang,.btn{border:1px solid var(--gold);border-radius:999px;padding:10px 16px;background:transparent;color:var(--gold2);cursor:pointer;font:inherit}
-.hero{text-align:center;padding:68px 0 30px}
+.reg-return{margin-top:15px}
+.reg-return a{display:inline-flex;align-items:center;min-height:44px;padding:8px 13px;border:1px solid #645332;border-radius:10px;background:#1b1b20;color:var(--gold2);font-size:14px}
+.reg-return a:hover,.reg-return a:focus-visible{border-color:var(--gold2);text-decoration:none}
+.hero{text-align:center;padding:35px 0 30px}
 .eyebrow{color:var(--gold);font-size:12px;letter-spacing:.2em;text-transform:uppercase}
 h1{font-size:clamp(38px,7vw,64px);line-height:1.08;margin:14px 0;color:var(--gold2);letter-spacing:.05em}
 .lead{max-width:680px;margin:14px auto;color:var(--muted);font-size:17px}
@@ -83,6 +86,7 @@ footer{border-top:1px solid var(--line);padding:25px 0 38px;color:var(--muted);f
 </header>
 
 <main class="wrap">
+  <nav class="reg-return" aria-label="返回"><a href="./portal/member/" data-en="← Back to Member Center" data-zh="← 返回会员中心">← 返回会员中心</a></nav>
   <section class="hero">
     <div class="eyebrow" data-en="SIDUO MEMBERSHIP" data-zh="SIDUO 会员注册">SIDUO 会员注册</div>
     <h1>JOIN SIDUO</h1>

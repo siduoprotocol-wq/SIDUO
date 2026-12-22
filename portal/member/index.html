@@ -62,6 +62,12 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
 #signIn .entry-intro{margin:0 0 24px;color:#d9e1ed}
 #signIn .entry-action{display:block;width:100%;min-height:56px;padding:14px 16px;text-align:center;border-radius:13px;font:inherit;font-size:17px;font-weight:750;cursor:pointer;list-style:none;text-decoration:none}
 #signIn .entry-action::-webkit-details-marker{display:none}
+.top .member-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;flex:none;padding:8px 12px;border:1px solid #526786;border-radius:10px;background:#1b2a40;color:#eff5ff;white-space:nowrap;text-decoration:none}
+.top .member-back:hover,.top .member-back:focus-visible{border-color:var(--gold2);color:var(--gold2)}
+#signIn .entry-back-label{display:none}
+#signIn .entry-disclosure[open] .entry-login-label{display:none}
+#signIn .entry-disclosure[open] .entry-back-label{display:inline}
+#signIn .entry-disclosure[open] .entry-login{min-height:44px;background:#1b2a40;border-color:#526786;color:#eff5ff;text-align:left;font-size:15px;padding:9px 14px}
 #signIn .entry-action:focus-visible{outline:2px solid #fff3c3;outline-offset:3px}
 #signIn .entry-login{background:linear-gradient(135deg,#ffe088,#f8c749);color:#18243a;border:1px solid #ffde75}
 #signIn .entry-register{background:#1b2a40;color:#eef4ff;border:1px solid #526786}
@@ -103,7 +109,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
 <main class="wrap">
   <nav class="top">
     <div class="brand"><span class="logo">SO</span><span>SIDUO <small style="display:block;font-size:9px;color:#91a1b8;font-weight:500;letter-spacing:.22em">MEMBER CENTER</small></span></div>
-    <a href="../../">← 返回 SIDUO 官网</a>
+    <a class="member-back" href="../../"><span aria-hidden="true">←</span> 返回官网</a>
   </nav>
 
   <section class="card">
@@ -144,7 +150,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
       <div id="signIn">
         <p class="entry-intro">欢迎回来，或通过邀请加入 SIDUO。</p>
         <details class="entry-disclosure">
-          <summary class="entry-action entry-login" aria-describedby="entry-login-caption">会员登录</summary>
+          <summary class="entry-action entry-login" aria-describedby="entry-login-caption"><span class="entry-login-label">会员登录</span><span class="entry-back-label">← 返回会员入口</span></summary>
           <p class="entry-caption" id="entry-login-caption">使用注册时的钱包</p>
           <div class="entry-expansion">
         <div class="notice">请核对钱包中的网站域名和登录用途。登录无需转账、代币授权或助记词。</div>

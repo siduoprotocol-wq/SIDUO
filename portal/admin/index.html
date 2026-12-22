@@ -60,7 +60,7 @@ main{width:min(1040px,calc(100% - 32px))}
 #admin-feed-list{margin:10px 0;padding:0;list-style:none}.admin-feed-row{padding:12px 0;border-bottom:1px solid #344660;display:grid;gap:4px}.admin-feed-row:last-child{border-bottom:0}.admin-feed-row p{margin:0;overflow-wrap:anywhere}.admin-feed-event{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.admin-feed-event strong{color:#edf4ff}.admin-feed-time{font-size:13px;color:#adc6e1}.admin-feed-pending{border:1px solid #ffcf58;color:#ffcf58;border-radius:20px;padding:0 9px;font-size:12px}.admin-feed-row button{justify-self:start;padding:5px 10px;font-size:13px}
 #admin-feed-status{margin:7px 0;font-size:13px}#admin-feed-more{font-size:14px;padding:8px 12px}
 </style>
-<script src="../exchange-admin-continuous-rate-20261221.js" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./admin-recent-feed-20261222.js" defer></script>
+<script src="../exchange-admin-continuous-rate-20261221.js" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./admin-trade-rewards-20261222.js" defer></script>
 </head>
 <body><main>
 <nav><strong>SIDUO　/　管理后台</strong><a href="../../">返回官网</a></nav>
@@ -83,6 +83,7 @@ main{width:min(1040px,calc(100% - 32px))}
 <nav id="admin-sections" aria-label="后台模块">
 <button id="admin-tab-members" type="button" aria-controls="admin-member-section" aria-pressed="true">会员管理</button>
 <button id="admin-tab-wallet-stats" type="button" aria-controls="wallet-stats" aria-pressed="false">钱包绑定统计</button>
+<button id="admin-tab-trade-rewards" type="button" aria-controls="admin-trade-rewards" aria-pressed="false">交易贡献奖励</button>
 <button id="admin-tab-campaigns" type="button" aria-controls="admin-campaigns" aria-pressed="false">推广活动</button>
 <button id="admin-tab-tiers" type="button" aria-controls="admin-tiers" aria-pressed="false">会员等级</button>
 <button id="admin-tab-announcements" type="button" aria-controls="admin-announcements" aria-pressed="false">系统公告</button>
@@ -108,6 +109,25 @@ main{width:min(1040px,calc(100% - 32px))}
 <button id="wallet-stat-refresh" type="button">刷新统计</button>
 <p id="wallet-stat-status" role="status"></p><dl id="wallet-stat-values"></dl>
 </section>
+<section id="admin-trade-rewards" hidden aria-label="交易贡献奖励">
+<h2>交易贡献奖励</h2><p>仅对活动范围内、真实结算的订单登记奖励。每个奖励须审核；此模块不发放 SO。历史订单不补发。</p>
+<button id="trade-admin-refresh" type="button">刷新奖励</button><p id="trade-admin-status" role="status" aria-live="polite"></p>
+<form id="trade-campaign-form"><fieldset><legend>安排未来活动（仅超级管理员）</legend>
+<label>开始时间（北京时间）<input id="trade-start" type="datetime-local" required></label>
+<label>结束时间（北京时间）<input id="trade-end" type="datetime-local" required></label>
+<label>买家每 100 USDT/USDC 奖励 SO<input id="trade-buyer-rate" type="number" min="0" max="100" step="0.00000001" value="0.5" required></label>
+<label>卖家每 100 USDT/USDC 奖励 SO<input id="trade-seller-rate" type="number" min="0" max="100" step="0.00000001" value="0.5" required></label>
+<label>钱包每日奖励上限（SO）<input id="trade-day-cap" type="number" min="0.00000001" max="1000000000" step="0.00000001" required></label>
+<label>活动总预算上限（SO）<input id="trade-total-cap" type="number" min="0.00000001" max="1000000000" step="0.00000001" required></label>
+<button type="submit">确认安排活动</button></fieldset></form>
+<h3>活动记录</h3><div id="trade-campaign-list"></div>
+<form id="trade-reconcile-form"><fieldset><legend>登记已结算订单的奖励</legend><p>系统核验链上结算、活动条件、比例和上限，重复订单不会重复登记。</p>
+<label>近期已结算订单<select id="trade-order-select"><option value="">选择近期已结算订单（仍须校验）</option></select></label>
+<label>完整订单 UUID<input id="trade-order-id" type="text" autocomplete="off" required></label>
+<button type="submit">校验并登记待审奖励</button></fieldset></form>
+<h3>待审核及历史奖励</h3><div id="trade-entry-list"></div>
+</section>
+
 <section id="admin-campaigns" hidden aria-label="奖励推广活动">
  <p>注册奖励发给新会员；邀请奖励发给邀请人。以审核通过时间为准，暂停只停止新增，不影响已获得的奖励。</p>
  <p>本页不调用钱包转账。登记只记录管理员的操作，不核验链上到账。</p>

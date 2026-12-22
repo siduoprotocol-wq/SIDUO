@@ -4,8 +4,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="SIDUO invitation-only membership pilot">
-<title>SIDUO — Membership Pilot</title>
+<meta name="description" content="Apply to join SIDUO by invitation.">
+<title>SIDUO — Member Registration</title>
 
 <script src="./registration.js?v=member-referral-20261217" defer></script>
 
@@ -39,6 +39,12 @@ h1{font-size:clamp(38px,7vw,64px);line-height:1.08;margin:14px 0;color:var(--gol
 .card{background:linear-gradient(145deg,#171a21,#101218);border:1px solid var(--line);border-radius:20px;padding:26px;min-width:0}
 .pilot{display:flex;flex-direction:column;justify-content:center;min-height:250px;background:linear-gradient(145deg,#252117,#14151a);border-color:#645332}
 .pilot-label{color:var(--gold);font-size:12px;letter-spacing:.18em}
+.pilot h2{margin:10px 0 6px}
+.pilot-guide{list-style:none;padding:0;margin:0;display:grid;gap:0}
+.pilot-guide li{border-top:1px solid #645332;padding:13px 0}
+.pilot-guide li:first-child{border:0}
+.pilot-guide strong{display:block;color:var(--text);margin-bottom:4px}
+.pilot-guide p{margin:0;color:var(--muted)}
 .muted{color:var(--muted)}
 h2{margin:0 0 12px;color:var(--gold2);font-size:24px}
 label{display:block;margin:18px 0 7px;color:var(--muted);font-size:14px}
@@ -56,7 +62,8 @@ footer{border-top:1px solid var(--line);padding:25px 0 38px;color:var(--muted);f
 .wallet-info{font-size:13px;color:var(--muted);margin-top:8px;overflow-wrap:anywhere}
 .turnstile-box{margin-top:18px;min-height:65px;overflow:hidden}
 @media(max-width:760px){
-  .layout{grid-template-columns:1fr}
+  .layout{grid-template-columns:1fr;margin-top:12px}
+  .pilot{min-height:0}
   .steps{grid-template-columns:1fr}
   .hero{padding-top:48px}
   .card{padding:21px}
@@ -77,21 +84,24 @@ footer{border-top:1px solid var(--line);padding:25px 0 38px;color:var(--muted);f
 
 <main class="wrap">
   <section class="hero">
-    <div class="eyebrow" data-en="SIDUO MEMBERSHIP PILOT" data-zh="SIDUO 会员试运行">SIDUO 会员试运行</div>
+    <div class="eyebrow" data-en="SIDUO MEMBERSHIP" data-zh="SIDUO 会员注册">SIDUO 会员注册</div>
     <h1>JOIN SIDUO</h1>
-    <p class="lead"
-       data-en="Registration is by invitation only. Review updates your membership status only; no SO will be distributed in this pilot."
-       data-zh="仅限邀请码试运行。审核只更新会员状态，本次不发放 SO。">
-       仅限邀请码试运行。审核只更新会员状态，本次不发放 SO。
-    </p>
   </section>
 
   <section class="layout">
     <div class="card pilot">
       <div class="pilot-label" data-en="INVITATION ONLY" data-zh="仅限邀请">仅限邀请</div>
-      <p class="muted"
-         data-en="Submit your application with an invitation code and wait for an administrator to review it."
-         data-zh="使用邀请码提交申请，等待管理员审核。">使用邀请码提交申请，等待管理员审核。</p>
+      <h2 data-en="Join the SIDUO community" data-zh="受邀加入 SIDUO">受邀加入 SIDUO</h2>
+      <ol class="pilot-guide">
+        <li>
+          <strong data-en="01 · Submit your application" data-zh="01 · 提交申请">01 · 提交申请</strong>
+          <p data-en="Have your invitation code ready, connect your BNB Smart Chain wallet, and sign to submit. Applying does not require a transfer." data-zh="准备好邀请码，连接 BNB Smart Chain 钱包并签名提交。申请无需转账。">准备好邀请码，连接 BNB Smart Chain 钱包并签名提交。申请无需转账。</p>
+        </li>
+        <li>
+          <strong data-en="02 · Access your member benefits" data-zh="02 · 审核通过后">02 · 审核通过后</strong>
+          <p data-en="After an administrator approves your application, you join as a Standard Member. Visit the Member Center to check your SO balance, invite friends, and browse the member marketplace." data-zh="管理员审核通过后，你将成为普通会员。进入会员中心可查看 SO 余额、邀请朋友和浏览会员商城。">管理员审核通过后，你将成为普通会员。进入会员中心可查看 SO 余额、邀请朋友和浏览会员商城。</p>
+        </li>
+      </ol>
     </div>
 
     <div class="card">

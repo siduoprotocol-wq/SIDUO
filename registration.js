@@ -2,16 +2,18 @@
   "use strict";
   // Review builds are closed. Only a reviewed build may supply public settings.
   // No runtime override via URL parameters, storage or wallet injection.
-  const config = location.origin === "https://siduoprotocol.com" ? {"endpoint":"https://iboscmmfdiqrmahbeeqg.supabase.co","siteKey":"0x4AAAAAAGm24om0ixpgoVu7","publishableKey":"sb_publishable_7cgdLQ94jjtyKlFRC-FV7A_Kne79Z7e"} : null;
+  const config = location.origin === 'https://siduoprotocol.com' ? {"endpoint":"https://iboscmmfdiqrmahbeeqg.supabase.co","siteKey":"0x4AAAAAAGm24om0ixpgoVu7","publishableKey":"sb_publishable_7cgdLQ94jjtyKlFRC-FV7A_Kne79Z7e"} : null;
   const byId = id => document.getElementById(id);
   const connect = byId("connectBtn");
   const submit = byId("registerBtn");
   const invite = byId("inviteCode");
-  // Fragments are not sent in HTTP requests. Remove the code from browser history
-  // before enabling the page and keep it only in the current form, not storage.
+  // Preserve the shareable fixed-link fragment until wallet connection. In-app
+  // browsers hand their current URL to Safari; stripping it earlier loses the invite.
+  // No local storage or external wallet redirect contains the raw code.
   const reference = /^#invite=([a-f0-9]{64})$/.exec(location.hash);
+  const linked=!!reference||new URL(location.href).searchParams.has("handoff");
+  invite.readOnly=linked;
   if (reference && config?.endpoint && config.siteKey && config.publishableKey) {
-    history.replaceState(history.state,"",location.pathname+location.search);
     invite.value = reference[1];
   }
   const status = byId("status");
@@ -30,8 +32,9 @@
     document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
     document.querySelectorAll("[data-en]").forEach(el => el.textContent = el.dataset[lang]);
     language.textContent = lang === "zh" ? "English" : "中文";
-    invite.placeholder = lang === "zh" ? "请输入邀请人提供的邀请码" : "Enter your invitation code";
+    invite.placeholder = linked ? (lang === "zh" ? "通过邀请链接自动填入" : "Automatically filled from your invitation link") : (lang === "zh" ? "管理员一次性邀请码" : "Administrator one-time invitation code");
   });
+  if(!linked)invite.placeholder="管理员一次性邀请码";
   if (!config || !config.endpoint || !config.siteKey || !config.publishableKey) return;
 
   let provider;
@@ -41,11 +44,16 @@
   let connecting = false;
   let revision = 0;
   const submitted = new Set();
+  const wallets = window.SIDUOWalletPicker?.create(byId("walletPicker"), () => {
+    if (!provider && !wallet && !connecting) return;
+    unwatch();
+    invalidate();
+  });
   function render() {
     const done = submitted.has(wallet);
-    connect.disabled = busy || connecting;
+    connect.disabled = busy || connecting || (linked && !invite.value);
     invite.disabled = busy || connecting || done;
-    submit.disabled = busy || connecting || done || !wallet || !token;
+    submit.disabled = busy || connecting || done || !wallet || !token || !invite.value;
     byId("wallet").value = wallet;
     byId("walletInfo").textContent = wallet;
     if (done) label(submit, "已提交注册申请", "Registration Submitted");
@@ -58,7 +66,7 @@
   function invalidate() {
     revision++;
     wallet = "";
-    invite.value = "";
+    // The invitation is independent of wallet identity. Keep it on reconnect.
     resetVerification();
     render();
     say("钱包账户或网络已改变，请重新连接。", "Wallet account or network changed. Reconnect to continue.");
@@ -69,21 +77,26 @@
   function onChainChanged(chain) {
     if (wallet && chain !== "0x38") invalidate();
   }
-  function watch(next) {
-    if (provider === next) return;
+  function unwatch() {
     provider?.removeListener?.("accountsChanged", onAccountsChanged);
     provider?.removeListener?.("chainChanged", onChainChanged);
     provider?.removeListener?.("disconnect", invalidate);
+    provider = undefined;
+  }
+  function watch(next) {
+    if (provider === next) return;
+    unwatch();
     provider = next;
     provider.on?.("accountsChanged", onAccountsChanged);
     provider.on?.("chainChanged", onChainChanged);
     provider.on?.("disconnect", invalidate);
   }
   connect.addEventListener("click", async () => {
-    if (busy || connecting) return;
-    const selected = window.ethereum;
+    if (busy || connecting || (linked && !invite.value)) return;
+    const selected = wallets?.current();
     if (!selected?.request) {
-      say("没有检测到浏览器钱包，请先安装或解锁钱包。", "Install or unlock a browser wallet to continue.");
+      if (wallets?.hasChoices()) say("请先选择浏览器钱包。", "Select a browser wallet first.");
+      else say("没有检测到兼容浏览器钱包，请先安装或解锁。", "Install or unlock a compatible browser wallet.");
       return;
     }
     connecting = true;
@@ -95,14 +108,21 @@
       if (await selected.request({ method: "eth_chainId" }) !== "0x38") {
         await selected.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x38" }] });
       }
+      if (revision !== start || selected !== wallets.current()) return;
       const addresses = await selected.request({ method: "eth_requestAccounts" });
       const chain = await selected.request({ method: "eth_chainId" });
-      if (revision !== start || selected !== window.ethereum || chain !== "0x38" ||
+      if (revision !== start || selected !== wallets.current() || chain !== "0x38" ||
           !/^0x[0-9a-f]{40}$/i.test(addresses?.[0] ?? "")) throw new Error();
       wallet = addresses[0].toLowerCase();
+      const entry=new URL(location.href);
+      if(reference && entry.hash==="#invite="+reference[1]) entry.hash="";
+      if(entry.searchParams.has("handoff")) entry.searchParams.delete("handoff");
+      history.replaceState(history.state,"",entry.pathname+entry.search+entry.hash);
+      mountVerification();
       if (submitted.has(wallet)) say("这个钱包已经提交过注册申请。", "This wallet has already registered.");
-      else say("钱包已连接，请填写邀请码并完成人机验证。", "Connected. Enter your invitation code and complete verification.");
+      else say(linked?"钱包已连接，请确认自动填入的邀请码并完成人机验证。":"钱包已连接，请填写管理员一次性邀请码并完成人机验证。",linked?"Connected. Confirm your invitation and complete verification.":"Connected. Enter your administrator invitation code and complete verification.");
     } catch {
+      if (revision !== start) return;
       wallet = "";
       say("未连接钱包，请确认账户和 BNB Smart Chain 网络。", "Check the account and BNB Smart Chain network, then reconnect.");
     } finally {
@@ -146,7 +166,7 @@
     if (busy || connecting || !wallet || !token || submitted.has(wallet)) return;
     const code = invite.value.trim();
     if (!code || code.length > 80) {
-      say("请先填写有效的邀请码。", "Enter a valid invitation code.");
+      say(linked?"请打开有效的原邀请链接。":"请输入有效的管理员一次性邀请码。",linked?"Open a valid original invitation link.":"Enter a valid administrator invitation code.");
       invite.focus();
       return;
     }
@@ -154,7 +174,7 @@
     const address = wallet;
     const selected = provider;
     const proof = token;
-    const unchanged = () => revision === start && address === wallet && window.ethereum === selected;
+    const unchanged = () => revision === start && address === wallet && wallets?.current() === selected;
     async function checkWallet() {
       if (!unchanged()) throw new Error();
       const [accounts, chain] = await Promise.all([
@@ -224,6 +244,10 @@
     render();
     if (!busy && !submitted.has(wallet)) say("请重新完成人机验证。", "Please verify again.");
   };
+  let verificationMounted=false;
+  function mountVerification() {
+    if(verificationMounted)return;
+    verificationMounted=true;
   widget.dataset.sitekey = config.siteKey;
   widget.dataset.callback = "onTurnstileSuccess";
   widget.dataset.expiredCallback = "onTurnstileExpired";
@@ -234,6 +258,9 @@
   script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
   script.onerror = window.onTurnstileExpired;
   document.head.append(script);
+  }
+  invite.addEventListener("input",render);
   say("请连接钱包并完成人机验证。", "Connect your wallet and complete verification.");
   render();
 })();
+

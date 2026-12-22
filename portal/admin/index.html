@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>会员管理 · SIDUO</title>
+<title>SIDUO 统一管理后台</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#10192d;color:#edf4ff;font:15px/1.65 system-ui,"PingFang SC",sans-serif}
@@ -59,8 +59,9 @@ main{width:min(1040px,calc(100% - 32px))}
 #admin-feed-counts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#admin-feed-counts button{font-size:14px;padding:8px 11px}.admin-feed-count-active{border-color:#ffcf58!important;color:#ffcf58!important}
 #admin-feed-list{margin:10px 0;padding:0;list-style:none}.admin-feed-row{padding:12px 0;border-bottom:1px solid #344660;display:grid;gap:4px}.admin-feed-row:last-child{border-bottom:0}.admin-feed-row p{margin:0;overflow-wrap:anywhere}.admin-feed-event{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.admin-feed-event strong{color:#edf4ff}.admin-feed-time{font-size:13px;color:#adc6e1}.admin-feed-pending{border:1px solid #ffcf58;color:#ffcf58;border-radius:20px;padding:0 9px;font-size:12px}.admin-feed-row button{justify-self:start;padding:5px 10px;font-size:13px}
 #admin-feed-status{margin:7px 0;font-size:13px}#admin-feed-more{font-size:14px;padding:8px 12px}
+#admin-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid #37465c}.unified-area{border:1px solid #37465c;border-radius:12px;padding:14px;background:#17263d}.unified-area h2{font-size:15px;color:#ffcf58;margin:0 0 8px}.unified-area .row{justify-content:flex-start;gap:8px}.unified-area .row button{padding:8px 12px}@media(max-width:600px){#admin-sections{grid-template-columns:1fr}}
 </style>
-<script src="../exchange-admin-continuous-rate-20261221.js" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./admin-trade-rewards-20261222.js" defer></script>
+<script src="../exchange-admin-continuous-rate-20261221.js" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./admin-unified-20261222.js" defer></script>
 </head>
 <body><main>
 <nav><strong>SIDUO　/　管理后台</strong><a href="../../">返回官网</a></nav>
@@ -71,7 +72,7 @@ main{width:min(1040px,calc(100% - 32px))}
 </section>
 <div id="notice" role="status" aria-live="polite">正在加载登录入口。</div>
 <div id="admin-workspace" hidden>
-<header><h1>管理后台</h1><button id="exit" type="button" hidden>退出登录</button></header>
+<header><h1>统一管理后台</h1><button id="exit" type="button" hidden>退出登录</button></header>
 <p id="admin-session" role="status"></p>
 <section id="admin-recent-feed" hidden aria-label="最新消息">
 <header><h2>最新消息</h2><button id="admin-feed-refresh" type="button">刷新消息</button></header>
@@ -80,16 +81,7 @@ main{width:min(1040px,calc(100% - 32px))}
 <ul id="admin-feed-list" aria-label="最近30天消息，最新在前"></ul>
 <button id="admin-feed-more" type="button" hidden>查看更多</button>
 </section>
-<nav id="admin-sections" aria-label="后台模块">
-<button id="admin-tab-members" type="button" aria-controls="admin-member-section" aria-pressed="true">会员管理</button>
-<button id="admin-tab-wallet-stats" type="button" aria-controls="wallet-stats" aria-pressed="false">钱包绑定统计</button>
-<button id="admin-tab-trade-rewards" type="button" aria-controls="admin-trade-rewards" aria-pressed="false">交易贡献奖励</button>
-<button id="admin-tab-campaigns" type="button" aria-controls="admin-campaigns" aria-pressed="false">推广活动</button>
-<button id="admin-tab-tiers" type="button" aria-controls="admin-tiers" aria-pressed="false">会员等级</button>
-<button id="admin-tab-announcements" type="button" aria-controls="admin-announcements" aria-pressed="false">系统公告</button>
-<button id="admin-tab-payout" type="button" aria-controls="manual-exchange" aria-pressed="false">兑付管理</button>
-<button id="admin-tab-so-price" type="button" aria-controls="admin-so-price" aria-pressed="false">SO 算法参考价管理</button>
-</nav>
+<nav id="admin-sections" aria-label="统一后台模块"><section class="unified-area" aria-label="会员管理"><h2>会员管理</h2><div class="row"><button id="admin-tab-members" type="button" aria-controls="admin-member-section" aria-pressed="true">会员管理</button><button id="admin-tab-tiers" type="button" aria-controls="admin-tiers" aria-pressed="false">会员等级</button></div></section><section class="unified-area" aria-label="商城管理"><h2>商城管理</h2><div class="row"><button type="button" id="admin-open-shop">进入商城管理</button></div></section><section class="unified-area" aria-label="资产与奖励"><h2>资产与奖励</h2><div class="row"><button id="admin-tab-payout" type="button" aria-controls="manual-exchange" aria-pressed="false">兑付管理</button><button id="admin-tab-so-price" type="button" aria-controls="admin-so-price" aria-pressed="false">SO 算法参考价管理</button><button id="admin-tab-trade-rewards" type="button" aria-controls="admin-trade-rewards" aria-pressed="false">交易贡献奖励</button><button id="admin-tab-campaigns" type="button" aria-controls="admin-campaigns" aria-pressed="false">推广活动</button></div></section><section class="unified-area" aria-label="系统管理"><h2>系统管理</h2><div class="row"><button id="admin-tab-announcements" type="button" aria-controls="admin-announcements" aria-pressed="false">系统公告</button><button id="admin-tab-wallet-stats" type="button" aria-controls="wallet-stats" aria-pressed="false">钱包绑定统计</button></div></section></nav>
 <section id="admin-member-section" aria-label="会员管理">
 <section class="admin-toolbar" aria-label="常用操作"><h2>常用操作</h2>
 <div class="row"><button id="load" class="primary" type="button" disabled>查看待审核申请</button><button id="issue" type="button" disabled>生成邀请链接</button><button id="invite-ledger" type="button" disabled>查看邀请码台账</button></div>

@@ -191,7 +191,8 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
           <dl><div><dt>申请状态</dt><dd id="reviewStatus"></dd></div><div><dt>提交时间</dt><dd id="submittedAt"></dd></div><div><dt>审核时间</dt><dd id="reviewedAt"></dd></div></dl></section>
         <section class="member-panel" id="memberPaneAssets" aria-labelledby="memberTabAssets" hidden><h2>我的资产</h2><p>当前钱包 · BNB Smart Chain 主网</p><strong id="assetSo" aria-live="polite"></strong><p class="note">登录后自动读取链上余额。仅查询，不签名、不转账。</p><button type="button" id="retrySo" class="provider-choice" hidden>重试查询</button><section id="member-so-price" class="so-day-price" aria-label="今日 SO 平台算法参考价" hidden></section><section id="manual-exchange" hidden></section></section>
         <section class="member-panel" id="memberPaneOrders" aria-labelledby="memberTabOrders" hidden><section id="member-exchange-orders" aria-label="SO 兑付订单"></section></section>
-        <section class="member-panel" id="memberPaneRewards" aria-labelledby="memberTabRewards" hidden><h2>我的奖励</h2><p>这里显示推广奖励状态和历史发放登记。</p><div id="campaign-own-rewards" aria-live="polite"></div><p id="rewardHistoryState" role="status"></p><ul id="rewardHistoryList"></ul></section>
+        <section class="member-panel" id="memberPaneRewards" aria-labelledby="memberTabRewards" hidden><h2>我的奖励</h2><p>这里显示推广奖励状态和历史发放登记。</p><div id="campaign-own-rewards" aria-live="polite"></div><section aria-label="交易贡献奖励"><h3>交易贡献奖励</h3><p>符合活动条件的真实结算订单可获得奖励。审核通过不代表发放到账。</p><button type="button" id="trade-member-refresh" class="provider-choice">刷新交易贡献奖励</button><p id="trade-member-status" role="status" aria-live="polite"></p><ul id="trade-member-entries"></ul></section>
+<p id="rewardHistoryState" role="status"></p><ul id="rewardHistoryList"></ul></section>
         <section class="member-panel" id="memberPaneInvites" aria-labelledby="memberTabInvites" hidden><h2>邀请中心</h2><p id="inviteLocked">会员审核通过后可生成个人邀请链接。</p>        <section id="memberInvite" hidden aria-label="会员邀请">
           <h2>个人邀请</h2>
           <button class="provider-choice" id="inviteIssue" type="button" disabled>查看固定邀请链接</button>
@@ -219,7 +220,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
   </section>
   <footer>SIDUO Member Center · BNB Smart Chain</footer>
 </main>
-<script src="../exchange-member-custom-amount-20261221.js" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./member-tiers-20261221.js?v=member-default-20261221" defer></script>
+<script src="../exchange-member-custom-amount-20261221.js" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./member-trade-rewards-20261222.js" defer></script>
 <script src="./mobile-wallet-entry-20261221.js" defer></script>
 </body>
 </html>

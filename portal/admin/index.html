@@ -61,7 +61,7 @@ main{width:min(1040px,calc(100% - 32px))}
 #admin-feed-status{margin:7px 0;font-size:13px}#admin-feed-more{font-size:14px;padding:8px 12px}
 #admin-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid #37465c}.unified-area{border:1px solid #37465c;border-radius:12px;padding:14px;background:#17263d}.unified-area h2{font-size:15px;color:#ffcf58;margin:0 0 8px}.unified-area .row{justify-content:flex-start;gap:8px}.unified-area .row button{padding:8px 12px}@media(max-width:600px){#admin-sections{grid-template-columns:1fr}}
 </style>
-<script src="../exchange-admin-continuous-rate-20261221.js" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./admin-unified-20261222.js" defer></script>
+<script src="../exchange-admin-continuous-rate-20261221.js" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./admin-module-permissions-20261222.js" defer></script>
 </head>
 <body><main>
 <nav><strong>SIDUO　/　管理后台</strong><a href="../../">返回官网</a></nav>
@@ -73,7 +73,7 @@ main{width:min(1040px,calc(100% - 32px))}
 <div id="notice" role="status" aria-live="polite">正在加载登录入口。</div>
 <div id="admin-workspace" hidden>
 <header><h1>统一管理后台</h1><button id="exit" type="button" hidden>退出登录</button></header>
-<p id="admin-session" role="status"></p>
+<p id="admin-session" role="status"></p><p id="admin-scope-label"></p>
 <section id="admin-recent-feed" hidden aria-label="最新消息">
 <header><h2>最新消息</h2><button id="admin-feed-refresh" type="button">刷新消息</button></header>
 <div id="admin-feed-counts" aria-label="待处理事项"></div>
@@ -81,8 +81,16 @@ main{width:min(1040px,calc(100% - 32px))}
 <ul id="admin-feed-list" aria-label="最近30天消息，最新在前"></ul>
 <button id="admin-feed-more" type="button" hidden>查看更多</button>
 </section>
-<nav id="admin-sections" aria-label="统一后台模块"><section class="unified-area" aria-label="会员管理"><h2>会员管理</h2><div class="row"><button id="admin-tab-members" type="button" aria-controls="admin-member-section" aria-pressed="true">会员管理</button><button id="admin-tab-tiers" type="button" aria-controls="admin-tiers" aria-pressed="false">会员等级</button></div></section><section class="unified-area" aria-label="商城管理"><h2>商城管理</h2><div class="row"><button type="button" id="admin-open-shop">进入商城管理</button></div></section><section class="unified-area" aria-label="资产与奖励"><h2>资产与奖励</h2><div class="row"><button id="admin-tab-payout" type="button" aria-controls="manual-exchange" aria-pressed="false">兑付管理</button><button id="admin-tab-so-price" type="button" aria-controls="admin-so-price" aria-pressed="false">SO 算法参考价管理</button><button id="admin-tab-trade-rewards" type="button" aria-controls="admin-trade-rewards" aria-pressed="false">交易贡献奖励</button><button id="admin-tab-campaigns" type="button" aria-controls="admin-campaigns" aria-pressed="false">推广活动</button></div></section><section class="unified-area" aria-label="系统管理"><h2>系统管理</h2><div class="row"><button id="admin-tab-announcements" type="button" aria-controls="admin-announcements" aria-pressed="false">系统公告</button><button id="admin-tab-wallet-stats" type="button" aria-controls="wallet-stats" aria-pressed="false">钱包绑定统计</button></div></section></nav>
-<section id="admin-member-section" aria-label="会员管理">
+<nav id="admin-sections" aria-label="统一后台模块"><section class="unified-area" aria-label="会员管理"><h2>会员管理</h2><div class="row"><button id="admin-tab-members" type="button" aria-controls="admin-member-section" aria-pressed="true">会员管理</button><button id="admin-tab-tiers" type="button" aria-controls="admin-tiers" aria-pressed="false">会员等级</button></div></section><section class="unified-area" aria-label="商城管理"><h2>商城管理</h2><div class="row"><button type="button" id="admin-open-shop">进入商城管理</button></div></section><section class="unified-area" aria-label="资产与奖励"><h2>资产与奖励</h2><div class="row"><button id="admin-tab-payout" type="button" aria-controls="manual-exchange" aria-pressed="false">兑付管理</button><button id="admin-tab-so-price" type="button" aria-controls="admin-so-price" aria-pressed="false">SO 算法参考价管理</button><button id="admin-tab-trade-rewards" type="button" aria-controls="admin-trade-rewards" aria-pressed="false">交易贡献奖励</button><button id="admin-tab-campaigns" type="button" aria-controls="admin-campaigns" aria-pressed="false">推广活动</button></div></section><section class="unified-area" aria-label="系统管理"><h2>系统管理</h2><div class="row"><button id="admin-tab-announcements" type="button" aria-controls="admin-announcements" aria-pressed="false">系统公告</button><button id="admin-tab-permissions" type="button" aria-controls="admin-permissions" aria-pressed="false">管理员权限</button><button id="admin-tab-wallet-stats" type="button" aria-controls="wallet-stats" aria-pressed="false">钱包绑定统计</button></div></section></nav>
+<section id="admin-permissions" hidden aria-label="管理员权限"><h2>管理员权限</h2>
+<p>仅超级管理员可添加、更新或停用普通管理员。会员和商城可独立授权；资产、奖励发放及系统权限仅超级管理员。</p>
+<form id="permission-form" class="payout-form">
+<label>管理员钱包地址<input id="permission-wallet" placeholder="0x…" maxlength="42" required autocomplete="off" spellcheck="false"></label>
+<label><input id="permission-members" type="checkbox"> 会员管理</label>
+<label><input id="permission-mall" type="checkbox"> 商城管理</label>
+<button type="submit" class="primary">保存管理员权限</button><button id="permission-clear" type="button">清空</button></form>
+<button id="permission-refresh" type="button">刷新管理员名单</button><p id="permission-status" role="status"></p><div id="permission-list"></div>
+<h3>最近权限变更</h3><ul id="permission-audit"></ul></section><section id="admin-member-section" aria-label="会员管理">
 <section class="admin-toolbar" aria-label="常用操作"><h2>常用操作</h2>
 <div class="row"><button id="load" class="primary" type="button" disabled>查看待审核申请</button><button id="issue" type="button" disabled>生成邀请链接</button><button id="invite-ledger" type="button" disabled>查看邀请码台账</button></div>
 </section>

@@ -12,7 +12,7 @@
   // No local storage or external wallet redirect contains the raw code.
   const reference = /^#invite=([a-f0-9]{64})$/.exec(location.hash);
   const linked=!!reference||new URL(location.href).searchParams.has("handoff");
-  invite.readOnly=linked;
+  invite.readOnly=true;
   if (reference && config?.endpoint && config.siteKey && config.publishableKey) {
     invite.value = reference[1];
   }
@@ -32,9 +32,9 @@
     document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
     document.querySelectorAll("[data-en]").forEach(el => el.textContent = el.dataset[lang]);
     language.textContent = lang === "zh" ? "English" : "中文";
-    invite.placeholder = linked ? (lang === "zh" ? "通过邀请链接自动填入" : "Automatically filled from your invitation link") : (lang === "zh" ? "管理员一次性邀请码" : "Administrator one-time invitation code");
+    invite.placeholder = lang === "zh" ? "通过邀请链接自动填入" : "Automatically filled from your invitation link";
   });
-  if(!linked)invite.placeholder="管理员一次性邀请码";
+  invite.placeholder="通过邀请链接自动填入";
   if (!config || !config.endpoint || !config.siteKey || !config.publishableKey) return;
 
   let provider;
@@ -51,9 +51,10 @@
   });
   function render() {
     const done = submitted.has(wallet);
-    connect.disabled = busy || connecting || (linked && !invite.value);
+    const validInvite = linked && /^[a-f0-9]{64}$/.test(invite.value);
+    connect.disabled = busy || connecting || (!linked || !/^[a-f0-9]{64}$/.test(invite.value));
     invite.disabled = busy || connecting || done;
-    submit.disabled = busy || connecting || done || !wallet || !token || !invite.value;
+    submit.disabled = busy || connecting || done || !wallet || !token || !validInvite;
     byId("wallet").value = wallet;
     byId("walletInfo").textContent = wallet;
     if (done) label(submit, "已提交注册申请", "Registration Submitted");
@@ -92,7 +93,7 @@
     provider.on?.("disconnect", invalidate);
   }
   connect.addEventListener("click", async () => {
-    if (busy || connecting || (linked && !invite.value)) return;
+    if (busy || connecting || (!linked || !/^[a-f0-9]{64}$/.test(invite.value))) return;
     const selected = wallets?.current();
     if (!selected?.request) {
       if (wallets?.hasChoices()) say("请先选择浏览器钱包。", "Select a browser wallet first.");
@@ -120,7 +121,7 @@
       history.replaceState(history.state,"",entry.pathname+entry.search+entry.hash);
       mountVerification();
       if (submitted.has(wallet)) say("这个钱包已经提交过注册申请。", "This wallet has already registered.");
-      else say(linked?"钱包已连接，请确认自动填入的邀请码并完成人机验证。":"钱包已连接，请填写管理员一次性邀请码并完成人机验证。",linked?"Connected. Confirm your invitation and complete verification.":"Connected. Enter your administrator invitation code and complete verification.");
+      else say("钱包已连接，邀请码已自动带入，请完成人机验证。","Connected. Your invitation is filled in; complete verification.");
     } catch {
       if (revision !== start) return;
       wallet = "";
@@ -165,8 +166,8 @@
   submit.addEventListener("click", async () => {
     if (busy || connecting || !wallet || !token || submitted.has(wallet)) return;
     const code = invite.value.trim();
-    if (!code || code.length > 80) {
-      say(linked?"请打开有效的原邀请链接。":"请输入有效的管理员一次性邀请码。",linked?"Open a valid original invitation link.":"Enter a valid administrator invitation code.");
+    if (!linked || !/^[a-f0-9]{64}$/.test(code)) {
+      say("请打开有效的原邀请链接。","Open a valid original invitation link.");
       invite.focus();
       return;
     }
@@ -260,7 +261,8 @@
   document.head.append(script);
   }
   invite.addEventListener("input",render);
-  say("请连接钱包并完成人机验证。", "Connect your wallet and complete verification.");
+  if(linked) say("请连接钱包并完成人机验证。", "Connect your wallet and complete verification.");
+  else say("请通过邀请人分享的链接进入注册，邀请码将自动填入。","Open the invitation link shared with you. The code will fill automatically.");
   render();
 })();
 

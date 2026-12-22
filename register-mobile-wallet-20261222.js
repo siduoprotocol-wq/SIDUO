@@ -8,7 +8,7 @@
  const codeFmt=/^[a-f0-9]{64}$/,tokenFmt=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
  const page=new URL(location.href);let token=page.searchParams.get("handoff");
 
- const linked=!!token||/^#invite=[a-f0-9]{64}$/.test(page.hash);field.readOnly=linked;let issued=null,issuedAt=0,busy=false,attempted=false,refreshTimer;
+ const linked=!!token||/^#invite=[a-f0-9]{64}$/.test(page.hash);field.readOnly=true;let issued=null,issuedAt=0,busy=false,attempted=false,refreshTimer;
  const say=(zh,en)=>{note.dataset.zh=zh;note.dataset.en=en;note.textContent=document.documentElement.lang.startsWith("zh")?zh:en;};
  const ready=()=>typeof window.ethereum?.request==="function"||(picker?.options.length??0)>1;
  const links=()=>{
@@ -44,7 +44,7 @@
   connect.hidden=mobile&&!inside;
   const auto=picker?.dataset.currentWallet==="true";
   picker?.closest(".wallet-choice")?.classList.toggle("reg-injected-hidden",mobile&&(!inside||auto));
-  if(!linked){if(!inside&&mobile){applyLinks();say("请选择钱包，进入后填写管理员一次性邀请码。","Choose a wallet, then enter your administrator invitation code.");}return;}
+  if(!linked){clearLinks();say("请打开邀请人分享的原邀请链接，邀请码会自动填入。","Open the original invitation link; the code will fill automatically.");return;}
   if(inside&&token&&!field.value)void take();
   else if(!inside&&mobile&&(!issued||Date.now()-issuedAt>=120000)&&!busy&&codeFmt.test(field.value))void issue();
   else if(!token&&!field.value&&!busy)say("请使用会员分享的邀请链接。邀请码自动带入，无需填写。","Open the original member invitation link. No manual code entry is needed.");
@@ -52,7 +52,8 @@
  }
  retry.onclick=()=>{retry.hidden=true;if(ready()&&token){attempted=false;void take();}else void issue();};
  for(const a of panel.querySelectorAll("[data-open-wallet]"))a.addEventListener("click",e=>{
-   if(linked&&(!issued||Date.now()-issuedAt>=145000)){e.preventDefault();void issue();}
+   if(!linked){e.preventDefault();return;}
+   if(!issued||Date.now()-issuedAt>=145000){e.preventDefault();void issue();}
  });
 
  clearLinks();if(picker)new MutationObserver(sync).observe(picker,{childList:true,attributes:true,attributeFilter:["data-current-wallet"]});

@@ -93,6 +93,11 @@
     el("invite-expiry").textContent = "";
   }
   el("invite-hide").onclick = hideInvite;
+  el("invite-copy")?.addEventListener("click",async () => {
+    const value=el("invite-code").textContent;
+    if(inviteResult.hidden || !value.startsWith(location.origin+"/register.html#invite="))return;
+    try{await navigator.clipboard.writeText(value);say("邀请链接已复制。");}catch{say("复制失败，请选中上方链接复制。");}
+  });
   let owner, provider, busy = false, epoch = 0, timer, adminSession;
   const loginButton = el("admin-login-button");
   function sessionLabels(active) {
@@ -285,10 +290,10 @@
       else if (action === "invite_issue_3h") {
         const expires = new Date(result?.expiresAt);
         if (!/^[a-f0-9]{64}$/.test(result?.code ?? "") || !Number.isFinite(expires.getTime())) throw new Error();
-        el("invite-code").textContent = result.code;
+        el("invite-code").textContent = location.origin+"/register.html#invite="+result.code;
         el("invite-expiry").textContent = "有效期至 " + expires.toLocaleString("zh-CN") + "，仅可用一次。请只发给指定申请人。";
         inviteResult.hidden = false;
-        say("已生成邀请码。本页面不会保存此邀请码。");
+        say("已生成一次性邀请链接。请复制并发给指定申请人。");
       }
       else {
         if (result.id !== id || result.status !== (action==="approve"?"approved":"rejected")) throw new Error();

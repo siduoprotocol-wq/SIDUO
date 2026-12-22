@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; script-src 'self'; style-src 'self'; connect-src https://iboscmmfdiqrmahbeeqg.supabase.co; base-uri 'none'; form-action 'none'">
 <title>SIDUO 会员商城</title><link rel="stylesheet" href="./shop-admin-independent-views-20261221.css">
-<script src="../../wallet-picker-member-handoff-20261220.js" defer></script><script src="./shop-digital-service-20261222.js" defer></script></head>
+<script src="../../wallet-picker-member-handoff-20261220.js" defer></script><script src="./shop-unified-admin-20261222.js" defer></script></head>
 <body><main><header><p><a id="member-center-return" href="../member/" style="color:inherit">← 返回会员中心</a></p><p id="workspace-label" class="label">SIDUO / 会员商城</p><h1 id="workspace-title">会员商城</h1><p id="workspace-hint">仅限已审核会员。暂不支持付款和发货。</p></header>
 <section class="roles">
 <label for="walletPicker">选择钱包</label>
@@ -10,7 +10,7 @@
 <div class="row"><button id="member" type="button" aria-pressed="true" disabled>进入会员商城</button><button id="own-shop" type="button" aria-pressed="false" disabled>我的店铺</button><button id="admin" hidden disabled>签名登录平台管理</button><button id="logout" type="button" hidden disabled>退出商城</button></div>
 </section>
 <p id="status" class="status" role="status" aria-live="polite">商城尚未启用。</p>
-<nav id="mall-admin-tabs" class="row" aria-label="商城管理模块" hidden></nav>
+<nav id="unified-admin-areas" class="row" hidden aria-label="统一后台模块"><button type="button" data-section="members">会员管理</button><button type="button" aria-pressed="true" disabled>商城管理</button><button type="button" data-section="payout">资产与奖励</button><button type="button" data-section="announcements">系统管理</button></nav><nav id="mall-admin-tabs" class="row" aria-label="商城管理模块" hidden></nav>
 <section id="listing-gate-panel" hidden><h2>商品上架门槛</h2><div id="listing-gate-editor"></div></section>
 <section id="listing-catalog-panel" hidden><h2>在售商品</h2><p>仅展示已审核上架的商品。</p><div id="listing-catalog" class="grid"></div></section>
 <section id="store-settings" hidden><h2 id="store-title">我的店铺</h2><p id="store-gate-status"></p><div id="store-editor"></div></section>

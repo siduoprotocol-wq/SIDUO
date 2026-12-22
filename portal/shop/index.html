@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; script-src 'self'; style-src 'self'; connect-src https://iboscmmfdiqrmahbeeqg.supabase.co; base-uri 'none'; form-action 'none'">
 <title>SIDUO 会员商城</title><link rel="stylesheet" href="./shop-admin-independent-views-20261221.css">
-<script src="../../wallet-picker-member-handoff-20261220.js" defer></script><script src="./shop-admin-independent-views-20261221.js" defer></script></head>
+<script src="../../wallet-picker-member-handoff-20261220.js" defer></script><script src="./shop-formal-orders-20261222.js" defer></script></head>
 <body><main><header><p><a id="member-center-return" href="../member/" style="color:inherit">← 返回会员中心</a></p><p id="workspace-label" class="label">SIDUO / 会员商城</p><h1 id="workspace-title">会员商城</h1><p id="workspace-hint">仅限已审核会员。暂不支持付款和发货。</p></header>
 <section class="roles">
 <label for="walletPicker">选择钱包</label>
@@ -21,4 +21,5 @@
 <p id="listing-hint"></p><div id="listing-form"></div><div id="listing-rows" class="grid"></div>
 </section>
 <section id="market-orders" hidden><h2 id="orders-title">历史测试订单</h2><div id="orders" class="grid"></div></section>
+<section id="formal-orders" hidden><h2>正式商城订单</h2><p>正式收款仅对已开放商品显示；未开放前请勿转账。</p><button id="formal-refresh" type="button">刷新订单</button><p id="formal-order-status" role="status"></p><div class="grid" id="formal-order-list"></div></section>
 </main></body></html>

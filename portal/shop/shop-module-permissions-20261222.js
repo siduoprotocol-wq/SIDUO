@@ -294,7 +294,33 @@
   }
   if(!rows.length&&empty&&!host.emptyRow?.isConnected){host.emptyRow=node("p",empty);host.append(host.emptyRow);}
  }
- const photoTypes=new Set(["image/jpeg","image/png","image/webp"]);
+ const photoTypes=new Set(["image/jpeg","image/jpg","image/pjpeg","image/png","image/webp","image/heic","image/heif","image/avif"]);
+ const photoExtensions=/\.(jpe?g|png|webp|heic|heif|avif)$/i;
+ const photoMaxBytes=30*1024*1024;
+ function photoInputError(file){
+  if(!file||!file.size)return "EMPTY";
+  if(file.size>photoMaxBytes)return "SIZE";
+  if(!photoTypes.has(String(file.type).toLowerCase())&&(!["","application/octet-stream"].includes(file.type)||!photoExtensions.test(file.name)))return "TYPE";
+  return null;
+ }
+ function encodeWithWorker(workerTask,canvas,ctx,quality){
+  return new Promise((resolve,reject)=>{
+   const id=++workerTask.id;
+   const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data.buffer;
+   const worker=workerTask.worker;
+   const finish=(fn,value)=>{clearTimeout(timer);worker.removeEventListener("message",message);worker.removeEventListener("error",failed);worker.removeEventListener("messageerror",failed);fn(value);};
+   const failed=()=>finish(reject,Error("ENCODE"));
+   const message=e=>{if(e.data?.id!==id)return;if(e.data.error||!(e.data.result instanceof ArrayBuffer))return failed();finish(resolve,e.data.result);};
+   const timer=setTimeout(failed,20000);
+   worker.addEventListener("message",message);worker.addEventListener("error",failed);worker.addEventListener("messageerror",failed);
+   try{worker.postMessage({id,pixels,width:canvas.width,height:canvas.height,quality:Math.round(quality*100)},[pixels]);}catch{failed();}
+  });
+ }
+ function webpDataUrl(buffer){
+  const bytes=new Uint8Array(buffer);if(bytes.length>48000)return null;
+  let binary="";for(let i=0;i<bytes.length;i+=4096)binary+=String.fromCharCode(...bytes.subarray(i,i+4096));
+  return "data:image/webp;base64,"+btoa(binary);
+ }
  // Chrome can wrap a Canvas sRGB image in VP8X + ICCP. Keep only its static VP8 image
  // chunk, producing the same format the existing server and SQL already validate.
  function normalizeListingPhoto(data){
@@ -328,25 +354,46 @@
   }catch{return null;}
  }
  async function encodePhoto(file){
-  if(!photoTypes.has(file.type)||file.size>12*1024*1024)throw Error("IMAGE");
-  const url=URL.createObjectURL(file);
+  const inputError=photoInputError(file);if(inputError)throw Error(inputError);
+  const url=URL.createObjectURL(file);let workerTask,canvas;
   try{
-   const img=new Image();img.src=url;
-   let timer;try{await Promise.race([img.decode(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("IMAGE")),12000);})]);}
-   finally{clearTimeout(timer);}
-   if(!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>50000000)throw Error("IMAGE");
-   const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d",{alpha:false});
-   if(!ctx)throw Error("IMAGE");
-   for(const [limit,quality] of [[800,.79],[680,.72],[560,.68],[440,.59],[360,.55],[320,.5],[280,.46],[240,.41]]){
+   const img=new Image();
+   await new Promise((resolve,reject)=>{
+    const done=(f)=>{clearTimeout(timer);img.onload=img.onerror=null;f();};
+    const timer=setTimeout(()=>done(()=>reject(Error("DECODE"))),20000);
+    img.onload=()=>done(resolve);img.onerror=()=>done(()=>reject(Error("DECODE")));img.src=url;
+   });
+   if(!img.naturalWidth||!img.naturalHeight)throw Error("DECODE");
+   if(img.naturalWidth*img.naturalHeight>65000000)throw Error("PIXELS");
+   canvas=document.createElement("canvas");const ctx=canvas.getContext("2d",{alpha:false});
+   if(!ctx)throw Error("ENCODE");
+   let native=true;
+   for(const [limit,quality] of [[800,.79],[680,.72],[560,.68],[440,.59],[360,.55],[320,.5],[280,.46],[240,.41],[180,.35]]){
     const scale=Math.min(1,limit/Math.max(img.naturalWidth,img.naturalHeight));
     canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
     canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
     ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
-    const data=canvas.toDataURL("image/webp",quality);
-    const safe=normalizeListingPhoto(data);if(safe)return safe;
+    if(native){
+     try{const data=canvas.toDataURL("image/webp",quality);const safe=normalizeListingPhoto(data);if(safe)return safe;native=typeof data==="string"&&data.startsWith("data:image/webp;base64,");}catch{native=false;}
+    }
+    // Some iPhone wallet browsers can decode WebP but cannot encode it. Use the
+    // same-origin, separate local worker; never send the original photo to a third party.
+    if(!native){
+     workerTask??={worker:new Worker(new URL("./photo-codec-20261223/worker.js",location.href),{type:"module"}),id:0};
+     const data=webpDataUrl(await encodeWithWorker(workerTask,canvas,ctx,quality));
+     const safe=normalizeListingPhoto(data);if(safe)return safe;
+    }
    }
-   throw Error("IMAGE");
-  }finally{URL.revokeObjectURL(url);}
+   // A native encoder may return a noncanonical WebP container even at low quality.
+   workerTask??={worker:new Worker(new URL("./photo-codec-20261223/worker.js",location.href),{type:"module"}),id:0};
+   const safe=normalizeListingPhoto(webpDataUrl(await encodeWithWorker(workerTask,canvas,ctx,.45)));if(safe)return safe;
+   throw Error("ENCODE");
+  }finally{workerTask?.worker.terminate();if(canvas){canvas.width=1;canvas.height=1;}URL.revokeObjectURL(url);}
+ }
+ function photoErrorMessage(file,error){
+  const name=file?.name||"照片";
+  const messages={EMPTY:"文件为空",SIZE:"原图超过 30 MB",TYPE:"不支持此文件格式",PIXELS:"照片分辨率过高，请适当缩小",DECODE:"当前钱包浏览器无法读取这张照片；建议选普通 JPEG 或截图",ENCODE:"照片压缩失败，请重试或选择另一张"};
+  return name+"："+(messages[error?.message]||"照片处理失败，请重试")+"。已填内容和已选照片保留。";
  }
  function photoGallery(item,adm){
   const area=node("div");area.className="listing-photo-gallery";area.id="listing-gallery-"+item.id;area.hidden=true;
@@ -466,10 +513,10 @@
    priceSection.append(label,input);priceInputs[asset]=input;
   }
   priceSection.append(node("p","至少填写一种币种的单件售价。管理员审核商品；平台手续费从卖家成交款扣除。"));form.append(priceSection);
-  const photos=node("input"),photoLabel=node("label","商品照片（最多 3 张，JPG、PNG 或 WebP）");
-  photos.type="file";photos.multiple=true;photos.accept="image/jpeg,image/png,image/webp";
+  const photos=node("input"),photoLabel=node("label","商品照片（最多 3 张，每张原图 30 MB）");
+  photos.type="file";photos.multiple=true;photos.accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif,.jpg,.jpeg,.png,.webp,.heic,.heif,.avif";
   photos.id="listing-photos"+(item?"-"+item.id:"");photoLabel.htmlFor=photos.id;
-  const help=node("p",item?"选择新照片会替换原照片；不选则保留。":"可拍商品正面、细节和尺寸参考。照片会与介绍一起送审。");
+  const help=node("p",item?"照片自动压缩。选择新照片会替换原照片；不选则保留。":"可直接选择手机相册或拍照。照片自动压缩后与介绍一起送审。");
   form.append(photoLabel,photos,help);
   const selectState=node("p");selectState.setAttribute("role","status");
   const filesList=node("ul");filesList.className="listing-photo-selection";filesList.setAttribute("aria-label","已选商品照片");
@@ -509,6 +556,8 @@
    if(packing)return;
    const incoming=[...(photos.files??[])];
    if(incoming.length>3){photos.value="";renderPhotos("一次最多 3 张。本次未更新已选照片。");return;}
+   const invalid=incoming.find(f=>photoInputError(f));
+   if(invalid){photos.value="";renderPhotos(photoErrorMessage(invalid,Error(photoInputError(invalid))));return;}
    if(incoming.length){selectedFiles=incoming;removeExisting=false;}
    renderPhotos();
   };
@@ -540,8 +589,9 @@
      const args=[id,item?.revision??0,name,detail];
      if(files.length){
       feedback("正在处理商品照片…");
-      try{const packed=[];for(const f of files)packed.push(await encodePhoto(f));args.push(packed);}
-      catch{formNote("这张照片未能转换。请换一张每张不超过 12 MB 的 JPG、PNG 或 WebP；已填内容保留。");return;}
+      const packed=[];
+      for(const f of files){try{packed.push(await encodePhoto(f));}catch(error){formNote(photoErrorMessage(f,error));return;}}
+      args.push(packed);
      }else if(removeExisting)args.push([]);else args.push(null);
      args.push({...prices,fulfillment:delivery.value});
      feedback("正在提交审核…");

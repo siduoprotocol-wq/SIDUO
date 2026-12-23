@@ -65,6 +65,8 @@
       if(!Array.isArray(d.active)||!Array.isArray(d.entries))throw Error();
       active.replaceChildren(...(d.active.length?d.active.map(c=>textNode(labels[c.kind]+" · "+c.title+"：每位 "+amount(c.amount)+" SO（审核通过后符合条件，有效至北京时间 "+timeCN(c.endsAt)+"）")):[textNode("目前没有进行中的奖励活动。")]));
       rewards.replaceChildren(...d.entries.map(e=>textNode(labels[e.kind]+" · "+amount(e.amount)+" SO · "+(e.reportedAt?"管理员已登记发放 · "+e.txHash:"待管理员发放"))));
+      const signupDecision={limit_reached:"本次注册环境的两次注册奖励名额已用完。会员注册和邀请权益不受影响。",unavailable:"未能确认本次注册环境，未计入注册奖励。会员注册和邀请权益不受影响。",no_campaign:"审核时没有有效的注册奖励活动。"}[d.signupEnvironmentDecision];
+      if(signupDecision)rewards.append(textNode(signupDecision));
       notices.replaceChildren(...d.entries.filter(e=>e.reportedAt).map(e=>textNode(labels[e.kind]+" "+amount(e.amount)+" SO，管理员已登记发放（"+timeCN(e.reportedAt)+"）。")));
     }catch(error){
       if(version!==id||address!==wallet||!session)return;

@@ -3,6 +3,20 @@
   // Review builds are closed. Only a reviewed build may supply public settings.
   // No runtime override via URL parameters, storage or wallet injection.
   const config = location.origin === 'https://siduoprotocol.com' ? {"endpoint":"https://iboscmmfdiqrmahbeeqg.supabase.co","siteKey":"0x4AAAAAAGm24om0ixpgoVu7","publishableKey":"sb_publishable_7cgdLQ94jjtyKlFRC-FV7A_Kne79Z7e"} : null;
+  // A random first-party marker for signup reward eligibility only. No device fingerprint,
+  // wallet recovery phrase or private key; no cross-origin sharing. Storage failure keeps registration available.
+  function registrationEnvironment() {
+    const key="siduo.signup.environment.v1";
+    try {
+      let v=localStorage.getItem(key);
+      if (!/^[a-f0-9]{32}$/.test(v||"")) {
+        v=Array.from(crypto.getRandomValues(new Uint8Array(16)), b=>b.toString(16).padStart(2,"0")).join("");
+        localStorage.setItem(key,v);
+      }
+      const stored=localStorage.getItem(key);
+      return /^[a-f0-9]{32}$/.test(stored||"")?stored:null;
+    } catch { return null; }
+  }
   const byId = id => document.getElementById(id);
   const connect = byId("connectBtn");
   const submit = byId("registerBtn");
@@ -209,6 +223,7 @@
       say("正在提交注册申请……", "Submitting registration…");
       const result = await post("wallet-register", {
         wallet_address: address, chain_id: 56, nonce: challenge.nonce, signature, invite_code: code,
+        registration_environment: registrationEnvironment(),
       });
       if (result.success !== true || result.registration?.wallet_address !== address ||
           result.registration.status !== "pending" || !result.registration.id) throw new Error();

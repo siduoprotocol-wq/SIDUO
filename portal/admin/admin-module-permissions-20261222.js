@@ -735,9 +735,11 @@
     const res=await fetch(config.endpoint+"/functions/v1/wallet-admin-unified",{method:"POST",headers:{apikey:config.publishableKey,"Content-Type":"application/json"},body:JSON.stringify(b),cache:"no-store",credentials:"omit",redirect:"error",signal:AbortSignal.timeout(12000)});
     if(!res.ok)throw Error("SWITCH"); return res.json();
   }
-  function validGrant(g,w,d){return g?.wallet===w&&g.destination===d&&/^[a-f0-9]{64}$/.test(g.code)&&Number.isSafeInteger(g.expiresAt)&&g.expiresAt>Date.now()&&g.expiresAt<=Date.now()+60000;}
+  // The server enforces the absolute expiry and one-time consumption. Local receipt time only limits transport.
+  function validGrant(g,w,d){return g?.wallet===w&&g.destination===d&&/^[a-f0-9]{64}$/.test(g.code)&&Number.isSafeInteger(g.expiresAt)&&g.expiresAt>=1000000000000&&g.expiresAt<=9999999999999;}
+  function freshLocalGrant(g){const t=Date.now();return g?.receivedAt===undefined?g.expiresAt>t-120000&&g.expiresAt<=t+180000:Number.isSafeInteger(g.receivedAt)&&g.receivedAt<=t&&t-g.receivedAt<60000;}
   function takeLocal(key,d){
-    try{const raw=sessionStorage.getItem(key);sessionStorage.removeItem(key);if(!raw)return null;const g=JSON.parse(raw);return walletPattern.test(g?.wallet??"")&&validGrant(g,g.wallet,d)?g:null;}catch{return null;}
+    try{const raw=sessionStorage.getItem(key);sessionStorage.removeItem(key);if(!raw)return null;const g=JSON.parse(raw);return walletPattern.test(g?.wallet??"")&&validGrant(g,g.wallet,d)&&freshLocalGrant(g)?g:null;}catch{return null;}
   }
   // Bound wallet reads: injected wallets may never resolve a request.
   async function unifiedWalletPair(wp){
@@ -769,15 +771,17 @@
     if(busy){showShopSwitchStatus("后台正在处理其他操作，请稍后再试。");return;}
     if(!s||s.expiresAt<=Date.now()||!wp||!w||!adminScope?.mall){showShopSwitchStatus("管理员会话或商城权限不足，请重新登录。");return;}
     adminSwitchBusy=true;el("admin-open-shop").disabled=true;showShopSwitchStatus("正在接续商城登录，请稍候。");
+    let stage="wallet-before";
     try{
-      const active=async()=>{const [a,c]=await unifiedWalletPair(wp);if(epoch!==current||provider!==wp||adminSession!==s||owner!==w||s.expiresAt<=Date.now()||a?.[0]?.toLowerCase()!==w||c!=="0x38")throw Error("SWITCH");};
-      await active();const g=await unifiedRequest({op:"issue",destination:"shop-admin",session:s.token});await active();
-      if(!validGrant(g,w,"shop-admin"))throw Error("SWITCH");
-      sessionStorage.setItem(shopSwitchKey,JSON.stringify(g));
-      location.assign("../shop/?platform-admin=1&module="+(view==="formal"?"formal":"review"));
-    }catch{
+      const active=async()=>{const [a,c]=await unifiedWalletPair(wp);if(epoch!==current||provider!==wp||adminSession!==s||owner!==w||s.expiresAt<=Date.now()||a?.[0]?.toLowerCase()!==w||c!=="0x38")throw Error("WALLET_CHANGED");};
+      await active();stage="issue";const g=await unifiedRequest({op:"issue",destination:"shop-admin",session:s.token});stage="wallet-after";await active();
+      stage="grant";if(!validGrant(g,w,"shop-admin"))throw Error("GRANT_FORMAT");
+      stage="storage";sessionStorage.setItem(shopSwitchKey,JSON.stringify({...g,receivedAt:Date.now()}));
+      stage="navigate";location.assign("../shop/?platform-admin=1&module="+(view==="formal"?"formal":"review")+"&v=handoff-clock-20261223");
+    }catch(error){
       if(epoch===current&&adminSession===s&&adminScope?.mall){
-        const message="未能接续商城登录，请重试或重新登录。";
+        const reason=error?.message==="WALLET_TIMEOUT"?"钱包响应超时":error?.message==="WALLET_CHANGED"?"钱包或会话已变更":error?.message==="GRANT_FORMAT"?"接续凭证格式异常":stage==="issue"?"接续接口暂不可用":stage==="storage"?"浏览器无法保存接续凭证":stage==="navigate"?"页面跳转未成功":"接续暂不可用";
+        const message=reason+"，请重试或重新登录。";
         say(message);showShopSwitchStatus(message,true);
       }
     }
@@ -791,8 +795,8 @@
     adminSwitchBusy=true;try{
       const check=async()=>{const [a,c]=await unifiedWalletPair(wp);if(current!==epoch||window.ethereum!==wp||a?.[0]?.toLowerCase()!==g.wallet||c!=="0x38")throw Error("SWITCH");};
       await check();const x=await unifiedRequest({op:"take",destination:"member-admin",wallet:g.wallet,code:g.code});await check();
-      if(x.wallet!==g.wallet||typeof x.session?.token!=="string"||!/^[a-z0-9_.-]{100,180}$/i.test(x.session.token)||!Number.isSafeInteger(x.session.expiresAt)||x.session.expiresAt<=Date.now()||x.session.expiresAt>Date.now()+1800000)throw Error("SWITCH");
-      provider=wp;owner=g.wallet;adminSession=x.session;for(const event of ["accountsChanged","chainChanged","disconnect"])wp.on(event,changed);
+      if(x.wallet!==g.wallet||typeof x.session?.token!=="string"||!/^[a-z0-9_.-]{100,180}$/i.test(x.session.token)||!Number.isSafeInteger(x.session.expiresAt)||x.session.expiresAt<=Date.now() )throw Error("SWITCH");
+      provider=wp;owner=g.wallet;adminSession={...x.session,expiresAt:Math.min(x.session.expiresAt,Date.now()+1800000)};for(const event of ["accountsChanged","chainChanged","disconnect"])wp.on(event,changed);
       // Actual existing authoritative queue RPC validates the new scoped session and renders.
       await run("queue");if(current===epoch&&adminSession&&allowedSections.has(g.section)&&scopeCan(g.section))el("admin-tab-"+g.section).click();
     }catch{if(current===epoch)clear("未能接续管理员登录，请重新签名。");}

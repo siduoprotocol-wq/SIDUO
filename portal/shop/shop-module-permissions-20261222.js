@@ -794,22 +794,27 @@
    const res=await fetch(config.endpoint+"/functions/v1/wallet-admin-unified",{method:"POST",headers:{apikey:config.publishableKey,"Content-Type":"application/json"},body:JSON.stringify(b),cache:"no-store",credentials:"omit",redirect:"error",signal:AbortSignal.timeout(12000)});
    if(!res.ok)throw Error("SWITCH");return res.json();
  }
- function validAdminGrant(g,w,d){return g?.wallet===w&&g.destination===d&&/^[a-f0-9]{64}$/.test(g.code)&&Number.isSafeInteger(g.expiresAt)&&g.expiresAt>Date.now()&&g.expiresAt<=Date.now()+60000;}
+ // The server enforces the absolute expiry and one-time consumption. Local receipt time only limits transport.
+ function validAdminGrant(g,w,d){return g?.wallet===w&&g.destination===d&&/^[a-f0-9]{64}$/.test(g.code)&&Number.isSafeInteger(g.expiresAt)&&g.expiresAt>=1000000000000&&g.expiresAt<=9999999999999;}
+ function freshLocalAdminGrant(g){const t=Date.now();return g?.receivedAt===undefined?g.expiresAt>t-120000&&g.expiresAt<=t+180000:Number.isSafeInteger(g.receivedAt)&&g.receivedAt<=t&&t-g.receivedAt<60000;}
+ async function boundedAdminWalletCheck(id,selected,wallet){
+   let timer;try{return await Promise.race([checkHandoffWallet(id,selected,wallet),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("WALLET_TIMEOUT")),5000);})]);}finally{clearTimeout(timer);}
+ }
  async function restoreUnifiedShop(){
    if(!adminMode)return;
    let g;try{const raw=sessionStorage.getItem(adminSwitchForward);sessionStorage.removeItem(adminSwitchForward);if(!raw)return;g=JSON.parse(raw);}catch{return;}
-   if(!/^0x[a-f0-9]{40}$/.test(g?.wallet??"")||!validAdminGrant(g,g.wallet,"shop-admin"))return;
+   if(!/^0x[a-f0-9]{40}$/.test(g?.wallet??"")||!validAdminGrant(g,g.wallet,"shop-admin")||!freshLocalAdminGrant(g))return;
    const id=version;handoffBusy=true;note("正在接续管理员登录…");
    try{
      const selected=await wallets?.restoreConnected(g.wallet,"0x38");
      if(!selected||id!==version)throw Error("WALLET");
-     bind(selected);await checkHandoffWallet(id,selected,g.wallet);
+     bind(selected);await boundedAdminWalletCheck(id,selected,g.wallet);
      const x=await adminSwitchRequest({op:"take",destination:"shop-admin",wallet:g.wallet,code:g.code});
-     await checkHandoffWallet(id,selected,g.wallet);
+     await boundedAdminWalletCheck(id,selected,g.wallet);
      const token=x?.session?.token,expiresAt=x?.session?.expiresAt;
-     if(x.wallet!==g.wallet||typeof token!=="string"||!/^[A-Za-z0-9_.-]{100,180}$/.test(token)||!Number.isSafeInteger(expiresAt)||expiresAt<=Date.now()||expiresAt>Date.now()+1800000)throw Error("SESSION");
-     shopSession={token,expiresAt,address:g.wallet,role:"admin"};const keep=shopSession;
-     sessionTimer=setTimeout(()=>{if(shopSession===keep)reset("商城登录已过期，请重新签名登录。");},expiresAt-Date.now());
+     if(x.wallet!==g.wallet||typeof token!=="string"||!/^[A-Za-z0-9_.-]{100,180}$/.test(token)||!Number.isSafeInteger(expiresAt)||expiresAt<=Date.now() )throw Error("SESSION");
+     shopSession={token,expiresAt:Math.min(expiresAt,Date.now()+1800000),address:g.wallet,role:"admin"};const keep=shopSession;
+     sessionTimer=setTimeout(()=>{if(shopSession===keep)reset("商城登录已过期，请重新签名登录。");},shopSession.expiresAt-Date.now());
      handoffBusy=false;await act("admin_dashboard",[],d=>renderDashboard(d,true));
    }catch{if(id===version)reset("没能接续管理员登录，请在商城重新签名。");}
    finally{if(id===version)handoffBusy=false;}
@@ -820,12 +825,12 @@
    const id=version,s=shopSession,selected=wallets?.current();handoffBusy=true;
    try{
      if(!selected||Date.now()>=s.expiresAt)throw Error("SESSION");
-     await checkHandoffWallet(id,selected,s.address);
+     await boundedAdminWalletCheck(id,selected,s.address);
      const g=await adminSwitchRequest({op:"issue",destination:"member-admin",session:s.token});
-     await checkHandoffWallet(id,selected,s.address);
+     await boundedAdminWalletCheck(id,selected,s.address);
      if(shopSession!==s||Date.now()>=s.expiresAt||!validAdminGrant(g,s.address,"member-admin"))throw Error("SWITCH");
-     sessionStorage.setItem(adminSwitchBack,JSON.stringify({...g,section:["members","payout","announcements"].includes(section)?section:"members"}));
-     location.assign("../admin/");
+     sessionStorage.setItem(adminSwitchBack,JSON.stringify({...g,receivedAt:Date.now(),section:["members","payout","announcements"].includes(section)?section:"members"}));
+     location.assign("../admin/?v=handoff-clock-20261223");
    }catch{if(id===version)note("未能接续登录，请重试或重新登录统一后台。");}
    finally{if(id===version)handoffBusy=false;}
  }

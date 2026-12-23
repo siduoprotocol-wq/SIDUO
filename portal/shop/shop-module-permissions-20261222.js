@@ -724,8 +724,8 @@
   note(adm?"已打开商城后台。":myMode?"在这里管理自己的店铺和商品。":"已加载商城在售商品。");
  }
  // Formal orders use the established shop session. No transaction request is generated.
- const formalStates={awaiting_payment:"待付款",paid:"付款已核验",late_payment_review:"超时付款待处理",shipped:"已发货",received:"已收货",disputed:"售后争议处理中",refund_requested:"退款待处理",settled:"已结算",settled_disputed:"已结算，争议待处理",refunded:"已退款"};
- const formalErrors={PAYMENT_WINDOW_ENDED:"付款期限已结束；如果已付款，请提交交易哈希供核验，不要重复转账。",ORDER_UNAVAILABLE:"订单或报价已变化，请刷新。",SESSION_REQUIRED:"登录已过期，请重新进入商城。",PAYOUT_UNAVAILABLE:"该订单当前不能发放，请核对状态。",READ_DENIED:"暂无权限或暂时不能读取。"};
+ const formalStates={awaiting_payment:"待付款",paid:"付款已核验",late_payment_review:"超时付款待处理",shipped:"已发货",received:"已收货",disputed:"售后争议处理中",refund_requested:"退款待处理",settled:"已结算",settled_disputed:"已结算，争议待处理",refunded:"已退款",cancelled:"已取消（请勿付款）"};
+ const formalErrors={ORDER_CANCELLED:"订单已取消，请勿付款；如已转账，请提交交易哈希。",PAYMENT_WINDOW_ENDED:"付款期限已结束；如果已付款，请提交交易哈希供核验，不要重复转账。",ORDER_UNAVAILABLE:"订单或报价已变化，请刷新。",SESSION_REQUIRED:"登录已过期，请重新进入商城。",PAYOUT_UNAVAILABLE:"该订单当前不能发放，请核对状态。",READ_DENIED:"暂无权限或暂时不能读取。"};
  const rawFmt=v=>{const s=String(v);if(!/^[0-9]{1,78}$/.test(s))throw Error("INVALID_AMOUNT"); const n=BigInt(s),f=(n%10n**18n).toString().padStart(18,"0").replace(/0+$/,"");return (n/10n**18n).toString()+(f?"."+f:"");};
  function formalClear(){formalSerial++;el("formal-order-list").replaceChildren();el("formal-order-status").textContent="";el("formal-orders").hidden=true;}
  async function formalCall(op,args={},role="member"){
@@ -752,7 +752,9 @@
    if(o.state==="awaiting_payment"){
     const info=node("div");c.append(button("查看付款资料",async()=>{try{const r=await formalCall("payment_info",{order:o.id});formalManualInfo(info,r.data);}catch(e){formalMessage(info,e);}}),info);
     formalHashForm(c,"核验已付款交易",hash=>formalCall("record_payment",{order:o.id,hash}));
+    formalAction(c,"取消未付款订单",{op:"cancel",order:o.id},role,"确认取消订单并停止付款？如已经转账，请先核验付款；取消后仍可提交付款证明申请退款。");
    }
+   if(o.state==="cancelled"){c.append(node("p","订单已取消，请勿转账；若此前已付款，可提交交易哈希，核验后进入退款审核。"));formalHashForm(c,"核验此前付款",hash=>formalCall("record_payment",{order:o.id,hash}));}
    if(["paid","late_payment_review"].includes(o.state))formalAction(c,"申请退款",{op:"refund",order:o.id},role,"确认申请退款？需要管理员核对后处理，不会自动转账。");
    if(o.state==="shipped")formalAction(c,digital?"确认服务完成":"确认收货",{op:"receive",order:o.id},role,digital?"确认线上服务已实际完成？":"确认已实际收到商品？");
    if(["shipped","received"].includes(o.state))formalAction(c,"申请售后",{op:"dispute",order:o.id},role,"提交争议，未完成结算将暂停。");
@@ -777,7 +779,7 @@
  function attachOffer(card,item){
   const host=node("div");card.append(button("查看购买报价",async()=>{
    try{const r=await formalCall("offers",{listing:item.id});host.replaceChildren();if(!Array.isArray(r.offers)||r.offers.length===0){host.append(node("p","本商品暂未开放正式收款。"));return;}
-    for(const o of r.offers){const units=node("input"),line=node("div"),status=node("p"),ids=new Map();units.type="number";units.min="1";units.max=String(Math.min(100,o.available));units.value="1";line.append(node("p",rawFmt(o.unit)+" "+o.asset+" / 件"),node("p",o.fulfillment==="digital"?"线上服务（无需物流）":"实体商品（物流）"),node("label","购买数量"),units,button("创建订单",async()=>{const qty=Number(units.value);if(!Number.isInteger(qty)||qty<1||qty>Math.min(100,o.available)){status.textContent="请填写有效购买数量。";return;} const total=rawFmt((BigInt(o.unit)*BigInt(qty)).toString());if(!window.confirm("购买 "+qty+" 件，应付 "+total+" "+o.asset+"。创建订单不转账，继续？"))return;
+    for(const o of r.offers){const units=node("input"),line=node("div"),status=node("p"),ids=new Map();units.type="number";units.min="1";units.max="1";units.value="1";line.append(node("p",rawFmt(o.unit)+" "+o.asset+" / 件"),node("p",o.fulfillment==="digital"?"线上服务（无需物流）":"实体商品（物流）"),node("label","购买数量（当前单笔限 1 件）"),units,button("创建订单",async()=>{const qty=Number(units.value);if(!Number.isInteger(qty)||qty<1||qty!==1||o.available<1){status.textContent="请填写有效购买数量。";return;} const total=rawFmt((BigInt(o.unit)*BigInt(qty)).toString());if(!window.confirm("购买 "+qty+" 件，应付 "+total+" "+o.asset+"。创建订单不转账，继续？"))return;
       const request=ids.get(qty)??crypto.randomUUID();ids.set(qty,request);try{const r=await formalCall("reserve",{route:o.route,request,units:qty,revision:o.revision,unit:o.unit,fee_bps:o.fee_bps});if(!r.order?.id)throw Error("ORDER_UNAVAILABLE");status.textContent="订单已创建，请在我的商城订单查看。";await refreshFormalOrders();}catch(e){formalMessage(status,e);}
      }),status);host.append(line);}
    }catch(e){formalMessage(host,e);}

@@ -15,6 +15,22 @@
     if (wallet && !walletPattern.test(wallet)) return say("请输入完整的钱包地址。");
     run("member_directory", wallet ? {wallet_address:wallet} : null);
   };
+  function renderMemberAssets(article,result,applicant,chain){
+        const expected=chain===56?[["SO",18],["BNB",18],["USDT",18],["USDC",18]]:[["ETH",18],["USDT",6],["USDC",6]];
+        const ts=Date.parse(result?.checkedAt), values=result?.assets;
+        if(result?.wallet!==applicant||result?.chain!==chain||!Number.isFinite(ts)||!Array.isArray(values)||values.length!==expected.length||
+          values.some((v,i)=>v?.symbol!==expected[i][0]||v?.decimals!==expected[i][1]||(v.balanceRaw!==null&&(typeof v.balanceRaw!=="string"||!/^(0|[1-9][0-9]{0,77})$/.test(v.balanceRaw)))))throw new Error();
+        const hasValues=values.some(v=>v.balanceRaw!==null);
+        if(hasValues&&(typeof result.blockNumber!=="string"||!/^[0-9]{1,30}$/.test(result.blockNumber)||!/^0x[a-f0-9]{64}$/.test(result.blockHash)))throw new Error();
+        const header=document.createElement("p"), balances=document.createElement("dl");
+        header.textContent=(chain===56?"BNB Smart Chain":"以太坊")+" · "+(hasValues?"区块 "+result.blockNumber+" · ":"")+new Date(ts).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai"})+" 查询";
+        for(const v of values){const name=document.createElement("dt"),amount=document.createElement("dd");name.textContent=v.symbol;
+          if(v.balanceRaw===null)amount.textContent="查询失败，可重试";else{const raw=BigInt(v.balanceRaw),base=10n**BigInt(v.decimals),fraction=(raw%base).toString().padStart(v.decimals,"0").replace(/0+$/,"");amount.textContent=(raw/base).toLocaleString("zh-CN")+(fraction?"."+fraction:"");}
+          balances.append(name,amount);
+        }
+        if(article.closest("details")?.open)article.replaceChildren(header,balances);
+        return hasValues;
+  }
   function showMembers(rows) {
     if (!Array.isArray(rows) || rows.length > 50) throw new Error();
     const fragment = document.createDocumentFragment();
@@ -80,7 +96,22 @@
       });
       readBalance.onclick=()=>read();
       list.append(balanceTitle,balance);
-      details.append(label,list,readBalance); article.append(details); fragment.append(article);
+      const assetPanel=document.createElement("section"), assetTitle=document.createElement("h4"), assetNote=document.createElement("p"), assetResult=document.createElement("div"), assetControls=document.createElement("div");
+      assetPanel.className="member-public-assets";assetPanel.hidden=adminScope?.assets!==true||adminScope?.super_admin!==true;
+      assetTitle.textContent="公开链上资产";
+      assetNote.textContent="仅查询此会员绑定地址在所选网络的常用资产，不代表全部钱包资产，不含交易所账户。";
+      assetResult.setAttribute("role","status");assetResult.style.overflowWrap="anywhere";
+      const assetButtons=[];
+      for(const [chain,title] of [[56,"查看 BNB 链资产"],[1,"查看以太坊资产"]]){
+        const b=document.createElement("button");b.type="button";b.textContent=title;assetButtons.push(b);assetControls.append(b);
+        b.onclick=async()=>{if(busy||adminScope?.assets!==true||adminScope?.super_admin!==true||!details.isConnected||!details.open)return;const active=epoch;assetButtons.forEach(x=>x.disabled=true);assetResult.textContent="正在读取公开链上余额…";
+          try{await run("member_wallet_assets",{wallet_address:row.wallet_address,asset_chain:chain},assetResult);}
+          finally{if(active===epoch)assetButtons.forEach(x=>x.disabled=false);}
+        };
+      }
+      assetPanel.append(assetTitle,assetNote,assetControls,assetResult);
+      details.addEventListener("toggle",()=>{if(!details.open)assetResult.textContent="";});
+      details.append(label,list,readBalance,assetPanel); article.append(details); fragment.append(article);
     }
     list.replaceChildren();
     inviteList.replaceChildren();
@@ -298,13 +329,15 @@
       const manual=action==="manual_reward_notice" || action==="manual_reward_status";
       if(manual && !walletPattern.test(row?.inviter_wallet ?? ""))throw new Error();
       if (action==="invite_revoke" && !/^[0-9a-f-]{36}$/.test(id)) throw new Error();
-      if (action === "member_so_balance" && (id !== null || !walletPattern.test(applicant ?? ""))) throw new Error();
+      const assetRead=action==="member_wallet_assets";
+      if ((action === "member_so_balance"||assetRead) && (id !== null || !walletPattern.test(applicant ?? ""))) throw new Error();
+      if(assetRead&&![1,56].includes(row?.asset_chain))throw new Error();
       if (action === "member_directory" && (id !== null || (applicant !== null && !walletPattern.test(applicant)))) throw new Error();
-      if (!isLedger && action !== "member_so_balance" && action !== "member_directory" && action !== "queue" && action !== "invite_issue_3h" && (!/^[0-9a-f-]{36}$/.test(id) || !/^0x[a-f0-9]{40}$/.test(applicant))) throw new Error();
+      if (!isLedger && action !== "member_so_balance" && !assetRead && action !== "member_directory" && action !== "queue" && action !== "invite_issue_3h" && (!/^[0-9a-f-]{36}$/.test(id) || !/^0x[a-f0-9]{40}$/.test(applicant))) throw new Error();
       let credentials;
       if (adminSession?.expiresAt > Date.now()) credentials = {session:adminSession.token,operation_nonce:crypto.randomUUID().replaceAll("-","")};
       else {
-      if(action==="member_so_balance"||manual){clear("请重新签名登录后再操作。");return;}
+      if(action==="member_so_balance"||assetRead||manual){clear("请重新签名登录后再操作。");return;}
       const nonce = crypto.randomUUID().replaceAll("-",""), issued = new Date().toISOString();
       const message = [
         "SIDUO Member Review", "Site: "+location.origin, "Service: "+new URL(config.endpoint).origin,
@@ -324,8 +357,8 @@
       }
       const res = await fetch(config.endpoint+"/functions/v1/wallet-admin",{
         method:"POST",headers:{apikey:config.publishableKey,"Content-Type":"application/json"},
-        body:JSON.stringify({admin:owner,action,id,applicant,...credentials,...(manual?{recipient:row.inviter_wallet}:{})}),
-        signal:AbortSignal.timeout(20000),redirect:"error",cache:"no-store",
+        body:JSON.stringify({admin:owner,action,id,applicant,...credentials,...(manual?{recipient:row.inviter_wallet}:{}),...(assetRead?{asset_chain:row.asset_chain}:{})}),
+        signal:AbortSignal.timeout(assetRead?30000:20000),redirect:"error",cache:"no-store",
       });
       if (!res.ok) throw Object.assign(new Error(), {status:res.status});
       const {result,session} = await res.json();
@@ -333,7 +366,11 @@
       if (current !== epoch) return;
       adminSession = typeof session?.token === "string" && session.token.length <= 180 && Number.isFinite(session.expiresAt) && session.expiresAt > Date.now() ? session : undefined;
       if (!adminSession) { clear("未取得有效管理员会话，请重新登录。"); return; }
-      if (action === "member_so_balance") {
+      if(assetRead){
+        const hasValues=renderMemberAssets(article,result,applicant,row.asset_chain);
+        say(hasValues?"已读取所选网络公开资产。":"暂时无法读取该网络资产，请稍后重试。");
+      }
+      else if (action === "member_so_balance") {
         const d=result?.balanceRaw, ts=Date.parse(result?.checkedAt);
         if(result?.wallet!==applicant||typeof d!=="string"||!/^(0|[1-9][0-9]{0,77})$/.test(d)||!Number.isFinite(ts))throw new Error();
         const base=10n**18n,raw=BigInt(d),fraction=(raw%base).toString().padStart(18,"0").replace(/0+$/,"");
@@ -382,6 +419,10 @@
       else if (e.status === 429) clear("请求太频繁，请稍后重试。");
       else if (e.status === 409) clear("申请状态已变化或签名已用过，请重新查询。");
       else if (e.status === 401) clear("会话或签名已失效，请重新签名登录。");
+      else if (action==="member_wallet_assets") {
+        article.textContent=e.status===404?"该钱包已不在通过审核的会员名单中。":"暂时无法读取链上资产，可重试。";
+        say("未取得公开链上资产。");
+      }
       else if (action==="member_so_balance") {
         article.textContent=e.status===404?"该钱包已不在通过审核的会员名单中。":"暂时无法读取链上余额，可重试。";
         say("未取得 SO 余额。");
@@ -846,6 +887,10 @@
     const p=me.result;
     if(!p||p.wallet!==actor||!["members","mall","assets","system","super_admin"].every(k=>typeof p[k]==="boolean")||!(p.members||p.mall||p.system))throw Error("SCOPE");
     adminScope=p;
+    for(const panel of document.querySelectorAll(".member-public-assets")){
+      panel.hidden=!p.assets||!p.super_admin;
+      if(panel.hidden){const result=panel.querySelector("[role=status]");if(result)result.replaceChildren();}
+    }
     for(const key of Object.keys(sections))el("admin-tab-"+key).hidden=!scopeCan(key);
     el("admin-open-shop").hidden=!p.mall;
     for(const area of document.querySelectorAll(".unified-area"))area.hidden=[...area.querySelectorAll("button")].every(b=>b.hidden);

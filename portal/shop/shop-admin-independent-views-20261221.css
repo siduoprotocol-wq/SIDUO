@@ -48,3 +48,9 @@
 .catalog-detail button{max-width:100%;font-size:13px}
 .catalog-detail input{max-width:100%;width:100%}
 .catalog-detail [hidden]{display:none!important}
+
+.catalog-price{color:var(--accent);font-size:clamp(13px,2.5vw,16px);font-weight:700;padding:0 12px 12px;margin:0!important;overflow-wrap:anywhere}
+.listing-seller-prices{min-width:0;border:1px solid #526783;border-radius:9px;padding:12px;display:grid;gap:8px}
+.listing-seller-prices legend{color:var(--accent);font-weight:650;padding:0 5px}
+.listing-seller-prices p{font-size:13px;margin:4px 0}
+.listing-form input[readonly]{color:var(--accent);opacity:.95;background:#101e32}

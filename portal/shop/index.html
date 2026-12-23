@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; script-src 'self'; worker-src 'self'; style-src 'self'; connect-src https://iboscmmfdiqrmahbeeqg.supabase.co; base-uri 'none'; form-action 'none'">
-<title>SIDUO 会员商城</title><link rel="stylesheet" href="./shop-admin-independent-views-20261221.css?v=photo-fit-20261223">
-<script src="../../wallet-picker-member-handoff-20261220.js" defer></script><script src="./shop-module-permissions-20261222.js?v=global-stock-20261223" defer></script></head>
+<title>SIDUO 会员商城</title><link rel="stylesheet" href="./shop-admin-independent-views-20261221.css?v=premium-catalog-20261224">
+<script src="../../wallet-picker-member-handoff-20261220.js" defer></script><script src="./shop-module-permissions-20261222.js?v=premium-catalog-20261224" defer></script></head>
 <body><main><header><p><a id="member-center-return" href="../member/" style="color:inherit">← 返回会员中心</a></p><p id="workspace-label" class="label">SIDUO / 会员商城</p><h1 id="workspace-title">会员商城</h1><p id="workspace-hint">仅限已审核会员。暂不支持付款和发货。</p></header>
 <section class="roles">
 <label for="walletPicker">选择钱包</label>
@@ -12,9 +12,9 @@
 <p id="status" class="status" role="status" aria-live="polite">商城尚未启用。</p>
 <nav id="unified-admin-areas" class="row" hidden aria-label="统一后台模块"><button type="button" data-section="members">会员管理</button><button type="button" aria-pressed="true" disabled>商城管理</button><button type="button" data-section="payout">资产与奖励</button><button type="button" data-section="announcements">系统管理</button></nav><nav id="mall-admin-tabs" class="row" aria-label="商城管理模块" hidden></nav>
 <section id="listing-gate-panel" hidden><h2>商品上架门槛</h2><div id="listing-gate-editor"></div></section>
-<section id="listing-catalog-panel" hidden><h2>在售商品</h2><p>仅展示已审核上架的商品。</p><div id="listing-catalog" class="grid"></div></section>
+<section id="listing-catalog-panel" hidden aria-labelledby="catalog-heading-title"><div class="catalog-heading"><div><p class="catalog-kicker" lang="en">SIDUO MARKET / COLLECTION</p><h2 id="catalog-heading-title">在售商品</h2></div><p class="catalog-caption">仅展示已审核上架的商品。</p></div><div id="listing-catalog" class="grid"></div></section>
 <section id="store-settings" hidden><h2 id="store-title">我的店铺</h2><p id="store-gate-status"></p><div id="store-editor"></div></section>
-<section id="storefront" hidden aria-label="独立店铺"><h2 id="storefront-name"></h2><p>已审核商品，仅供浏览。</p><div id="storefront-products" class="grid"></div><a href="./">返回会员商城</a></section>
+<section id="storefront" hidden aria-label="独立店铺"><div class="catalog-heading"><div><p class="catalog-kicker" lang="en">SIDUO MARKET / STORE</p><h2 id="storefront-name"></h2></div><p class="catalog-caption">已审核商品，仅供浏览。</p></div><div id="storefront-products" class="grid"></div><a class="catalog-return" href="./">返回会员商城</a></section>
 <section id="market-items" hidden><h2 id="items-title">库存管理</h2><div id="draft-box"></div><div id="items" class="grid"></div></section>
 <section id="listing-panel" hidden>
 <h2 id="listing-title">我的商品</h2>

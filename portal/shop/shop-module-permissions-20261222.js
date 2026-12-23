@@ -461,7 +461,19 @@
   summary.className="catalog-summary";cover.className="catalog-thumb";
   const placeholder=node("span","正在加载商品图片…");placeholder.className="catalog-placeholder";
   cover.append(placeholder);const title=node("h3",item.title);title.className="catalog-title";
-  const price=node("p",sellerPriceText(item));price.className="catalog-price";summary.append(cover,title,price,node("p",sellerDeliveryText(item)));details.append(summary);
+  const meta=node("div");meta.className="catalog-meta";
+  const delivery=node("p",sellerDeliveryText(item));delivery.className="catalog-delivery";
+  const priceText=sellerPriceText(item),price=node("p");price.className="catalog-price";
+  price.setAttribute("aria-label",priceText);
+  for(const value of priceText.split(" / ")){
+   const row=node("span");row.className="catalog-price-row";
+   const parts=value.match(/^([0-9.]+) (USDT|USDC)$/);
+   if(parts){const amount=node("span",parts[1]),asset=node("span",parts[2]);amount.className="catalog-amount";asset.className="catalog-currency";row.append(amount," ",asset);}
+   else {row.textContent=value;row.classList.add("catalog-no-price");}
+   price.append(row);
+  }
+  const more=node("span");more.className="catalog-more";more.setAttribute("aria-hidden","true");more.append(node("span","查看详情"),node("span","＋"));
+  meta.append(delivery,title,price,more);summary.append(cover,meta);details.append(summary);
   const panel=node("div");panel.className="catalog-detail";panel.append(node("p",item.description));
   const gallery=node("div");gallery.className="listing-photo-gallery catalog-detail-images";gallery.hidden=true;panel.append(gallery);
   const retry=node("button","重试加载商品图片");retry.type="button";retry.hidden=true;panel.append(retry);

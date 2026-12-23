@@ -75,7 +75,7 @@
  const listingRows=new Map(), listingCatalog=new Map();
  const listingStates={pending:"待审核",approved:"已上架",rejected:"未通过",withdrawn:"已下架"};
  let listingDraftId;
- function clearListings(){listingsReady=false;listingDraftId=undefined;listingRows.clear();listingCatalog.clear();el("listing-panel").hidden=true;for(const id of ["listing-form","listing-rows","listing-catalog","listing-gate-editor"]){const host=el(id);host.replaceChildren();host.emptyRow=null;host.gateRevision=undefined;}}
+ function clearListings(){clearCatalogPhotoQueue();listingsReady=false;listingDraftId=undefined;listingRows.clear();listingCatalog.clear();el("listing-panel").hidden=true;for(const id of ["listing-form","listing-rows","listing-catalog","listing-gate-editor"]){const host=el(id);host.replaceChildren();host.emptyRow=null;host.gateRevision=undefined;}}
  function clearPanels(){clearFormalConfig();formalClear();clearStore();clearListings();dashboardKey=undefined;itemCards.clear();orderCards.clear();el("draft-box").replaceChildren();el("items").replaceChildren();el("orders").replaceChildren();el("orders").emptyRow=null;showCurrentView();}
  function leave(){clearTimeout(sessionTimer);sessionTimer=undefined;shopSession=undefined;shopScope=undefined;continuation=undefined;handoffBusy=false;}
  function reset(message="钱包或网络已切换，请重新签名查看。"){version++;jobs.clear();writeRev=0;readSerial=0;lastRead=0;leave();drafts.clear();adminView="review";clearPanels();note(typeof message==="string"?message:"钱包或网络已切换，请重新签名查看。");busyUI(false);}
@@ -372,6 +372,75 @@
   c.setAttribute("aria-controls",area.id);c.setAttribute("aria-expanded","false");
   shell.append(c,area);return shell;
  }
+ // Buyer-facing covers use the existing authenticated, read-only photo endpoint.
+ // Never auto-sign, quote, order, or expose photos beyond server-approved access.
+ const catalogPhotoQueue=[];
+ let catalogPhotoActive=0,catalogPhotoObserver;
+ const catalogPhotoTasks=new WeakMap();
+ function clearCatalogPhotoQueue(){
+  catalogPhotoObserver?.disconnect();catalogPhotoObserver=undefined;catalogPhotoQueue.length=0;
+ }
+ function pumpCatalogPhotos(){
+  while(catalogPhotoActive<2&&catalogPhotoQueue.length){
+   const task=catalogPhotoQueue.shift();
+   if(!task.current())continue;
+   catalogPhotoActive++;
+   void task.run().finally(()=>{catalogPhotoActive--;pumpCatalogPhotos();});
+  }
+ }
+ function watchCatalogCover(card,request){
+  catalogPhotoTasks.set(card,request);
+  if(typeof IntersectionObserver==="function"){
+   catalogPhotoObserver??=new IntersectionObserver(entries=>{
+    for(const e of entries)if(e.isIntersecting){catalogPhotoObserver?.unobserve(e.target);catalogPhotoTasks.get(e.target)?.();}
+   },{rootMargin:"120px"});
+   catalogPhotoObserver.observe(card);
+  }else setTimeout(request,0);
+ }
+ async function catalogWalletCheck(selected,address,start){
+  let timer;
+  try{return await Promise.race([checkHandoffWallet(start,selected,address),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("WALLET_TIMEOUT")),5000);})]);}
+  finally{clearTimeout(timer);}
+ }
+ function catalogProductCard(item,canPurchase){
+  const card=node("article");card.className="card catalog-product";
+  const details=node("details"),summary=node("summary"),cover=node("div");
+  summary.className="catalog-summary";cover.className="catalog-thumb";
+  const placeholder=node("span","正在加载商品图片…");placeholder.className="catalog-placeholder";
+  cover.append(placeholder);const title=node("h3",item.title);title.className="catalog-title";
+  summary.append(cover,title);details.append(summary);
+  const panel=node("div");panel.className="catalog-detail";panel.append(node("p",item.description));
+  const gallery=node("div");gallery.className="listing-photo-gallery catalog-detail-images";gallery.hidden=true;panel.append(gallery);
+  const retry=node("button","重试加载商品图片");retry.type="button";retry.hidden=true;panel.append(retry);
+  if(canPurchase)attachOffer(panel,item);
+  details.append(panel);card.append(details);
+  const session=shopSession,selected=wallets?.current(),start=version;
+  let state="idle";
+  function current(){return card.isConnected&&version===start&&shopSession===session&&session?.role==="member"&&session.expiresAt>Date.now()&&selected&&wallets?.current()===selected&&!adminMode;}
+  const setCoverMessage=message=>{cover.replaceChildren(placeholder);placeholder.textContent=message;};
+  async function run(){
+   if(!current())return;state="loading";retry.hidden=true;
+   try{
+    await catalogWalletCheck(selected,session.address,start);if(!current())return;
+    const res=await fetch(config.endpoint+"/functions/v1/wallet-shop",{method:"POST",cache:"no-store",credentials:"omit",redirect:"error",signal:AbortSignal.timeout(10000),headers:{"Content-Type":"application/json",apikey:config.publishableKey,"x-siduo-shop-session":session.token},body:JSON.stringify({operation:"listing_member_photos",args:[item.id]})});
+    if(!res.ok)throw Error("PHOTO_UNAVAILABLE");const body=await res.json();
+    await catalogWalletCheck(selected,session.address,start);if(!current())return;
+    const data=body?.data;if(data?.id!==item.id||!Array.isArray(data.photos)||data.photos.length>3)throw Error("PHOTO_FORMAT");
+    const photos=data.photos.filter(s=>typeof s==="string"&&s.length<=64000&&/^[A-Za-z0-9+/]+={0,2}$/.test(s));
+    if(!photos.length){setCoverMessage("暂无商品图片");gallery.replaceChildren();gallery.hidden=true;state="done";return;}
+    const img=(s,i)=>{const e=node("img");e.alt=item.title+" · 照片 "+(i+1);e.src="data:image/webp;base64,"+s;e.loading="lazy";e.decoding="async";return e;};
+    const first=img(photos[0],0);first.addEventListener("error",()=>{if(current()){setCoverMessage("商品图片无法显示");state="error";retry.hidden=false;}},{once:true});
+    cover.replaceChildren(first);gallery.replaceChildren(...photos.map(img));gallery.hidden=false;state="done";
+   }catch{if(current()){setCoverMessage("商品图片加载失败");state="error";retry.hidden=false;}}
+  }
+  function request(){
+   if(state==="queued"||state==="loading"||state==="done"||!current())return;
+   state="queued";setCoverMessage("正在加载商品图片…");catalogPhotoQueue.push({current,run});pumpCatalogPhotos();
+  }
+  retry.onclick=request;
+  details.addEventListener("toggle",()=>{if(details.open&&state==="idle")request();});
+  watchCatalogCover(card,request);return card;
+ }
  function listingForm(item){
   const form=node("form");form.className="listing-form card";
   const title=node("input"),description=node("textarea");
@@ -501,7 +570,7 @@
    return c;
   },adm?"暂无待审商品。":"还没有提交商品。");
   if(!adm)reconcile(el("listing-catalog"),listingCatalog,catalog,"id",false,item=>{
-   const c=node("article");c.className="card listing-details";c.append(node("h3",item.title),node("p",item.description),photoGallery(item,false));attachOffer(c,item);return c;
+   return catalogProductCard(item,true);
   },"暂无已上架的会员商品。");
  }
  function clearStore(){
@@ -512,7 +581,7 @@
  function drawStorefront(data){
   if(data?.id!==storeRoute||typeof data.name!=="string"||!Array.isArray(data.items))throw Error("STORE_NOT_FOUND");
   el("storefront").hidden=false;el("storefront-name").textContent=data.name;
-  const rows=data.items.map(x=>{const a=node("article");a.className="card listing-details";a.append(node("h3",x.title),node("p",x.description),photoGallery(x,false));return a;});
+  const rows=data.items.map(x=>catalogProductCard(x,false));
   el("storefront-products").replaceChildren(...(rows.length?rows:[node("p","暂无已审核商品。")]));
   note("已打开会员店铺。");
  }

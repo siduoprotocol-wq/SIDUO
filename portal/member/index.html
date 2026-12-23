@@ -56,7 +56,9 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
 #memberView dd{margin:0;text-align:right}
 #reviewStatus{color:var(--gold2);font-weight:700}
 #memberNotice{min-height:1.5em;margin-bottom:12px}
+.wrap:has(#reviewLock:not([hidden])),
 .wrap:has(#memberAccess:not([hidden]) #signIn:not([hidden])){width:min(460px,calc(100% - 38px))}
+.card:has(#reviewLock:not([hidden])),
 .card:has(#memberAccess:not([hidden]) #signIn:not([hidden])){padding:18px 0 28px;background:none;border:0;box-shadow:none}
 #memberAccess:has(#signIn:not([hidden]) .entry-disclosure:not([open]))>#memberNotice{position:absolute;width:1px;height:1px;min-height:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #signIn .entry-intro{margin:0 0 24px;color:#d9e1ed}
@@ -103,6 +105,10 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
 .so-day-price form button{margin-top:10px}.so-day-price details{padding:5px 0 10px}
 .so-day-price ul{padding-left:22px;overflow-wrap:anywhere}.so-day-chart{width:100%;max-width:650px;height:auto;display:block}
 .so-chart-picker{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}.so-chart-picker button[aria-pressed=true]{background:#ffcf58;color:#172039;border-color:#ffcf58}
+/* Keep the legacy locked controls in the DOM for compatibility, but never paint them. */
+#reviewLock > :not(.member-startup){display:none!important}
+.member-startup{min-height:166px;color:var(--muted);line-height:1.8;padding:8px 0 16px}
+.member-startup p{margin:0 0 10px}.member-startup .note{margin:0}
 </style>
 </head>
 <body>
@@ -115,6 +121,10 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
   <section class="card">
     <h1>会员中心</h1>
     <div id="reviewLock">
+      <div class="member-startup" role="status" aria-live="polite">
+        <p>正在加载会员入口，请稍候。</p>
+        <p class="note">若长时间未显示，请刷新页面或稍后再试。安全验证完成前不可连接钱包或注册。</p>
+      </div>
     <p class="lead">SIDUO 会员注册功能正在进行安全复核。复核完成并通过测试后，才会开放钱包连接、签名验证与邀请码注册。</p>
 
     <div class="notice">安全复核期间：钱包连接、账户读取、签名登录及注册入口均已关闭。当前页面不会检测钱包提供商，也不会调用任何钱包接口。</div>

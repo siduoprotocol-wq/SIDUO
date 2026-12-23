@@ -180,6 +180,7 @@
     clearTimeout(timer);
     for (const name of ["accountsChanged","chainChanged","disconnect"]) provider?.removeListener?.(name,changed);
     provider = owner = adminSession = adminScope = undefined;
+    showShopSwitchStatus("");
     resetPermissions();
     clearAdminFeed();
     clearTradeAdmin();
@@ -738,17 +739,48 @@
   function takeLocal(key,d){
     try{const raw=sessionStorage.getItem(key);sessionStorage.removeItem(key);if(!raw)return null;const g=JSON.parse(raw);return walletPattern.test(g?.wallet??"")&&validGrant(g,g.wallet,d)?g:null;}catch{return null;}
   }
+  // Bound wallet reads: injected wallets may never resolve a request.
+  async function unifiedWalletPair(wp){
+    let timer;
+    try{
+      return await Promise.race([
+        Promise.all([wp.request({method:"eth_accounts"}),wp.request({method:"eth_chainId"})]),
+        new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("WALLET_TIMEOUT")),5000);})
+      ]);
+    }finally{clearTimeout(timer);}
+  }
+  const shopSwitchStatus=document.createElement("p");
+  shopSwitchStatus.id="admin-shop-switch-status";
+  shopSwitchStatus.setAttribute("role","status");
+  shopSwitchStatus.hidden=true;
+  el("admin-open-shop").parentElement.after(shopSwitchStatus);
+  function showShopSwitchStatus(message,fallback=false){
+    shopSwitchStatus.replaceChildren(document.createTextNode(message));shopSwitchStatus.hidden=!message;
+    if(fallback){
+      const link=document.createElement("a");
+      link.href="../shop/?platform-admin=1";
+      link.textContent="直接进入商城管理并重新登录";
+      shopSwitchStatus.append(document.createElement("br"),link);
+    }
+  }
   async function openUnifiedShop(view="review"){
     const current=epoch,s=adminSession,w=owner,wp=provider;
-    if(adminSwitchBusy||busy||!s||s.expiresAt<=Date.now()||!wp||!w||!adminScope?.mall)return;
-    adminSwitchBusy=true;el("admin-open-shop").disabled=true;
+    if(adminSwitchBusy){showShopSwitchStatus("正在接续商城登录，请稍候。");return;}
+    if(busy){showShopSwitchStatus("后台正在处理其他操作，请稍后再试。");return;}
+    if(!s||s.expiresAt<=Date.now()||!wp||!w||!adminScope?.mall){showShopSwitchStatus("管理员会话或商城权限不足，请重新登录。");return;}
+    adminSwitchBusy=true;el("admin-open-shop").disabled=true;showShopSwitchStatus("正在接续商城登录，请稍候。");
     try{
-      const active=async()=>{const [a,c]=await Promise.all([wp.request({method:"eth_accounts"}),wp.request({method:"eth_chainId"})]);if(epoch!==current||provider!==wp||adminSession!==s||owner!==w||s.expiresAt<=Date.now()||a?.[0]?.toLowerCase()!==w||c!=="0x38")throw Error("SWITCH");};
+      const active=async()=>{const [a,c]=await unifiedWalletPair(wp);if(epoch!==current||provider!==wp||adminSession!==s||owner!==w||s.expiresAt<=Date.now()||a?.[0]?.toLowerCase()!==w||c!=="0x38")throw Error("SWITCH");};
       await active();const g=await unifiedRequest({op:"issue",destination:"shop-admin",session:s.token});await active();
       if(!validGrant(g,w,"shop-admin"))throw Error("SWITCH");
       sessionStorage.setItem(shopSwitchKey,JSON.stringify(g));
       location.assign("../shop/?platform-admin=1&module="+(view==="formal"?"formal":"review"));
-    }catch{say("未接续商城登录，请重试，或直接打开商城管理重新登录。");}
+    }catch{
+      if(epoch===current&&adminSession===s&&adminScope?.mall){
+        const message="未能接续商城登录，请重试或重新登录。";
+        say(message);showShopSwitchStatus(message,true);
+      }
+    }
     finally{adminSwitchBusy=false;el("admin-open-shop").disabled=false;}
   }
   el("admin-open-shop").onclick=()=>void openUnifiedShop();
@@ -757,7 +789,7 @@
     const current=epoch,wp=window.ethereum;
     if(!wp?.request||!wp.on){say("请选择钱包并重新验证。");return;}
     adminSwitchBusy=true;try{
-      const check=async()=>{const [a,c]=await Promise.all([wp.request({method:"eth_accounts"}),wp.request({method:"eth_chainId"})]);if(current!==epoch||window.ethereum!==wp||a?.[0]?.toLowerCase()!==g.wallet||c!=="0x38")throw Error("SWITCH");};
+      const check=async()=>{const [a,c]=await unifiedWalletPair(wp);if(current!==epoch||window.ethereum!==wp||a?.[0]?.toLowerCase()!==g.wallet||c!=="0x38")throw Error("SWITCH");};
       await check();const x=await unifiedRequest({op:"take",destination:"member-admin",wallet:g.wallet,code:g.code});await check();
       if(x.wallet!==g.wallet||typeof x.session?.token!=="string"||!/^[a-z0-9_.-]{100,180}$/i.test(x.session.token)||!Number.isSafeInteger(x.session.expiresAt)||x.session.expiresAt<=Date.now()||x.session.expiresAt>Date.now()+1800000)throw Error("SWITCH");
       provider=wp;owner=g.wallet;adminSession=x.session;for(const event of ["accountsChanged","chainChanged","disconnect"])wp.on(event,changed);

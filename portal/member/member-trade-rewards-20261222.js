@@ -391,7 +391,13 @@
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(20000),
       body: JSON.stringify(body),
     });
-    if (!response.ok) throw Object.assign(new Error(), { status: response.status, route });
+    if (!response.ok) {
+      let verification;
+      if(route==="wallet-member"&&body.action==="manual_exchange"&&body.op==="report"&&response.status===409){
+        try{const info=await response.json();if(typeof info.verification==="string")verification=info.verification;}catch{}
+      }
+      throw Object.assign(new Error(),{status:response.status,route,verification});
+    }
     return response.json();
   }
   const legacyStatement = "Sign in to SIDUO to view your registration status. No transfers or token approvals.";

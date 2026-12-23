@@ -104,6 +104,22 @@
      if(o.receiver&&o.state!=="cancelled")card.append(node("p","付款网络："+(chains[o.chain_id]??"未知网络")+" · 收款钱包："+o.receiver));
      if(o.token_contract&&o.state!=="cancelled")card.append(node("p",o.asset+" 合约："+o.token_contract));
      if(o.pay_hash)card.append(node("p","付款哈希："+o.pay_hash));
+     if(o.verification_status==="verified")card.append(node("p","双节点链上付款已核验，待人工审核。"));
+     if(admin&&Number.isSafeInteger(o.late_payment_count)&&o.late_payment_count>0){
+      const detail=node("div");
+      card.append(node("p","取消后已核验付款 "+o.late_payment_count+" 笔 · 独立人工审核"));
+      button("查看异常到账",async(g)=>{
+       const records=await request("late_payments",{id:o.id});
+       if(g!==generation)return;
+       detail.replaceChildren();
+       if(!Array.isArray(records))throw Error("data");
+       for(const r of records){
+        if(r.order_id!==o.id||!hash.test(r.hash)||r.status!=="manual_review")continue;
+        const hashLine=node("p","交易哈希："+r.hash);hashLine.style.overflowWrap="anywhere";
+        detail.append(node("p","网络："+(chains[r.chain_id]??"未知网络")+" · 登记时间："+new Date(r.seen_at).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai"})),hashLine,node("p","待人工处理；不能直接发 SO 或自动退款。"));
+       }
+      },card);card.append(detail);
+     }
      if(o.payout_hash)card.append(node("p","SO 发放哈希（BNB Smart Chain）："+o.payout_hash));
      if(o.state==="sent"&&!admin)notifications?.append(node("li","兑换 SO 已发放（管理员登记） · "+o.so_amount+" SO · "+o.payout_hash));
      if(admin&&o.state==="requested"){
@@ -117,7 +133,7 @@
       button("已付款，通知管理员",g=>update("report",{id:o.id,hash:tx()},g),card);
      }
      if(admin&&o.state==="review"){
-      button("退回付款凭证",async(g)=>{if(confirm("仅在付款哈希有误时退回。会员可重新提交凭证，但不应重复转账。"))await update("return_proof",{id:o.id},g);},card);
+      if(o.verification_status!=="verified")button("退回付款凭证",async(g)=>{if(confirm("仅在付款哈希有误时退回。会员可重新提交凭证，但不应重复转账。"))await update("return_proof",{id:o.id},g);},card);
       button("确认来款",async(g)=>{if(confirm("请确认已核对正确网络、转出钱包、收款地址、代币和金额，且交易已成功。确认不会发 SO。"))await update("confirm",{id:o.id},g);},card);
      }
      if(admin&&o.state==="confirmed"){
@@ -128,7 +144,7 @@
     loaded=true;
    }catch(e){if(g!==generation)return;loaded=false;clearPanels();summary.textContent="暂时无法读取兑换记录。请勿根据旧画面转账。";}
   }
-  root.append(node("h2",admin?"兑付管理":"兑换 SO"),node("p","转账由本人在钱包完成。本站只登记和通知，不自动转账或验证到账。"));
+  root.append(node("h2",admin?"兑付管理":"兑换 SO"),node("p","转账由本人在钱包完成。付款是否核验以订单状态为准，本站不自动转账。"));
   if(admin)root.append(tabs);
   button(admin?"刷新兑付数据":"刷新兑换记录",refresh,root);
   summary.setAttribute("role","status");

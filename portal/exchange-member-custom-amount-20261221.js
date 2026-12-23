@@ -8,6 +8,17 @@
  const factor=10n**18n;
  const raw=s=>{if(typeof s!=="string"||!amt.test(s))return null;const [a,b=""]=s.split(".");return BigInt(a+b.padEnd(18,"0"));};
  const decimal=n=>(n/factor).toString()+((n%factor)?("."+String(n%factor).padStart(18,"0").replace(/0+$/,"")):"");
+ const proofFeedback=Object.freeze({
+  pending:"交易仍待链上确认。请稍后提交同一交易哈希，不要再次转账。",
+  mismatch:"凭证与此订单的付款钱包、金额或币种不符。请核对并提交正确哈希，不要再次转账。",
+  wrong_network:"交易网络未核实，请核对订单网络和交易哈希。",
+  reverted:"链上交易失败；请先核实钱包交易记录，不要重复付款。",
+  outside_order_window:"交易时间与本订单不符，请联系管理员。",
+  ambiguous:"存在付款归属冲突，请联系管理员，不要重复转账。",
+  blocked:"交易已关联其他订单或订单状态已变化，请联系管理员。",
+  paused:"链上核验已暂停，请勿重复转账，稍后提交原哈希。",
+  unavailable:"暂时无法取得两个节点一致的核验结果，请稍后提交原哈希。"
+ });
  const mount=(root,mode,request,notifications,orderRoot,openOrders)=>{
   if(!root)return {clear(){},refresh(){}};
   const admin=mode==="admin", summary=node("p"), items=node("div"), controls=node("div");
@@ -16,7 +27,7 @@
   const sayOrders=message=>{if(orderRoot)orderSummary.textContent=message;};
   let generation=0;
   const clear=()=>{generation++;items.replaceChildren();controls.replaceChildren();summary.textContent="";sayOrders("");notifications?.replaceChildren();};
-  const button=(text,fn,parent)=>{const b=node("button",text);b.type="button";parent.append(b);b.onclick=async()=>{const g=generation;b.disabled=true;try{await fn(g);}catch(e){if(g===generation){const message=e.status===403?"当前钱包没有这项权限。":e.status===409?"订单状态已变化、通道关闭或交易已登记。请刷新核对，不要重复转账。":"未能确认结果，请刷新核对，不要重复转账。";summary.textContent=message;sayOrders(message);}}finally{b.disabled=false;}};return b;};
+  const button=(text,fn,parent)=>{const b=node("button",text);b.type="button";parent.append(b);b.onclick=async()=>{const g=generation;b.disabled=true;try{await fn(g);}catch(e){if(g===generation){const message=Object.hasOwn(proofFeedback,e.verification)?proofFeedback[e.verification]:e.status===403?"当前钱包没有这项权限。":e.status===409?"订单状态已变化、通道关闭或交易已登记。请刷新核对，不要重复转账。":"未能确认结果，请刷新核对，不要重复转账。";summary.textContent=message;sayOrders(message);}}finally{b.disabled=false;}};return b;};
   const input=(form,label,value="",validator=null)=>{
    const l=node("label",label+" "),i=node("input");i.value=value;l.append(i);form.append(l);
    return ()=>{const v=i.value.trim();if(validator&&!validator.test(v))throw Error("input");return v;};
@@ -116,6 +127,9 @@
      if(o.receiver&&o.state!=="cancelled")card.append(node("p","付款网络："+(chains[o.chain_id]??"未知网络")+" · 收款钱包："+o.receiver));
      if(o.token_contract&&o.state!=="cancelled")card.append(node("p",o.asset+" 合约："+o.token_contract));
      if(o.pay_hash)card.append(node("p","付款哈希："+o.pay_hash));
+     if(o.verification_status==="verified")card.append(node("p","链上付款已核验，仍须管理员审核。"));
+     if(o.verification_status==="pending_verification"&&o.state==="quoted")card.append(node("p","提交哈希后核验链上到账。"));
+     if(Number.isSafeInteger(o.late_payment_count)&&o.late_payment_count>0)card.append(node("p","取消后已核验付款 "+o.late_payment_count+" 笔，等待人工审核。"));
      if(o.payout_hash)card.append(node("p","SO 发放哈希（BNB Smart Chain）："+o.payout_hash));
      if(o.state==="sent"&&!admin)notifications?.append(node("li","兑换 SO 已发放（管理员登记） · "+o.so_amount+" SO · "+o.payout_hash));
      if(admin&&o.state==="requested"){
@@ -125,7 +139,14 @@
      if(!admin&&o.can_cancel===true){
       button("取消订单",async(g)=>{if(confirm("确认尚未转账？取消后请勿向此订单付款。如果已经转账，请保留订单并提交付款凭证。"))await update("cancel",{id:o.id},g);},card);
      }
-     if(!admin&&o.state==="cancelled")card.append(node("p","请勿向已取消的订单付款。如果之前已经转账，请把订单编号和交易哈希交给管理员核对。"));
+     if(!admin&&o.state==="cancelled"){
+      card.append(node("p","请勿向已取消的订单付款。"));
+      if(o.verification_required===true){
+       card.append(node("p","如果此前已转账，请提交原交易哈希供核验，确认后进入独立人工审核，不自动兑付或退款。"));
+       const late=input(card,"此前付款交易哈希","",hash);
+       button("核验取消前后到账",g=>update("report",{id:o.id,hash:late()},g),card);
+      }else card.append(node("p","如果之前已经转账，请把订单编号和交易哈希交给管理员核对。"));
+     }
      if(!admin&&o.state==="quoted"){
       if(chains[o.chain_id]&&typeof o.receiver==="string"&&addr.test(o.receiver)&&!/^0x0{40}$/i.test(o.receiver)&&typeof o.pay_amount==="string"&&amt.test(o.pay_amount)&&/[1-9]/.test(o.pay_amount)){
        const panel=node("details"), title=node("summary","钱包手动付款"), status=node("p");
@@ -150,7 +171,7 @@
       card.append(node("p","如果已经转过账，请填写已有交易的哈希，不要再转一次。"));
       if(o.chain_id!==56)card.append(node("p","请在订单指定的网络付款。转账后切回 BNB Smart Chain 登录本站，再提交付款交易哈希。"));
       const tx=input(card,"付款交易哈希","",hash);
-      button("已付款，通知管理员",g=>update("report",{id:o.id,hash:tx()},g),card);
+      button(o.verification_required===true?"核验付款并通知管理员":"已付款，通知管理员",g=>update("report",{id:o.id,hash:tx()},g),card);
      }
      if(admin&&o.state==="review"){
       button("退回付款凭证",async(g)=>{if(confirm("仅在付款哈希有误时退回。会员可重新提交凭证，但不应重复转账。"))await update("return_proof",{id:o.id},g);},card);
@@ -163,7 +184,7 @@
     }
    }catch(e){if(g!==generation)return;items.replaceChildren();controls.replaceChildren();summary.textContent="暂时无法读取兑换记录。请勿根据旧画面转账。";sayOrders("暂时无法读取订单，请刷新重试。");}
   }
-  root.append(node("h2",admin?"SO 兑换管理":"兑换 SO"),node("p","转账由本人在钱包完成。本站只登记和通知，不自动转账或验证到账。"));
+  root.append(node("h2",admin?"SO 兑换管理":"兑换 SO"),node("p","转账由本人在钱包完成。付款是否核验以订单状态为准，本站不自动转账。"));
   button(orderRoot?"刷新报价":"刷新兑换记录",refresh,root);root.append(summary,controls);
   if(orderRoot){
    orderRoot.append(node("h2","我的订单"),node("p","SO 兑付订单及付款状态。"),orderSummary);

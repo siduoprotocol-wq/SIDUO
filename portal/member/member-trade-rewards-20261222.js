@@ -364,7 +364,7 @@
     el("inviteLinkGroup").hidden = true;
     inviteStatus("");
   }
-  function clear(message) {
+  function clear(message, reloadCaptcha=true) {
     eligible = false;
     clearInvite();
     version++;
@@ -397,11 +397,12 @@
     resetCaptcha();
     render();
     say(message);
+    if(reloadCaptcha && !mobile && !captchaLoading)loadCaptcha();
   }
   function changed() { clear("账户或网络已改变，请重新登录。"); }
   function expired() { clear("登录已过期，请重新登录。"); }
   el("logout").onclick = () => clear("已退出本页。");
-  window.addEventListener("pagehide", () => clear("请重新登录。"));
+  window.addEventListener("pagehide", () => clear("请重新登录。",false));
   document.addEventListener("visibilitychange", () => {
     if (session && Date.now() >= deadline) expired();
   });
@@ -657,12 +658,14 @@
     script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
     script.onerror = () => {
       captchaLoading=false;script.remove();
-      clear("暂时无法加载人机验证，请检查网络后重新连接。");
+      // A failed third-party verification script must not destroy a server-restored session.
+      if(!session){resetCaptcha();render();say("暂时无法加载人机验证，请检查网络后重试。");}
     };
     document.head.append(script);
   }
-  if(!mobile)loadCaptcha();
   render();
-  void restoreMember();
+  // Existing one-time return grants are independently verified by the member API.
+  // Don't start a new login CAPTCHA unless restoration fails or the user signs out.
+  void restoreMember().finally(()=>{if(!mobile&&!session)loadCaptcha();});
 })();
 

@@ -1,4 +1,4 @@
-:root{color-scheme:dark;--card:#142137;--line:#314462;--accent:#ffd66e}*{box-sizing:border-box}body{margin:0;background:#0c1525;color:#eef4ff;font:16px/1.58 system-ui,sans-serif}main{max-width:900px;margin:28px auto;padding:16px}header{border-bottom:1px solid var(--line);margin-bottom:18px}h1{font-size:clamp(34px,6vw,54px);margin:.1em 0}h2{margin-top:32px}.label{color:var(--accent);font-weight:650}.roles,.card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}button,select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:7px 12px;color:#edf4ff;background:#223455}button{cursor:pointer}button.primary{background:var(--accent);color:#1a2538}button:disabled{opacity:.52;cursor:default}p{color:#bbcbe3}.status{min-height:26px;color:#e6c268}.card h3{margin:0}.card p{margin:.5em 0}
+:root{color-scheme:dark;--card:#142137;--line:#314462;--accent:#ffd66e}*{box-sizing:border-box}body{margin:0;background:#0c1525;color:#eef4ff;font:16px/1.58 system-ui,sans-serif}html{scrollbar-gutter:stable}main{width:100%;max-width:1152px;margin:28px auto;padding:16px}header{border-bottom:1px solid var(--line);margin-bottom:18px}h1{font-size:clamp(34px,6vw,54px);margin:.1em 0}h2{margin-top:32px}.label{color:var(--accent);font-weight:650}.roles,.card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}button,select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:7px 12px;color:#edf4ff;background:#223455}button{cursor:pointer}button.primary{background:var(--accent);color:#1a2538}button:disabled{opacity:.52;cursor:default}p{color:#bbcbe3}.status{min-height:26px;color:#e6c268}.card h3{margin:0}.card p{margin:.5em 0}
 .roles .row,.card button{margin-top:8px;}
 
 
@@ -57,9 +57,7 @@
 
 /* SIDUO MARKET — editorial buying experience, scoped to approved-product lists.
    Existing admin, seller forms, wallet and order state controls remain unchanged. */
-main:has(#listing-catalog-panel:not([hidden])),main:has(#storefront:not([hidden])){
- max-width:1152px;
-}
+/* Shared shell stays the same width in catalog, order, store and admin tabs. */
 #listing-catalog-panel,#storefront{--catalog-bg:#141f30;--catalog-line:#344258;--catalog-gold:#e4c98f;--catalog-muted:#9caec6}
 .catalog-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:20px 0 18px;border-bottom:1px solid #344258;margin:0 0 24px}
 .catalog-kicker{font-size:10px;font-weight:700;letter-spacing:.18em;color:var(--catalog-gold);line-height:1.5;margin:0 0 8px}

@@ -32,7 +32,7 @@
  el("admin").hidden=!adminMode;
  el("member").hidden=adminMode;
  el("own-shop").hidden=adminMode||Boolean(storeRoute);
- let myMode=false, listingsReady=false, storeReady=false, adminView=adminMode&&pageQuery.get("module")==="formal"?"formal":"review";
+ let memberView="catalog", listingsReady=false, storeReady=false, adminView=adminMode&&pageQuery.get("module")==="formal"?"formal":"review";
  const adminViews=[["review","商品审核","listing-panel"],["store","店铺设置","store-settings"],["gate","上架门槛","listing-gate-panel"],["inventory","测试库存","market-items"],["orders","历史测试订单","market-orders"],["formal","正式订单与结算","formal-orders"],["config","正式商城设置","formal-config"]];
  const adminTabs=el("mall-admin-tabs"), adminLinks=new Map();
  if(adminMode){
@@ -51,20 +51,26 @@
  function showCurrentView(){
   const member=shopSession?.role==="member"&&Boolean(dashboardKey)&&!storeRoute;
   const platform=shopSession?.role==="admin"&&Boolean(dashboardKey)&&adminMode;
-  el("listing-catalog-panel").hidden=!member||myMode||!listingsReady;
-  adminTabs.hidden=!platform;el("unified-admin-areas").hidden=!platform;
+  el("listing-catalog-panel").hidden=!member||memberView!=="catalog"||!listingsReady;
+  adminTabs.hidden=!platform;el("unified-admin-areas").hidden=!platform||!shopScope;
   for(const [key,b] of adminLinks){b.hidden=platform&&!!shopScope&&!shopScope.assets&&["config","gate","store"].includes(key);b.setAttribute("aria-pressed",String(key===adminView));}
   if(platform&&shopScope&&!shopScope.assets&&["config","gate","store"].includes(adminView))adminView="review";
-  if(platform&&shopScope)for(const b of el("unified-admin-areas").querySelectorAll("[data-section]"))b.hidden=b.dataset.section==="members"?!shopScope.members:!shopScope.system;
-  el("store-settings").hidden=!((platform&&adminView==="store")||(member&&myMode))||!storeReady;
-  el("listing-panel").hidden=!((platform&&adminView==="review")||(member&&myMode))||!listingsReady;
+  for(const b of el("unified-admin-areas").querySelectorAll("[data-section]")){
+    const scope={members:"members",payout:"assets",announcements:"system"}[b.dataset.section];
+    b.hidden=!platform||!shopScope||shopScope[scope]!==true;
+   }
+  el("store-settings").hidden=!((platform&&adminView==="store")||(member&&memberView==="store"))||!storeReady;
+  el("listing-panel").hidden=!((platform&&adminView==="review")||(member&&memberView==="store"))||!listingsReady;
   el("listing-gate-panel").hidden=!(platform&&adminView==="gate")||!listingsReady;
   el("market-items").hidden=!(platform&&adminView==="inventory");
   el("market-orders").hidden=!(platform&&adminView==="orders");
-  el("formal-orders").hidden=!(member&&!myMode||platform&&adminView==="formal");
+  el("formal-orders").hidden=!(member&&memberView==="orders"||platform&&adminView==="formal");
   el("formal-config").hidden=!(platform&&adminView==="config");
-  el("member").setAttribute("aria-pressed",String(!myMode));
-  el("own-shop").setAttribute("aria-pressed",String(myMode));
+  el("member-orders").hidden=!member;
+  el("member").setAttribute("aria-pressed",String(memberView==="catalog"));
+  el("member-orders").setAttribute("aria-pressed",String(memberView==="orders"));
+  el("own-shop").setAttribute("aria-pressed",String(memberView==="store"));
+  el("formal-order-heading").textContent=platform?"正式商城订单":"我的订单";
  }
  const states={placed:"已提交",preparing:"处理中",fulfilled:"已完成",cancelled:"已取消"};
  let formalSerial=0,configSerial=0;
@@ -78,7 +84,7 @@
  function clearListings(){clearCatalogPhotoQueue();listingsReady=false;listingDraftId=undefined;listingRows.clear();listingCatalog.clear();el("listing-panel").hidden=true;for(const id of ["listing-form","listing-rows","listing-catalog","listing-gate-editor"]){const host=el(id);host.replaceChildren();host.emptyRow=null;host.gateRevision=undefined;}}
  function clearPanels(){clearFormalConfig();formalClear();clearStore();clearListings();dashboardKey=undefined;itemCards.clear();orderCards.clear();el("draft-box").replaceChildren();el("items").replaceChildren();el("orders").replaceChildren();el("orders").emptyRow=null;showCurrentView();}
  function leave(){clearTimeout(sessionTimer);sessionTimer=undefined;shopSession=undefined;shopScope=undefined;continuation=undefined;handoffBusy=false;}
- function reset(message="钱包或网络已切换，请重新签名查看。"){version++;jobs.clear();writeRev=0;readSerial=0;lastRead=0;leave();drafts.clear();adminView="review";clearPanels();note(typeof message==="string"?message:"钱包或网络已切换，请重新签名查看。");busyUI(false);}
+ function reset(message="钱包或网络已切换，请重新签名查看。"){version++;jobs.clear();writeRev=0;readSerial=0;lastRead=0;leave();drafts.clear();memberView="catalog";adminView="review";clearPanels();note(typeof message==="string"?message:"钱包或网络已切换，请重新签名查看。");busyUI(false);}
  function bind(next){
   if(provider===next)return;
   for(const event of ["accountsChanged","chainChanged","disconnect"])provider?.removeListener?.(event,reset);
@@ -116,9 +122,9 @@
   note("请等当前操作完成，再切换会员或管理员。");return false;
  }
  function busyUI(state){
-  if(!state)for(const id of ["member","own-shop","admin","walletPicker","logout"]){const control=el(id);if(control.getAttribute("aria-busy")!=="true")control.disabled=false;}
+  if(!state)for(const id of ["member","member-orders","own-shop","admin","walletPicker","logout"]){const control=el(id);if(control.getAttribute("aria-busy")!=="true")control.disabled=false;}
   const adminLabel=shopSession?.role==="admin"?"刷新平台管理":"签名登录平台管理";
-  const memberLabel=storeRoute?"进入会员店铺":"进入会员商城";
+  const memberLabel=storeRoute?"进入会员店铺":shopSession?.role==="member"?"在售商品":"进入会员商城";
   if(el("admin").textContent!==adminLabel)el("admin").textContent=adminLabel;
   if(el("member").textContent!==memberLabel)el("member").textContent=memberLabel;
   el("logout").hidden=!shopSession;
@@ -706,7 +712,7 @@
   if(storeRoute)return;
   if(!Array.isArray(view?.items)||!Array.isArray(view?.orders))throw Error("SHOP_UNAVAILABLE");
   const key=JSON.stringify([adm,view.items,view.orders,view.listings,view.store]);
-  if(key===dashboardKey){if(!adm||adminView==="formal")void refreshFormalOrders();note(adm?"后台已是最新状态。":"已加载你的商城和订单。");return;}
+  if(key===dashboardKey){if(adm&&adminView==="formal"||!adm&&memberView==="orders")void refreshFormalOrders();note(adm?"后台已是最新状态。":"已加载你的商城和订单。");return;}
   if(adm){
    const host=el("draft-box"), oldForm=host.querySelector("form.product-form");
    const form=oldForm??draftForm();
@@ -737,8 +743,8 @@
   renderListings(view.listings,adm);
   drawStore(view.store,adm);
   dashboardKey=key;
-  showCurrentView();if(!adm||adminView==="formal")void refreshFormalOrders();
-  note(adm?"已打开商城后台。":myMode?"在这里管理自己的店铺和商品。":"已加载商城在售商品。");
+  showCurrentView();if(adm&&adminView==="formal"||!adm&&memberView==="orders")void refreshFormalOrders();
+  note(adm?"已打开商城后台。":memberView==="store"?"在这里管理自己的店铺和商品。":memberView==="orders"?"这里展示你的购买和销售订单。":"已加载商城在售商品。");
  }
  // Formal orders use the established shop session. No transaction request is generated.
  const formalStates={awaiting_payment:"待付款",paid:"付款已核验",late_payment_review:"超时付款待处理",shipped:"已发货",received:"已收货",disputed:"售后争议处理中",refund_requested:"退款待处理",settled:"已结算",settled_disputed:"已结算，争议待处理",refunded:"已退款",cancelled:"已取消（请勿付款）"};
@@ -797,7 +803,7 @@
   const host=node("div");card.append(button("查看购买报价",async()=>{
    try{const r=await formalCall("offers",{listing:item.id});host.replaceChildren();if(!Array.isArray(r.offers)||r.offers.length===0){host.append(node("p","本商品暂未开放正式收款。"));return;}
     for(const o of r.offers){const units=node("input"),line=node("div"),status=node("p"),ids=new Map();units.type="number";units.min="1";units.max="1";units.value="1";line.append(node("p",rawFmt(o.unit)+" "+o.asset+" / 件"),node("p",o.fulfillment==="digital"?"线上服务（无需物流）":"实体商品（物流）"),node("label","购买数量（当前单笔限 1 件）"),units,button("创建订单",async()=>{const qty=Number(units.value);if(!Number.isInteger(qty)||qty<1||qty!==1||o.available<1){status.textContent="请填写有效购买数量。";return;} const total=rawFmt((BigInt(o.unit)*BigInt(qty)).toString());if(!window.confirm("购买 "+qty+" 件，应付 "+total+" "+o.asset+"。创建订单不转账，继续？"))return;
-      const request=ids.get(qty)??crypto.randomUUID();ids.set(qty,request);try{const r=await formalCall("reserve",{route:o.route,request,units:qty,revision:o.revision,unit:o.unit,fee_bps:o.fee_bps});if(!r.order?.id)throw Error("ORDER_UNAVAILABLE");status.textContent="订单已创建，请在我的商城订单查看。";await refreshFormalOrders();}catch(e){formalMessage(status,e);}
+      const request=ids.get(qty)??crypto.randomUUID();ids.set(qty,request);try{const r=await formalCall("reserve",{route:o.route,request,units:qty,revision:o.revision,unit:o.unit,fee_bps:o.fee_bps});if(!r.order?.id)throw Error("ORDER_UNAVAILABLE");status.textContent="订单已创建。";memberView="orders";showCurrentView();note("订单已创建，请核对订单信息。");await refreshFormalOrders();el("formal-order-heading").scrollIntoView({block:"start"});}catch(e){formalMessage(status,e);}
      }),status);host.append(line);}
    }catch(e){formalMessage(host,e);}
   }),host);
@@ -886,16 +892,19 @@
   await act(shopSession?"member_dashboard":"member_sign_in",[],d=>renderDashboard(d,false));
   if(storeRoute&&shopSession?.role==="member")await act("store_view",[storeRoute],drawStorefront);
  }
- async function chooseView(own){
-  const wasOwn=myMode;myMode=own;showCurrentView();
-  if(!shopSession||!dashboardKey||storeRoute||(!own&&!wasOwn))await openMember();
-  if(shopSession&&!storeRoute){
+ async function chooseView(view){
+  const previous=memberView;
+  memberView=view;showCurrentView();
+  if(!shopSession||!dashboardKey||storeRoute||(view==="catalog"&&previous!=="catalog"))await openMember();
+  if(shopSession?.role==="member"&&!storeRoute){
    showCurrentView();
-   note(own?"在这里开店、上货和管理自己的商品。":"这里展示已审核上架的商品。");
+   note(view==="store"?"在这里开店、上货和管理自己的商品。":view==="orders"?"这里展示你的购买和销售订单。":"这里展示已审核上架的商品。");
+   if(view==="orders")await refreshFormalOrders();
   }
  }
- el("member").onclick=()=>withButton(el("member"),()=>chooseView(false));
- el("own-shop").onclick=()=>withButton(el("own-shop"),()=>chooseView(true));
+ el("member").onclick=()=>withButton(el("member"),()=>chooseView("catalog"));
+ el("member-orders").onclick=()=>withButton(el("member-orders"),()=>chooseView("orders"));
+ el("own-shop").onclick=()=>withButton(el("own-shop"),()=>chooseView("store"));
  el("admin").onclick=()=>withButton(el("admin"),()=>{if(!adminMode)return;if(shopSession?.role==="member"){if(!canSwitch())return;reset("已退出会员商城。");}return act(shopSession?"admin_dashboard":"admin_sign_in",[],d=>renderDashboard(d,true));});
  async function checkHandoffWallet(id,selected,address){
    if(id!==version||selected!==wallets?.current())throw Error("HANDOFF");
@@ -909,7 +918,7 @@
    const id=version;
    handoffBusy=true;note("正在接续会员登录…");
    try{
-     const selected=await wallets?.restoreConnected(grant.wallet,"0x38");
+     const selected=await wallets?.restoreConnected(grant.wallet,"0x38",true);
      if(!selected||id!==version)throw Error("WALLET");
      bind(selected);
      await checkHandoffWallet(id,selected,grant.wallet);
@@ -917,12 +926,12 @@
      await checkHandoffWallet(id,selected,grant.wallet);
      const token=result?.session?.token, expiresAt=result?.session?.expiresAt, proof=result?.continuation;
      if(result.wallet!==grant.wallet||typeof token!=="string"||!/^[A-Za-z0-9_.-]{40,180}$/.test(token)||
-        !Number.isSafeInteger(expiresAt)||expiresAt<=Date.now()||expiresAt>Date.now()+1800000||
+        !Number.isSafeInteger(expiresAt)||expiresAt<=Date.now()||expiresAt>Date.now()+1860000||
         typeof proof!=="string"||proof.length<40||proof.length>2048)throw Error("SESSION");
-     shopSession={token,expiresAt,address:grant.wallet,role:"member"};
+     shopSession={token,expiresAt:Math.min(expiresAt,Date.now()+1800000),address:grant.wallet,role:"member"};
      continuation=proof;
      const keep=shopSession;
-     sessionTimer=setTimeout(()=>{if(shopSession===keep)reset("商城登录已过期，请重新签名登录。");},expiresAt-Date.now());
+     sessionTimer=setTimeout(()=>{if(shopSession===keep)reset("商城登录已过期，请重新签名登录。");},shopSession.expiresAt-Date.now());
      handoffBusy=false;
      await openMember();
    }catch{if(id===version)reset("没能接续会员登录，请在商城重新签名。");}
@@ -971,6 +980,8 @@
  }
  async function goUnifiedAdmin(section="members"){
    if(!adminMode||shopSession?.role!=="admin"||handoffBusy)return;
+   const scope={members:"members",payout:"assets",announcements:"system"}[section];
+   if(!scope||!shopScope||shopScope[scope]!==true){note("当前管理员无此模块权限。");return;}
    if(!canSwitch())return;
    const id=version,s=shopSession,selected=wallets?.current();handoffBusy=true;
    try{
@@ -988,7 +999,7 @@
 
  const returnLink=el("member-center-return");
  returnLink.onclick=async event=>{
-   if(adminMode&&shopSession?.role==="admin"&&event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();return void goUnifiedAdmin();}
+   if(adminMode&&shopSession?.role==="admin"&&shopScope?.members===true&&event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();return void goUnifiedAdmin();}
    if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||
       adminMode||storeRoute||shopSession?.role!=="member"||!continuation)return;
    event.preventDefault();

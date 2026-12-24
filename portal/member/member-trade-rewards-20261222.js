@@ -49,9 +49,11 @@
     }
   }
   for (const pane of panes) el("memberTab"+pane).onclick = () => openPane(pane);
+  let campaignRead=0;
   async function loadOwnCampaigns(){
     if(!session||!eligible){el("campaign-benefits").textContent="会员审核通过后可查看当前活动。";return;}
-    const id=version,wallet=address;
+    const id=version,wallet=address,loginSession=session,read=++campaignRead;
+    const current=()=>read===campaignRead&&id===version&&wallet===address&&loginSession===session&&eligible&&Date.now()<deadline;
     const active=el("campaign-benefits"), rewards=el("campaign-own-rewards"), notices=el("campaign-notices");
     const labels={signup:"注册奖励",invite:"邀请奖励"};
     const textNode=value=>{const p=document.createElement("p");p.textContent=value;return p;};
@@ -61,18 +63,34 @@
       await check(id);
       const d=await post("wallet-member",{action:"member_reward_campaign",session});
       await check(id);
-      if(version!==id||address!==wallet||!session||!eligible)return;
-      if(!Array.isArray(d.active)||!Array.isArray(d.entries))throw Error();
+      if(!current())return;
+      if(!Array.isArray(d.active)||!Array.isArray(d.entries)||d.entries.length>50)throw Error();
       active.replaceChildren(...(d.active.length?d.active.map(c=>textNode(labels[c.kind]+" · "+c.title+"：每位 "+amount(c.amount)+" SO（审核通过后符合条件，有效至北京时间 "+timeCN(c.endsAt)+"）")):[textNode("目前没有进行中的奖励活动。")]));
-      rewards.replaceChildren(...d.entries.map(e=>textNode(labels[e.kind]+" · "+amount(e.amount)+" SO · "+(e.reportedAt?"管理员已登记发放 · "+e.txHash:"待管理员发放"))));
+      const seen=new Set(),rows=[],events=[];
+      for(const e of d.entries){
+        if(!e||!Object.hasOwn(labels,e.kind)||typeof e.id!=="string"||!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(e.id)||seen.has(e.id)||typeof e.amount!=="string"||!/^\d+(\.\d+)?$/.test(e.amount))throw Error("FORMAT");
+        seen.add(e.id);
+        const verified=e.dispatchState==="confirmed"&&e.chainId===56&&/^0x[a-f0-9]{64}$/.test(e.chainTxHash??"")&&Number.isFinite(Date.parse(e.chainConfirmedAt));
+        const prefix=labels[e.kind]+" · "+amount(e.amount)+" SO · ";
+        if(verified){
+          const makeConfirmed=()=>{const p=textNode(prefix+"链上已确认到账 · "+timeCN(e.chainConfirmedAt)+"（北京时间） ");const link=document.createElement("a");link.href="https://bscscan.com/tx/"+e.chainTxHash;link.target="_blank";link.rel="noopener noreferrer";link.textContent="查看链上交易";p.append(link);return p;};
+          rows.push(makeConfirmed());events.push({at:Date.parse(e.chainConfirmedAt),node:makeConfirmed()});
+        }else if(e.dispatchState==="processing"||e.dispatchState==="confirmed"){
+          rows.push(textNode(prefix+"发放处理中，尚未核验到账"));
+        }else if(e.reportedAt){
+          rows.push(textNode(prefix+"管理员已登记发放 · "+e.txHash));
+          if(Number.isFinite(Date.parse(e.reportedAt)))events.push({at:Date.parse(e.reportedAt),node:textNode(labels[e.kind]+" "+amount(e.amount)+" SO，管理员已登记发放（"+timeCN(e.reportedAt)+"）。")});
+        }else rows.push(textNode(prefix+"待管理员发放"));
+      }
+      rewards.replaceChildren(...rows);
       const signupDecision={limit_reached:"本次注册环境的两次注册奖励名额已用完。会员注册和邀请权益不受影响。",unavailable:"未能确认本次注册环境，未计入注册奖励。会员注册和邀请权益不受影响。",no_campaign:"审核时没有有效的注册奖励活动。"}[d.signupEnvironmentDecision];
       if(signupDecision)rewards.append(textNode(signupDecision));
-      notices.replaceChildren(...d.entries.filter(e=>e.reportedAt).map(e=>textNode(labels[e.kind]+" "+amount(e.amount)+" SO，管理员已登记发放（"+timeCN(e.reportedAt)+"）。")));
+      notices.replaceChildren(...events.sort((a,b)=>b.at-a.at).map(x=>x.node));
     }catch(error){
-      if(version!==id||address!==wallet||!session)return;
+      if(!current())return;
       if(error.message==="wallet"){changed();return;}
       if(error.status===401){expired();return;}
-      active.replaceChildren(textNode("暂时无法查询推广活动。"));
+      active.replaceChildren(textNode("暂时无法查询推广活动。"));rewards.replaceChildren(textNode("暂时无法读取奖励记录。"));notices.replaceChildren();
     }
   }
 
@@ -361,7 +379,7 @@
     busy = false;
     balanceRead++;
     inviteRead++;
-    noticeRead++;
+    noticeRead++;campaignRead++;
     exchange?.clear();
     dailyPrice?.clear();
     showRewardNotices("");

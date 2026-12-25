@@ -19,7 +19,7 @@
   paused:"链上核验已暂停，请勿重复转账，稍后提交原哈希。",
   unavailable:"暂时无法取得两个节点一致的核验结果，请稍后提交原哈希。"
  });
- const mount=(root,mode,request,notifications,orderRoot,openOrders)=>{
+ const mount=(root,mode,request,notifications,orderRoot,openOrders,readPilot)=>{
   if(!root)return {clear(){},refresh(){}};
   const admin=mode==="admin", summary=node("p"), items=node("div"), controls=node("div");
   const orderSummary=node("p");
@@ -36,11 +36,11 @@
   async function refresh(){
    const g=++generation;summary.textContent="正在读取…";sayOrders("正在读取订单…");
    try{
-    const [rows,settings,offers]=await Promise.all([request(admin?"queue":"mine",{}),request(admin?"settings":"available",{}),request(admin?"offers_admin":"offers",{})]);
+    const [rows,settings,offers,pilot]=await Promise.all([request(admin?"queue":"mine",{}),request(admin?"settings":"available",{}),request(admin?"offers_admin":"offers",{}),!admin&&readPilot?Promise.resolve().then(readPilot).catch(()=>false):false]);
     if(g!==generation)return;
     if(!Array.isArray(rows)||!Array.isArray(settings)||!Array.isArray(offers))throw Error("data");
     items.replaceChildren();controls.replaceChildren();notifications?.replaceChildren();
-    summary.textContent=admin?"待核对来款："+rows.filter(x=>x.state==="review").length+" 笔":(settings.length?"充值报价仅供预览，自动结算尚未开放，请勿转账。":"暂未开放新充值。请勿转币。");
+    summary.textContent=admin?"待核对来款："+rows.filter(x=>x.state==="review").length+" 笔":(pilot===true?"仅开放此次 0.1 USDT → 0.1 SO 正式验收；确认后生成唯一订单。":settings.length?"充值报价仅供预览，自动结算尚未开放，请勿转账。":"暂未开放新充值。请勿转币。");
     if(admin){
      for(const asset of ["USDT","USDC","BNB"]){
       for(const prior of settings.filter(s=>s.asset===asset))controls.append(node("p",asset+" · "+chains[prior.chain_id]+" · "+(prior.enabled?"已开放":"已关闭")+" · "+prior.receiver));
@@ -107,9 +107,12 @@
         };
         const calculate=()=>{
          const q=quote(); preview.textContent=q?"预计充值 "+q.expected_so+" SO":"请选择付款网络并输入有效金额（部分网络最多支持 6 位小数）。";
-         go.disabled=true;
+         go.disabled=!(pilot===true&&offer.asset==="USDT"&&q?.chain===56&&q.amount==="0.1"&&q.expected_so==="0.1");
         };
-        const go=node("button","充值暂未开放");go.type="button";go.disabled=true;action.append(go);
+        const go=button(pilot===true&&offer.asset==="USDT"?"确认单笔充值":"充值暂未开放",async(g)=>{
+         const q=quote();if(pilot!==true||offer.asset!=="USDT"||q?.chain!==56||q.amount!=="0.1"||q.expected_so!=="0.1"||!readPilot||!(await readPilot()))return;
+         if(confirm("仅本次验收：BNB Chain 主网付 0.1 USDT，得 0.1 SO。现在只生成唯一订单，不会自动扣款。"))await update("accept_amount",{asset:offer.asset,offer:offer.id,key,...q},g);
+        },action);
         amount.oninput=choice.onchange=calculate;calculate();
        }
       }

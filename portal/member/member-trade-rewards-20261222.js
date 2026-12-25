@@ -340,10 +340,17 @@
   el("retrySo").onclick = readSo;
   let provider, timer, session, address, deadline;
   let token = "", version = 0, busy = false;
+  async function readRechargePilot(){
+    if(!eligible||!session||address!=="0xbbbd8374d256117bcd2302426d8d4eb194ddea0d"||Date.now()>=deadline)return false;
+    const current=version,s=session;await check(current);
+    const x=await post("wallet-member",{action:"member_recharge_pilot_status",session:s});
+    await check(current);
+    return current===version&&s===session&&eligible&&Date.now()<deadline&&x?.result?.enabled===true&&x.result.asset==="USDT"&&x.result.chain===56&&x.result.amount==="0.1"&&x.result.so==="0.1";
+  }
   const exchange=window.SiduoManualExchange?.mount(el("manual-exchange"),"member",async(op,data)=>{
     const current=version, currentSession=session;
     if(!eligible||!session||Date.now()>=deadline)throw Object.assign(Error("login"),{status:401});
-    if(op==="accept_amount"||op==="accept_offer")throw Object.assign(Error("recharge_closed"),{status:409});
+    if(op==="accept_offer"||(op==="accept_amount"&&(!(await readRechargePilot())||data?.asset!=="USDT"||data?.chain!==56||data?.amount!=="0.1"||data?.expected_so!=="0.1")))throw Object.assign(Error("recharge_closed"),{status:409});
     const result=await post("wallet-member",{action:"manual_exchange",session:currentSession,op,data});
     if(current!==version||currentSession!==session||!eligible||Date.now()>=deadline)throw Error("wallet");
     return result.result;
@@ -352,7 +359,7 @@
     if(refreshNeeded)openPane("Orders");
     else pickPane("Orders");
     el("memberTabOrders").focus();
-  });
+  },readRechargePilot);
 
   const dailyPrice=window.SiduoDailyPrice?.mount(el("member-so-price"),{read:async()=>{
     const id=version,currentSession=session;

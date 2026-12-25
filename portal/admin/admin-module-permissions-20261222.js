@@ -852,11 +852,14 @@
       const verified=d=>d&&d.chain_id===56&&addr.test(d.contract)&&hash.test(d.tx_hash)&&addr.test(d.owner)&&addr.test(d.reviewer)&&d.verification==="dual_finalized"&&d.closed_at_observation===true&&d.so_raw_at_observation==="0"&&Number.isInteger(d.block)&&d.block>0&&Number.isFinite(Date.parse(d.observed_at))&&Number.isFinite(Date.parse(d.expires_at))&&d.max_job_so===10&&d.max_batch_so===20&&d.max_day_so===50&&d.max_lifetime_so===100;
       if(!r.pools.every(p=>verified(p.deployment))||new Set(r.pools.map(p=>p.deployment.contract)).size!==2)throw Error("UNVERIFIED");
       const time=t=>new Intl.DateTimeFormat("zh-CN",{timeZone:"Asia/Shanghai",dateStyle:"medium",timeStyle:"medium",hour12:false}).format(new Date(t));
-      status.textContent="两套主网合约已通过双节点部署核验。正式充值地址尚未配置；下列余额为验收时快照，并非实时余额。";
+      const registered=r.pools.every(p=>p.accounting_registered===true&&p.low_balance_so===10&&Number.isInteger(p.first_valid_block)&&p.first_valid_block>p.deployment.block);
+      if(!registered&&r.pools.some(p=>p.accounting_registered===true))throw Error("REGISTRATION_MISMATCH");
+      status.textContent=registered?"两套主网合约已完成内部账务登记，保持关闭；充值和自动结算尚未开放。下列余额为验收时快照，并非实时余额。":"两套主网合约已通过双节点部署核验。正式充值地址尚未配置；下列余额为验收时快照，并非实时余额。";
       for(const [kind,title,description] of [["reward","SO 奖励商户结算池","注册、邀请、交易贡献消费奖励的商户结算资金；会员奖励额度不直接兑换。"],["exchange","SO 兑换储备池","仅用于兑入 SO 的独立储备；非 USDT/USDC 兑出储备。"]]){
-        const d=r.pools.find(p=>p.kind===kind).deployment;
+        const entry=r.pools.find(p=>p.kind===kind),d=entry.deployment;
         const article=node("article","");
         article.append(node("h3",title),node("p",description),node("p","部署状态：已核验 · 验收时关闭"),node("p","资金来源钱包尾号："+d.owner.slice(-4).toUpperCase()+" · 审核钱包尾号："+d.reviewer.slice(-4).toUpperCase()),node("p","主网合约地址（仅查验，非充值地址）："+d.contract),node("p","验收时余额：0 SO · "+time(d.observed_at)),node("p","单笔 ≤10 SO；单批 ≤20 SO；每日 ≤50 SO；总额 ≤100 SO"),node("p","合约有效期至："+time(d.expires_at)),node("p","正式收款地址：未配置 · 核验充值记录：0 笔"));
+        if(registered)article.append(node("p","内部账务：已登记 · 低余额提示阈值 10 SO"),node("p","账务归属起始区块："+entry.first_valid_block+"（此前入账不自动认领）"));
         const link=node("a","查看部署凭证");link.href="https://bscscan.com/tx/"+d.tx_hash;link.target="_blank";link.rel="noopener noreferrer";article.append(link);host.append(article);
       }
       host.append(node("p","只读验收记录。尚未开放充值、转账、提现或自动发放；请勿向上述合约转账。"));

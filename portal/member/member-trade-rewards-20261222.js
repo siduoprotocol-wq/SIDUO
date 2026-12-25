@@ -39,7 +39,7 @@
   const fields = ["account", "reviewStatus", "submittedAt", "reviewedAt"];
   const names = {pending:"等待审核", approved:"已通过审核", rejected:"未通过审核", paid:"已标记发放"};
   const date = value => value ? new Date(value).toLocaleString("zh-CN", {hour12:false}) : "尚未审核";
-  const panes = ["Profile","Assets","Orders","Rewards","Invites","Rights","Messages","Security"];
+  const panes = ["Profile","Assets","Recharge","Orders","Rewards","Invites","Rights","Messages","Security"];
   function pickPane(name) {
     if (!panes.includes(name)) return;
     for (const pane of panes) {
@@ -201,6 +201,7 @@
   el("trade-member-refresh").onclick=()=>void loadOwnTradeRewards();
 
   function openPane(name) {
+    if(name==="Recharge"&&(!session||!eligible||Date.now()>=deadline))return;
     pickPane(name);
     if(name==="Rewards")void loadOwnTradeRewards();
     if(name==="Assets"||name==="Rewards")void readCredit();
@@ -209,7 +210,7 @@
     if(name==="Messages")void readOfficialAnnouncements();
     if(name==="Invites")void readInvitations();
     if(name==="Messages"||name==="Rewards")void readRewardNotices();
-    if((name==="Messages"||name==="Assets"||name==="Orders")&&session&&eligible)void exchange?.refresh();
+    if((name==="Messages"||name==="Recharge"||name==="Orders")&&session&&eligible)void exchange?.refresh();
     if(name==="Assets"&&session&&eligible)void dailyPrice?.load();
   }
   let noticeRead=0;
@@ -342,6 +343,7 @@
   const exchange=window.SiduoManualExchange?.mount(el("manual-exchange"),"member",async(op,data)=>{
     const current=version, currentSession=session;
     if(!eligible||!session||Date.now()>=deadline)throw Object.assign(Error("login"),{status:401});
+    if(op==="accept_amount"||op==="accept_offer")throw Object.assign(Error("recharge_closed"),{status:409});
     const result=await post("wallet-member",{action:"manual_exchange",session:currentSession,op,data});
     if(current!==version||currentSession!==session||!eligible||Date.now()>=deadline)throw Error("wallet");
     return result.result;
@@ -372,8 +374,9 @@
     issue.disabled = busy || !session || !eligible;
     el("memberInvite").hidden = !session || !eligible;
     if(el("manual-exchange"))el("manual-exchange").hidden=!session||!eligible;
+    el("memberTabRecharge").hidden=!session||!eligible;
     el("memberTabOrders").hidden=!session||!eligible;
-    if((!session||!eligible)&&!el("memberPaneOrders").hidden)pickPane("Profile");
+    if((!session||!eligible)&&(!el("memberPaneOrders").hidden||!el("memberPaneRecharge").hidden))pickPane("Profile");
     const shop = el("memberShop");
     if (shop) shop.hidden = !session || !eligible;
     el("memberInviteShortcut").hidden = !session || !eligible;

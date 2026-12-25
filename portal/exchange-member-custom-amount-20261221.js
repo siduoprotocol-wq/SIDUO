@@ -40,7 +40,7 @@
     if(g!==generation)return;
     if(!Array.isArray(rows)||!Array.isArray(settings)||!Array.isArray(offers))throw Error("data");
     items.replaceChildren();controls.replaceChildren();notifications?.replaceChildren();
-    summary.textContent=admin?"待核对来款："+rows.filter(x=>x.state==="review").length+" 笔":(settings.length?"先看当天报价。只有确认兑换后才会生成订单。":"暂未开放新申请。请勿转币。");
+    summary.textContent=admin?"待核对来款："+rows.filter(x=>x.state==="review").length+" 笔":(settings.length?"充值报价仅供预览，自动结算尚未开放，请勿转账。":"暂未开放新充值。请勿转币。");
     if(admin){
      for(const asset of ["USDT","USDC","BNB"]){
       for(const prior of settings.filter(s=>s.asset===asset))controls.append(node("p",asset+" · "+chains[prior.chain_id]+" · "+(prior.enabled?"已开放":"已关闭")+" · "+prior.receiver));
@@ -70,7 +70,7 @@
      }
     }else{
      const listed=offers.filter(o=>settings.includes(o.asset));
-     const board=node("section"), title=node("h3","今日兑换价格表");
+     const board=node("section"), title=node("h3","今日充值价格表");
      title.id="exchange-offers-title";board.setAttribute("aria-labelledby",title.id);
      board.append(title);controls.append(board);
      if(!listed.length)board.append(node("p",settings.length?"管理员暂未发布报价，请勿转币。":"暂无开放币种。"));
@@ -106,13 +106,10 @@
          return units>0n&&amt.test(out)?{amount:decimal(n),expected_so:out,chain}:null;
         };
         const calculate=()=>{
-         const q=quote(); preview.textContent=q?"可兑 "+q.expected_so+" SO":"请选择付款网络并输入有效金额（部分网络最多支持 6 位小数）。";
-         go.disabled=!q;
+         const q=quote(); preview.textContent=q?"预计充值 "+q.expected_so+" SO":"请选择付款网络并输入有效金额（部分网络最多支持 6 位小数）。";
+         go.disabled=true;
         };
-        const go=button("确认兑换",async(g)=>{const q=quote();if(!q)return;
-         if(confirm("付款网络："+chains[q.chain]+"。付 "+q.amount+" "+offer.asset+"，得 "+q.expected_so+" SO。确认后只生成订单，不会自动转账。"))
-           await update("accept_amount",{asset:offer.asset,offer:offer.id,key,...q},g);
-        },action);
+        const go=node("button","充值暂未开放");go.type="button";go.disabled=true;action.append(go);
         amount.oninput=choice.onchange=calculate;calculate();
        }
       }
@@ -193,7 +190,7 @@
     }
    }catch(e){if(g!==generation)return;items.replaceChildren();controls.replaceChildren();summary.textContent="暂时无法读取兑换记录。请勿根据旧画面转账。";sayOrders("暂时无法读取订单，请刷新重试。");}
   }
-  root.append(node("h2",admin?"SO 兑换管理":"兑换 SO"),node("p","转账由本人在钱包完成。付款是否核验以订单状态为准，本站不自动转账。"));
+  root.append(node("h2",admin?"SO 兑换管理":"自助充值报价"),node("p",admin?"转账由本人在钱包完成。付款是否核验以订单状态为准，本站不自动转账。":"当前只提供充值报价预览。正式开通后由会员在钱包确认付款。"));
   button(orderRoot?"刷新报价":"刷新兑换记录",refresh,root);root.append(summary,controls);
   if(orderRoot){
    orderRoot.append(node("h2","我的订单"),node("p","SO 兑付订单及付款状态。"),orderSummary);

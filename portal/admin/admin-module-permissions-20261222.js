@@ -158,12 +158,40 @@
     recentMore.hidden=feedItems.length<=6;
     recentMore.textContent=feedExpanded?"收起消息":"查看更多（"+feedItems.length+"条）";
   }
+  let rechargeReviewVersion=0;
+  function clearRechargeReview(){
+    rechargeReviewVersion++;el("admin-recharge-review").hidden=true;el("admin-recharge-review-list").replaceChildren();el("admin-recharge-review-state").textContent="";
+  }
+  async function refreshRechargeReview(){
+    const v=++rechargeReviewVersion,current=epoch,session=adminSession,host=el("admin-recharge-review"),state=el("admin-recharge-review-state"),list=el("admin-recharge-review-list");
+    const allowed=()=>v===rechargeReviewVersion&&current===epoch&&session===adminSession&&session?.expiresAt>Date.now()&&adminScope?.assets===true&&adminScope?.super_admin===true;
+    if(!allowed()){clearRechargeReview();return;}
+    host.hidden=false;state.textContent="正在读取已核验充值…";list.replaceChildren();
+    try{
+      const r=await dailyPriceRequest("read",{},"so_member_recharge_review");
+      if(!allowed())return;
+      if(r?.status!=="ok"||r.review_only!==true||r.payout_enabled!==false||!Array.isArray(r.pending)||r.pending.length>50||!Number.isSafeInteger(r.legacy_unverified_count)||r.legacy_unverified_count<0)throw Error("review");
+      const stages={awaiting_confirmation:"待管理员确认",awaiting_batch:"待批量结算",prepared:"已生成批次",approved:"已审核批次",completed:"已完成批次"};
+      const amount=/^[0-9]{1,18}(\.[0-9]{1,18})?$/;
+      for(const row of r.pending){
+        if(!/^0x[a-f0-9]{40}$/.test(row.member_wallet)||!/^0x[a-f0-9]{64}$/.test(row.payment_hash)||!["USDT","USDC","BNB"].includes(row.asset)||![1,56].includes(row.chain_id)||!amount.test(row.pay_amount)||!amount.test(row.so_amount)||!Object.hasOwn(stages,row.settlement_stage)||!Number.isFinite(Date.parse(row.verified_at)))throw Error("row");
+        const li=feedNode("li");li.className="admin-feed-row";
+        li.append(feedNode("time",feedTime(row.verified_at)+"（北京时间）"),feedNode("strong",stages[row.settlement_stage]+" · 会员 "+row.member_wallet.slice(-4).toUpperCase()),feedNode("p","付款 "+row.pay_amount.replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,"")+" "+row.asset+" · 应到账 "+row.so_amount.replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,"")+" SO"),feedNode("p","会员钱包："+row.member_wallet));
+        const link=feedNode("a","查看链上付款凭证");link.href=(row.chain_id===56?"https://bscscan.com/tx/":"https://etherscan.io/tx/")+row.payment_hash;link.target="_blank";link.rel="noopener noreferrer";li.append(link);
+        const button=feedNode("button","查看兑付管理");button.type="button";button.onclick=()=>el("admin-tab-payout").click();li.append(button);list.append(li);
+      }
+      state.textContent="已核验待处理 "+r.pending.length+" 笔 · 未核验旧单 "+r.legacy_unverified_count+" 笔（不可自动发放）。当前为只读验收，正式结算未开启。";
+    }catch{if(allowed()){list.replaceChildren();state.textContent="暂时无法取得充值记录，请刷新；不要重复发放。";}}
+  }
+  el("admin-recharge-review-refresh").onclick=()=>void refreshRechargeReview();
   function clearAdminFeed(){
+    clearRechargeReview();
     feedVersion++;clearInterval(feedTimer);feedTimer=undefined;feedAbort?.abort();feedAbort=undefined;
     feedItems=[];feedExpanded=false;recentList.replaceChildren();recentCounts.replaceChildren();recentStatus.textContent="";recentMore.hidden=true;recentSection.hidden=true;
   }
   async function refreshAdminFeed(){
     if(!adminSession||adminSession.expiresAt<=Date.now()||!owner||!provider||document.visibilityState==="hidden")return;
+    void refreshRechargeReview();
     const v=++feedVersion,current=epoch,session=adminSession,actor=owner,wallet=provider;
     feedAbort?.abort();const controller=new AbortController();feedAbort=controller;
     const active=()=>v===feedVersion&&current===epoch&&adminSession===session&&owner===actor&&provider===wallet&&!controller.signal.aborted;

@@ -854,6 +854,10 @@
       const time=t=>new Intl.DateTimeFormat("zh-CN",{timeZone:"Asia/Shanghai",dateStyle:"medium",timeStyle:"medium",hour12:false}).format(new Date(t));
       const registered=r.pools.every(p=>p.accounting_registered===true&&p.low_balance_so===10&&Number.isInteger(p.first_valid_block)&&p.first_valid_block>p.deployment.block);
       if(!registered&&r.pools.some(p=>p.accounting_registered===true))throw Error("REGISTRATION_MISMATCH");
+      const b=r.batch_status, validCount=n=>Number.isSafeInteger(n)&&n>=0;
+      const reward=b?.reward,exchange=b?.exchange;
+      const batchValid=b?.mode==="closed_readonly"&&b.financial_actions_enabled===false&&Number.isFinite(Date.parse(b.as_of))&&reward&&exchange&&["received_candidates","prepared","approved","paid_items"].every(k=>validCount(reward[k]))&&["confirmed_unpaid","verified_unpaid","prepared","approved","paid_items"].every(k=>validCount(exchange[k]))&&exchange.verified_unpaid<=exchange.confirmed_unpaid;
+      if(b!==undefined&&!batchValid)throw Error("BATCH_STATUS_MISMATCH");
       status.textContent=registered?"两套主网合约已完成内部账务登记，保持关闭；充值和自动结算尚未开放。下列余额为验收时快照，并非实时余额。":"两套主网合约已通过双节点部署核验。正式充值地址尚未配置；下列余额为验收时快照，并非实时余额。";
       for(const [kind,title,description] of [["reward","SO 奖励商户结算池","注册、邀请、交易贡献消费奖励的商户结算资金；会员奖励额度不直接兑换。"],["exchange","SO 兑换储备池","仅用于兑入 SO 的独立储备；非 USDT/USDC 兑出储备。"]]){
         const entry=r.pools.find(p=>p.kind===kind),d=entry.deployment;
@@ -862,6 +866,12 @@
         if(registered)article.append(node("p","内部账务：已登记 · 低余额提示阈值 10 SO"),node("p","账务归属起始区块："+entry.first_valid_block+"（此前入账不自动认领）"));
         const link=node("a","查看部署凭证");link.href="https://bscscan.com/tx/"+d.tx_hash;link.target="_blank";link.rel="noopener noreferrer";article.append(link);host.append(article);
       }
+      const batchPanel=node("section","");
+      batchPanel.append(node("h3","批量审核与结算 · 正式账务"));
+      if(batchValid){
+        batchPanel.append(node("p","已接入只读账务；审核、签名和发放仍关闭。"+time(b.as_of)),node("p","奖励商户：交付候选 "+reward.received_candidates+" · 待审 "+reward.prepared+" · 已审 "+reward.approved+" · 已发放 "+reward.paid_items),node("p","SO 兑入：到账已核验未结算 "+exchange.verified_unpaid+" · 未核验旧单 "+(exchange.confirmed_unpaid-exchange.verified_unpaid)+" · 待审 "+exchange.prepared+" · 已审 "+exchange.approved+" · 已发放 "+exchange.paid_items),node("p","关闭期间可执行批次：0。已核验候选不等于可发放，需资金、规则与正式授权。"));
+      }else batchPanel.append(node("p","批量账务暂未接入，审核与发放关闭。"));
+      host.append(batchPanel);
       host.append(node("p","只读验收记录。尚未开放充值、转账、提现或自动发放；请勿向上述合约转账。"));
     }catch(e){if(allowed())status.textContent="暂时无法确认资金池状态；请勿转账。";}
     if(allowed()){const refresh=node("button","刷新资金池状态");refresh.type="button";refresh.onclick=readFundingClosed;host.append(refresh);}

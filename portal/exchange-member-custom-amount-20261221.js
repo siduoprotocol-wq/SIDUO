@@ -40,7 +40,7 @@
     if(g!==generation)return;
     if(!Array.isArray(rows)||!Array.isArray(settings)||!Array.isArray(offers))throw Error("data");
     items.replaceChildren();controls.replaceChildren();notifications?.replaceChildren();
-    summary.textContent=admin?"待核对来款："+rows.filter(x=>x.state==="review").length+" 笔":(pilot===true?"仅开放此次 0.1 USDT → 0.1 SO 正式验收；确认后生成唯一订单。":settings.length?"充值报价仅供预览，自动结算尚未开放，请勿转账。":"暂未开放新充值。请勿转币。");
+    summary.textContent=admin?"待核对来款："+rows.filter(x=>x.state==="review").length+" 笔":(pilot?.enabled===true?"本次已开放指定充值："+pilot.amount+" "+pilot.asset+" → "+pilot.so+" SO。确认后生成唯一订单。":settings.length?"充值报价仅供预览，自动结算尚未开放，请勿转账。":"暂未开放新充值。请勿转币。");
     if(admin){
      for(const asset of ["USDT","USDC","BNB"]){
       for(const prior of settings.filter(s=>s.asset===asset))controls.append(node("p",asset+" · "+chains[prior.chain_id]+" · "+(prior.enabled?"已开放":"已关闭")+" · "+prior.receiver));
@@ -107,11 +107,11 @@
         };
         const calculate=()=>{
          const q=quote(); preview.textContent=q?"预计充值 "+q.expected_so+" SO":"请选择付款网络并输入有效金额（部分网络最多支持 6 位小数）。";
-         go.disabled=!(pilot===true&&offer.asset==="USDT"&&q?.chain===56&&q.amount==="0.1"&&q.expected_so==="0.1");
+         go.disabled=!(pilot?.enabled===true&&offer.asset===pilot.asset&&q?.chain===pilot.chain&&q.amount===pilot.amount&&q.expected_so===pilot.so);
         };
-        const go=button(pilot===true&&offer.asset==="USDT"?"确认单笔充值":"充值暂未开放",async(g)=>{
-         const q=quote();if(pilot!==true||offer.asset!=="USDT"||q?.chain!==56||q.amount!=="0.1"||q.expected_so!=="0.1"||!readPilot||!(await readPilot()))return;
-         if(confirm("仅本次验收：BNB Chain 主网付 0.1 USDT，得 0.1 SO。现在只生成唯一订单，不会自动扣款。"))await update("accept_amount",{asset:offer.asset,offer:offer.id,key,...q},g);
+        const go=button(pilot?.enabled===true&&offer.asset===pilot.asset?"确认单笔充值":"充值暂未开放",async(g)=>{
+         const q=quote(),fresh=readPilot?await readPilot():false;if(fresh?.enabled!==true||offer.asset!==fresh.asset||q?.chain!==fresh.chain||q.amount!==fresh.amount||q.expected_so!==fresh.so)return;
+         if(confirm("本次充值："+chains[fresh.chain]+" 付 "+fresh.amount+" "+fresh.asset+"，得 "+fresh.so+" SO。现在只生成唯一订单，不会自动扣款。"))await update("accept_amount",{asset:offer.asset,offer:offer.id,key,...q},g);
         },action);
         amount.oninput=choice.onchange=calculate;calculate();
        }

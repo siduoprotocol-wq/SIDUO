@@ -1,7 +1,7 @@
 (() => {
  "use strict";
  const node=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e;};
- const states={requested:"待管理员报价",quoted:"待会员付款",review:"待核对来款",confirmed:"已核对，待发 SO",sent:"SO 已发放（管理员登记）",cancelled:"已取消"};
+ const states={requested:"待管理员报价",quoted:"待会员付款",review:"待核对来款",confirmed:"待安全兑付 / 独立复核",sent:"历史发放登记",cancelled:"已取消"};
  const chains={"1":"以太坊主网（ERC‑20）","10":"OP Mainnet 主网","25":"Cronos 主网","50":"XDC 主网","56":"BNB Smart Chain 主网（BEP‑20）","130":"Unichain 主网","137":"Polygon PoS 主网","143":"Monad 主网","146":"Sonic 主网","196":"X Layer 主网","324":"ZKsync Era 主网","480":"World Chain 主网","999":"HyperEVM 主网","1329":"Sei 主网","2222":"Kava EVM 主网","2818":"Morph 主网","8217":"Kaia 主网","8453":"Base 主网","42161":"Arbitrum One 主网","42220":"Celo 主网","43114":"Avalanche C-Chain 主网","57073":"Ink 主网","59144":"Linea 主网"};
  const chainTokens={"1":{"USDT":"0xdac17f958d2ee523a2206206994597c13d831ec7","USDC":"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"},"10":{"USDC":"0x0b2c639c533813f4aa9d7837caf62653d097ff85"},"25":{"USDC":"0x3d7f2c478aafdb65542bcb44bceec05849999d2d"},"50":{"USDC":"0xfa2958cb79b0491cc627c1557f441ef849ca8eb1"},"130":{"USDC":"0x078d782b760474a361dda0af3839290b0ef57ad6"},"137":{"USDC":"0x3c499c542cef5e3811e1192ce70d8cc03d5c3359"},"143":{"USDC":"0x754704bc059f8c67012fed69bc8a327a5aafb603"},"146":{"USDC":"0x29219dd400f2bf60e5a23d13be72b486d4038894"},"196":{"USDC":"0xb6ceceab302e2e4948951ee7843fc24e92933061"},"324":{"USDC":"0x1d17cbcf0d6d143135ae902365d2e5e2a16538d4"},"480":{"USDC":"0x79a02482a880bce3f13e09da970dc34db4cd24d1"},"999":{"USDC":"0xb88339cb7199b77e23db6e890353e22632ba630f"},"1329":{"USDC":"0xe15fc38f6d8c56af07bbcbe3baf5708a2bf42392"},"2222":{"USDT":"0x919c1c267bc06a7039e03fcc2ef738525769109c"},"2818":{"USDC":"0xcfb1186f4e93d60e60a8bdd997427d1f33bc372b"},"8217":{"USDT":"0xd077a400968890eacc75cdc901f0356c943e4fdb"},"8453":{"USDC":"0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"},"42161":{"USDC":"0xaf88d065e77c8cc2239327c5edb3a432268e5831"},"42220":{"USDT":"0x48065fbbe25f71c9282ddf5e1cd6d6a887483d5e","USDC":"0xceba9300f2b948710d2653dd7b07f33a8b32118c"},"43114":{"USDT":"0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7","USDC":"0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e"},"57073":{"USDC":"0x2d270e6886d130d724215a266106e6832161eaed"},"59144":{"USDC":"0x176211869ca2b568f2a7d4ee941e073a821ee1ff"}};
  const addr=/^0x[0-9a-f]{40}$/i, hash=/^0x[0-9a-f]{64}$/i, amt=/^\d{1,18}(\.\d{1,18})?$/;
@@ -124,14 +124,17 @@
      const card=node("article");items.append(card);card.append(node("h3",o.asset+" → SO · "+states[o.state]),node("p","订单："+o.id));
      if(admin)card.append(node("p","会员钱包："+o.member));
      if(o.pay_amount!==null&&o.so_amount!==null)card.append(node("p","付款 "+o.pay_amount+" "+o.asset+"，可获 "+o.so_amount+" SO"));
-     if(o.receiver&&o.state!=="cancelled")card.append(node("p","付款网络："+(chains[o.chain_id]??"未知网络")+" · 收款钱包："+o.receiver));
-     if(o.token_contract&&o.state!=="cancelled")card.append(node("p",o.asset+" 合约："+o.token_contract));
+     if(o.receiver&&o.state!=="cancelled"&&(o.state!=="quoted"||o.verification_required===true))card.append(node("p","付款网络："+(chains[o.chain_id]??"未知网络")+" · 收款钱包："+o.receiver));
+     if(o.token_contract&&o.state!=="cancelled"&&(o.state!=="quoted"||o.verification_required===true))card.append(node("p",o.asset+" 合约："+o.token_contract));
      if(o.pay_hash)card.append(node("p","付款哈希："+o.pay_hash));
+     if(o.verification_status==="manual_unverified")card.append(node("p","历史人工申报或登记，尚未核验链上到账。请勿据此兑付或重复转账。"));
+     if(o.state==="confirmed"&&o.verification_status!=="verified")card.append(node("p","历史确认状态保留，必须独立复核，不代表已核验到账。"));
+
      if(o.verification_status==="verified")card.append(node("p","链上付款已核验，仍须管理员审核。"));
      if(o.verification_status==="pending_verification"&&o.state==="quoted")card.append(node("p","提交哈希后核验链上到账。"));
      if(Number.isSafeInteger(o.late_payment_count)&&o.late_payment_count>0)card.append(node("p","取消后已核验付款 "+o.late_payment_count+" 笔，等待人工审核。"));
      if(o.payout_hash)card.append(node("p","SO 发放哈希（BNB Smart Chain）："+o.payout_hash));
-     if(o.state==="sent"&&!admin)notifications?.append(node("li","兑换 SO 已发放（管理员登记） · "+o.so_amount+" SO · "+o.payout_hash));
+     if(o.state==="sent"&&!admin)notifications?.append(node("li","历史 SO 发放登记（非新版链上核验） · "+o.so_amount+" SO · "+o.payout_hash));
      if(admin&&o.state==="requested"){
       const pay=input(card,"付款数量","",amt),so=input(card,"SO 数量","",amt);
       button("确认报价",async(g)=>{const data={id:o.id,pay:pay(),so:so()};if(confirm("确认：会员付 "+data.pay+" "+o.asset+"，获得 "+data.so+" SO？"))await update("quote",data,g);},card);
@@ -153,7 +156,8 @@
       if(Number.isSafeInteger(o.late_manual_count)&&o.late_manual_count>0)card.append(node("p","已提交 "+o.late_manual_count+" 笔未核验凭证，等待人工复核，不代表到账。"));
      }
      if(!admin&&o.state==="quoted"){
-      if(chains[o.chain_id]&&typeof o.receiver==="string"&&addr.test(o.receiver)&&!/^0x0{40}$/i.test(o.receiver)&&typeof o.pay_amount==="string"&&amt.test(o.pay_amount)&&/[1-9]/.test(o.pay_amount)){
+      if(o.verification_required!==true)card.append(node("p","此历史人工通道暂停新付款。已付款仅提交原凭证，不要转账。"));
+      if(o.verification_required===true&&chains[o.chain_id]&&typeof o.receiver==="string"&&addr.test(o.receiver)&&!/^0x0{40}$/i.test(o.receiver)&&typeof o.pay_amount==="string"&&amt.test(o.pay_amount)&&/[1-9]/.test(o.pay_amount)){
        const panel=node("details"), title=node("summary","钱包手动付款"), status=node("p");
        status.setAttribute("role","status");
        panel.append(title,node("p","打开你用于登录的钱包，选择「发送」。本站不会打开交易确认，也不会自动扣款。"),
@@ -174,17 +178,17 @@
        card.append(panel);
       }
       card.append(node("p","如果已经转过账，请填写已有交易的哈希，不要再转一次。"));
-      if(o.chain_id!==56)card.append(node("p","请在订单指定的网络付款。转账后切回 BNB Smart Chain 登录本站，再提交付款交易哈希。"));
+      if(o.verification_required===true&&o.chain_id!==56)card.append(node("p","请在订单指定的网络付款。转账后切回 BNB Smart Chain 登录本站，再提交付款交易哈希。"));
       const tx=input(card,"付款交易哈希","",hash);
-      button(o.verification_required===true?"核验付款并通知管理员":"已付款，通知管理员",g=>update("report",{id:o.id,hash:tx()},g),card);
+      button(o.verification_required===true?"核验付款并通知管理员":"提交此前付款凭证（未核验）",g=>update("report",{id:o.id,hash:tx()},g),card);
      }
      if(admin&&o.state==="review"){
+      if(o.verification_status!=="verified")card.append(node("p","仅登记付款凭证，待独立核验，不可直接确认。"));
       button("退回付款凭证",async(g)=>{if(confirm("仅在付款哈希有误时退回。会员可重新提交凭证，但不应重复转账。"))await update("return_proof",{id:o.id},g);},card);
-      button("确认来款",async(g)=>{if(confirm("请确认已核对正确网络、转出钱包、收款地址、代币和金额，且交易已成功。确认不会发 SO。"))await update("confirm",{id:o.id},g);},card);
+      if(o.verification_status==="verified")button("确认来款",async(g)=>{if(confirm("请确认已核对正确网络、转出钱包、收款地址、代币和金额，且交易已成功。确认不会发 SO。"))await update("confirm",{id:o.id},g);},card);
      }
      if(admin&&o.state==="confirmed"){
-      const tx=input(card,"SO 发放交易哈希（BNB Smart Chain）","",hash);
-      button("SO 已发放，通知会员",async(g)=>{const h=tx();if(confirm("请确认已手动转出 "+o.so_amount+" SO 至 "+o.member+"。此操作只登记并通知，不会再次转账。"))await update("sent",{id:o.id,hash:h},g);},card);
+      card.append(node("p",o.verification_status==="verified"?"已核验，等待安全 SO 出款通道。尚未开放出款，请勿手动转账。":"历史人工凭证待独立复核；禁止凭原登记直接发放 SO。"));
      }
     }
    }catch(e){if(g!==generation)return;items.replaceChildren();controls.replaceChildren();summary.textContent="暂时无法读取兑换记录。请勿根据旧画面转账。";sayOrders("暂时无法读取订单，请刷新重试。");}

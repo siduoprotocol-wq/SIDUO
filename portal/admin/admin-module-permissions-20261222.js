@@ -379,9 +379,9 @@
       }
       else if(manual){
         if(result?.recipient!==row.inviter_wallet || !["not_reported","reported","already_verified","campaign_managed"].includes(result?.state))throw new Error();
-        article.button.hidden=result.state!=="not_reported";
+        article.button.hidden=true;
         if(result.state==="reported"&&!Number.isFinite(Date.parse(result.reportedAt)))throw new Error();
-        article.notice.textContent=({reported:"已登记并通知会员 · "+(result.reportedAt?new Date(result.reportedAt).toLocaleString("zh-CN"):""),already_verified:"已有发放记录，无需重复登记",campaign_managed:"此笔奖励请到「推广活动」查看和登记。",not_reported:"未登记。请先在自己的钱包转账。" })[result.state];
+        article.notice.textContent=({reported:"历史登记通知（非链上到账证明） · "+(result.reportedAt?new Date(result.reportedAt).toLocaleString("zh-CN"):""),already_verified:"已有发放记录，无需重复登记",campaign_managed:"此笔奖励请到「推广活动」查看。",not_reported:"待独立核验。请勿手工转账或登记发放。" })[result.state];
         if(action==="manual_reward_notice")say(article.notice.textContent);
       }
       else if (action === "member_directory") showMembers(result);
@@ -550,15 +550,7 @@
     }
     for(const e of data.entries){
       const row=campaignLine(campaignType[e.kind]+" · "+soAmount(e.amount)+" SO · "+e.recipient+" · "+(e.reported_at?"管理员已登记 "+timeCN(e.reported_at)+" · 交易编号 "+e.tx_hash:"待发放"));
-      if(!e.reported_at){
-        const tx=document.createElement("input");tx.placeholder="填入已完成转账的交易编号";tx.setAttribute("aria-label","已完成转账的交易编号");tx.maxLength=66;
-        row.append(" ",tx,buttonOf("登记发放并通知",()=>{
-          const txHash=tx.value.trim().toLowerCase();
-          if(!/^0x[0-9a-f]{64}$/.test(txHash)){campaignStatus.textContent="请填写有效交易编号；尚未转账不要登记。";return;}
-          if(confirm("确认已向 "+e.recipient+" 手动转账 "+soAmount(e.amount)+" SO，并通知会员？"))
-            changeCampaign("report",{id:e.id,recipient:e.recipient,txHash});
-        }));
-      }
+      if(!e.reported_at)row.append(" · 等待独立链上发放核验；暂不开放手工登记或转账。");
       entries.append(row);
     }
     el("campaign-list").replaceChildren(rules.childNodes.length?rules:campaignLine("暂无活动。"));

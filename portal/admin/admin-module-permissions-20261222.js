@@ -844,9 +844,35 @@
     finally{adminSwitchBusy=false;}
   }
 
-  const sections={permissions:"admin-permissions","trade-rewards":"admin-trade-rewards",tiers:"admin-tiers",announcements:"admin-announcements",campaigns:"admin-campaigns",members:"admin-member-section",payout:"manual-exchange","so-price":"admin-so-price","wallet-stats":"wallet-stats"};
+
+  let fundingSerial=0;
+  async function readFundingClosed(){
+    const serial=++fundingSerial,current=epoch,session=adminSession,host=el("admin-funding");
+    const allowed=()=>serial===fundingSerial&&current===epoch&&session===adminSession&&session?.expiresAt>Date.now()&&adminScope?.assets===true&&adminScope?.super_admin===true&&!host.hidden;
+    if(!allowed())return;
+    const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
+    host.replaceChildren(node("h2","SO 资金管理"),node("p","奖励池与兑付储备独立管理；当前为关闭只读版。"));
+    const status=node("p","正在读取正式资金池状态…");status.setAttribute("role","status");host.append(status);
+    try{
+      const r=await dailyPriceRequest("read",{},"so_funding_status");if(!allowed())return;
+      if(r?.status!=="ok"||r.closed!==true||!Array.isArray(r.pools)||r.pools.length!==2||!["reward","exchange"].every(k=>r.pools.some(p=>p.kind===k&&p.configured===false&&p.recharge_count===0&&p.balance_verified===false)))throw Error("CLOSED");
+      status.textContent="已核对正式账务设置：两个资金池均未配置，不代表链上余额为零。";
+      for(const [kind,title,description] of [["reward","SO 奖励池","注册、邀请、交易奖励专用。"],["exchange","SO 兑换储备池","会员兑换业务独立资金储备。"]]){
+        const article=node("article","");article.append(node("h3",title),node("p",description),node("p","收款地址：未配置"),node("p","链上余额：未核验"),node("p","已核验充值记录：0 笔"));host.append(article);
+      }
+      host.append(node("p","尚未开放充值、转账、提现或自动发放。请勿向未核实地址转账。"));
+    }catch(e){if(allowed())status.textContent="暂时无法确认资金池状态；请勿转账。";}
+    if(allowed()){const refresh=node("button","刷新资金池状态");refresh.type="button";refresh.onclick=readFundingClosed;host.append(refresh);}
+  }
+  el("admin-tab-funding").onclick=()=>{
+    if(!scopeCan("funding")||!adminSession||adminSession.expiresAt<=Date.now())return;
+    showSection("funding");void readFundingClosed();
+  };
+
+  const sections={funding:"admin-funding",permissions:"admin-permissions","trade-rewards":"admin-trade-rewards",tiers:"admin-tiers",announcements:"admin-announcements",campaigns:"admin-campaigns",members:"admin-member-section",payout:"manual-exchange","so-price":"admin-so-price","wallet-stats":"wallet-stats"};
   function showSection(selected){
     if(adminScope&&!scopeCan(selected))selected="none";
+    if(selected!=="funding"){fundingSerial++;el("admin-funding").replaceChildren();}
     for(const [key,panel] of Object.entries(sections)){
       el(panel).hidden=key!==selected;
       el("admin-tab-"+key).setAttribute("aria-pressed",String(key===selected));
@@ -868,6 +894,7 @@
   const permissionHost=el("permission-list"),permissionStatus=el("permission-status"),permissionAudit=el("permission-audit");
   let permissionRows=[],permissionBusy=false,permissionVersion=0;
   function scopeCan(section){
+    if(section==="funding")return adminScope?.assets===true&&adminScope?.super_admin===true;
     if(!adminScope)return true;
     if(["members","tiers","wallet-stats"].includes(section))return adminScope.members;
     if(["payout","so-price","trade-rewards","campaigns"].includes(section))return adminScope.assets;
@@ -904,6 +931,7 @@
     el("admin-scope-label").textContent="";
     for(const area of document.querySelectorAll(".unified-area"))area.hidden=false;
     for(const b of document.querySelectorAll(".unified-area button"))b.hidden=false;
+    fundingSerial++;el("admin-tab-funding").hidden=true;el("admin-funding").hidden=true;el("admin-funding").replaceChildren();
   }
   function permissionNode(tag,text){const n=document.createElement(tag);n.textContent=text;return n;}
   function permissionSelect(row){el("permission-wallet").value=row.wallet;el("permission-members").checked=row.members;el("permission-mall").checked=row.mall;permissionStatus.textContent="编辑 "+row.wallet.slice(-4)+" 的普通管理员权限"; }
@@ -945,3 +973,4 @@
   say("请使用已授权的管理员钱包。");
   void restoreUnifiedAdmin();
 })();
+

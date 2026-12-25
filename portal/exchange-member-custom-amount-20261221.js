@@ -145,7 +145,12 @@
        card.append(node("p","如果此前已转账，请提交原交易哈希供核验，确认后进入独立人工审核，不自动兑付或退款。"));
        const late=input(card,"此前付款交易哈希","",hash);
        button("核验取消前后到账",g=>update("report",{id:o.id,hash:late()},g),card);
-      }else card.append(node("p","如果之前已经转账，请把订单编号和交易哈希交给管理员核对。"));
+       }else {
+       card.append(node("p","如果之前已经转账，只提交原交易哈希供管理员独立核对，不要重复转账。此操作不会标记已到账或自动发放SO。"));
+       const late=input(card,"此前付款交易哈希","",hash);
+       button("提交取消前后付款凭证",g=>update("report",{id:o.id,hash:late()},g),card);
+      }
+      if(Number.isSafeInteger(o.late_manual_count)&&o.late_manual_count>0)card.append(node("p","已提交 "+o.late_manual_count+" 笔未核验凭证，等待人工复核，不代表到账。"));
      }
      if(!admin&&o.state==="quoted"){
       if(chains[o.chain_id]&&typeof o.receiver==="string"&&addr.test(o.receiver)&&!/^0x0{40}$/i.test(o.receiver)&&typeof o.pay_amount==="string"&&amt.test(o.pay_amount)&&/[1-9]/.test(o.pay_amount)){

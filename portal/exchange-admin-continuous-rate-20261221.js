@@ -105,23 +105,26 @@
      if(o.token_contract&&o.state!=="cancelled")card.append(node("p",o.asset+" 合约："+o.token_contract));
      if(o.pay_hash)card.append(node("p","付款哈希："+o.pay_hash));
      if(o.verification_status==="verified")card.append(node("p","双节点链上付款已核验，待人工审核。"));
-     if(admin&&Number.isSafeInteger(o.late_payment_count)&&o.late_payment_count>0){
+     if(admin&&((Number.isSafeInteger(o.late_payment_count)&&o.late_payment_count>0)||(Number.isSafeInteger(o.late_manual_count)&&o.late_manual_count>0))){
       const detail=node("div");
-      card.append(node("p","取消后已核验付款 "+o.late_payment_count+" 笔 · 独立人工审核"));
+      card.append(node("p","取消后已核验付款 "+(o.late_payment_count??0)+" 笔 · 未核验申报 "+(o.late_manual_count??0)+" 笔 · 独立人工审核"));
       button("查看异常到账",async(g)=>{
        const records=await request("late_payments",{id:o.id});
        if(g!==generation)return;
        detail.replaceChildren();
        if(!Array.isArray(records))throw Error("data");
        for(const r of records){
-        if(r.order_id!==o.id||!hash.test(r.hash)||r.status!=="manual_review")continue;
+        if(r.order_id!==o.id||!hash.test(r.hash)||!["manual_review","manual_unverified"].includes(r.status))continue;
         const hashLine=node("p","交易哈希："+r.hash);hashLine.style.overflowWrap="anywhere";
-        detail.append(node("p","网络："+(chains[r.chain_id]??"未知网络")+" · 登记时间："+new Date(r.seen_at).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai"})),hashLine,node("p","待人工处理；不能直接发 SO 或自动退款。"));
+        detail.append(node("p","网络："+(chains[r.chain_id]??"未知网络")+" · 登记时间："+new Date(r.seen_at).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai"})),hashLine,node("p",r.status==="manual_unverified"?"仅会员申报，尚未核验；不能直接发 SO 或自动退款。":"已核验，待人工处理；不能直接发 SO 或自动退款。"));
        }
       },card);card.append(detail);
      }
      if(o.payout_hash)card.append(node("p","SO 发放哈希（BNB Smart Chain）："+o.payout_hash));
      if(o.state==="sent"&&!admin)notifications?.append(node("li","兑换 SO 已发放（管理员登记） · "+o.so_amount+" SO · "+o.payout_hash));
+     if(admin&&o.can_admin_cancel===true&&["requested","quoted"].includes(o.state)){
+      button("取消未付款订单",async(g)=>{if(confirm("确认该订单尚未付款、也没有待核验凭证？取消后保留记录和审计时间。已转账的订单请勿取消；如迟到付款，将单独审核。"))await update("admin_cancel",{id:o.id},g);},card);
+     }
      if(admin&&o.state==="requested"){
       const pay=input(card,"付款数量","",amt),so=input(card,"SO 数量","",amt);
       button("确认报价",async(g)=>{const data={id:o.id,pay:pay(),so:so()};if(confirm("确认：会员付 "+data.pay+" "+o.asset+"，获得 "+data.so+" SO？"))await update("quote",data,g);},card);

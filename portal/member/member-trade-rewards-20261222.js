@@ -65,7 +65,7 @@
       await check(id);
       if(!current())return;
       if(!Array.isArray(d.active)||!Array.isArray(d.entries)||d.entries.length>50)throw Error();
-      active.replaceChildren(...(d.active.length?d.active.map(c=>textNode(labels[c.kind]+" · "+c.title+"：每位 "+amount(c.amount)+" SO（审核通过后符合条件，有效至北京时间 "+timeCN(c.endsAt)+"）")):[textNode("目前没有进行中的奖励活动。")]));
+      active.replaceChildren(...(d.active.length?d.active.map(c=>textNode(labels[c.kind]+" · "+c.title+"：每位 "+amount(c.amount)+" SO消费额度（审核通过后符合条件，有效至北京时间 "+timeCN(c.endsAt)+"）")):[textNode("目前没有进行中的奖励活动。")]));
       const seen=new Set(),rows=[],events=[];
       for(const e of d.entries){
         if(!e||!Object.hasOwn(labels,e.kind)||typeof e.id!=="string"||!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(e.id)||seen.has(e.id)||typeof e.amount!=="string"||!/^\d+(\.\d+)?$/.test(e.amount))throw Error("FORMAT");
@@ -80,7 +80,7 @@
         }else if(e.reportedAt){
           rows.push(textNode(prefix+"管理员已登记发放 · "+e.txHash));
           if(Number.isFinite(Date.parse(e.reportedAt)))events.push({at:Date.parse(e.reportedAt),node:textNode(labels[e.kind]+" "+amount(e.amount)+" SO，管理员已登记发放（"+timeCN(e.reportedAt)+"）。")});
-        }else rows.push(textNode(prefix+"待管理员发放"));
+        }else rows.push(textNode(prefix+"待核对资格；新奖励按消费额度记账，历史记录不自动补发"));
       }
       rewards.replaceChildren(...rows);
       const signupDecision={limit_reached:"本次注册环境的两次注册奖励名额已用完。会员注册和邀请权益不受影响。",unavailable:"未能确认本次注册环境，未计入注册奖励。会员注册和邀请权益不受影响。",no_campaign:"审核时没有有效的注册奖励活动。"}[d.signupEnvironmentDecision];
@@ -188,14 +188,14 @@
       const result=(await post("wallet-trade-rewards",{op:"member_read",session:token})).result;
       await check(id);if(!active())return;
       if(!result||!Array.isArray(result.entries)||result.entries.length>100)throw Error("FORMAT");
-      const labels={pending:"待审核 · 尚未发放",approved:"审核通过 · 尚未发放",rejected:"未通过审核 · 不发放"};
+      const labels={pending:"待审核 · 奖励资格",approved:"审核通过 · 额度记账以独立账本为准",rejected:"未通过审核 · 不发放"};
       const rows=result.entries.map(x=>{
         if(!["buyer","seller"].includes(x.side)||!Object.hasOwn(labels,x.status)||typeof x.so_amount!=="string"||!/^[0-9]+(\.[0-9]+)?$/.test(x.so_amount)||!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x.order_id)||!Number.isFinite(Date.parse(x.created_at)))throw Error("FORMAT");
         const li=document.createElement("li");
         const amount=x.so_amount.replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,"");
-        li.textContent=(x.side==="buyer"?"买家":"卖家")+" · "+amount+" SO · "+labels[x.status]+" · 订单 "+x.order_id+" · "+new Date(x.created_at).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai",hour12:false});return li;
+        li.textContent=(x.side==="buyer"?"买家":"卖家")+" · "+amount+" SO消费额度 · "+labels[x.status]+" · 订单 "+x.order_id+" · "+new Date(x.created_at).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai",hour12:false});return li;
       });
-      list.replaceChildren(...rows);status.textContent=rows.length?"已更新。审核通过不代表链上发放。":"暂无交易贡献奖励记录。";
+      list.replaceChildren(...rows);status.textContent=rows.length?"已更新。实际消费额度以独立账本为准，不发入钱包。":"暂无交易贡献奖励记录。";
     }catch(e){if(active()){if(e.status===401){expired();return;}if(e.message==="wallet"){changed();return;}status.textContent="暂时无法查询交易贡献奖励。";}}
   }
   el("trade-member-refresh").onclick=()=>void loadOwnTradeRewards();
@@ -203,6 +203,7 @@
   function openPane(name) {
     pickPane(name);
     if(name==="Rewards")void loadOwnTradeRewards();
+    if(name==="Assets"||name==="Rewards")void readCredit();
     if(name==="Rights")void refreshSelfTiers();
     if(["Rights","Rewards","Messages"].includes(name))void loadOwnCampaigns();
     if(name==="Messages")void readOfficialAnnouncements();
@@ -273,6 +274,35 @@
     }finally{if(id===version&&read===inviteRead)el("invite-history-refresh").disabled=false;}
   }
   el("invite-history-refresh").onclick=readInvitations;
+
+  let creditRead=0;
+  function resetCredit(){
+    creditRead++;
+    for(const key of ["creditAssetBalance","creditRewardBalance"])el(key).textContent="登录后查询";
+    for(const key of ["creditAssetState","creditRewardState"])el(key).textContent="";
+    el("creditGrantHistory").replaceChildren();
+  }
+  async function readCredit(){
+    if(!eligible||!session||Date.now()>=deadline)return;
+    const read=++creditRead, id=version, loginSession=session, wallet=address;
+    const current=()=>read===creditRead&&id===version&&loginSession===session&&wallet===address&&eligible&&Date.now()<deadline;
+    const status=text=>{for(const key of ["creditAssetState","creditRewardState"])el(key).textContent=text;};
+    const balance=text=>{for(const key of ["creditAssetBalance","creditRewardBalance"])el(key).textContent=text;};
+    const fmt=raw=>{if(typeof raw!=="string"||!/^\d{1,78}$/.test(raw))throw Error("FORMAT");const digits=raw.padStart(19,"0"),fraction=digits.slice(-18).replace(/0+$/,"");return (BigInt(digits.slice(0,-18))).toString()+(fraction?"."+fraction:"");};
+    balance("正在查询…");status("");el("creditGrantHistory").replaceChildren();
+    try{
+     await check(id);const r=await post("wallet-member",{action:"member_reward_credit",session:loginSession});await check(id);
+     if(!current())return;
+     if(r?.status!=="ok"||r.redeemable!==false||r.transferable!==false||r.withdrawable!==false||!Array.isArray(r.recent)||r.recent.length>20)throw Error("FORMAT");
+     balance(fmt(r.available_raw)+" SO 消费额度");
+     status((r.auto_issue_enabled?"已启用自动记账。":"自动记账尚未启用。")+(r.credit_spending_enabled?"可用于符合条件的商品。":"消费入口尚未启用。")+"不可兑换、提现或转让。");
+     const labels={signup:"注册奖励",invite:"邀请奖励","trade-buyer":"买家交易奖励","trade-seller":"卖家交易奖励"};
+     const rows=r.recent.map(x=>{if(!Object.hasOwn(labels,x.kind)||!Number.isFinite(Date.parse(x.granted_at)))throw Error("FORMAT");const p=document.createElement("p");p.textContent=labels[x.kind]+" · "+fmt(x.amount_raw)+" SO消费额度 · "+new Date(x.granted_at).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai"});return p});
+     el("creditGrantHistory").replaceChildren(...rows);
+    }catch(e){if(current()){balance("暂无法确认");status("请稍后刷新额度，勿依据旧画面交易。");}}
+  }
+  el("refreshCredit").onclick=readCredit;
+
   let balanceRead = 0;
   const setSo = text => { el("summarySo").textContent = el("assetSo").textContent = text; };
   function balanceTimeout(promise) {
@@ -283,6 +313,7 @@
     if (!session || !address || Date.now() >= deadline) return;
     const id = version, requestId = ++balanceRead, owner = address;
     const current = () => id === version && requestId === balanceRead && session && address === owner && Date.now() < deadline;
+    void readCredit();
     setSo("正在读取…");
     el("retrySo").hidden = true;
     try {
@@ -378,6 +409,7 @@
     provider = session = address = deadline = undefined;
     busy = false;
     balanceRead++;
+    resetCredit();
     inviteRead++;
     noticeRead++;campaignRead++;
     exchange?.clear();
@@ -668,4 +700,5 @@
   // Don't start a new login CAPTCHA unless restoration fails or the user signs out.
   void restoreMember().finally(()=>{if(!mobile&&!session)loadCaptcha();});
 })();
+
 

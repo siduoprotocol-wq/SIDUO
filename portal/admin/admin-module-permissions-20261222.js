@@ -872,6 +872,38 @@
         batchPanel.append(node("p","已接入只读账务；审核、签名和发放仍关闭。"+time(b.as_of)),node("p","奖励商户：交付候选 "+reward.received_candidates+" · 待审 "+reward.prepared+" · 已审 "+reward.approved+" · 已发放 "+reward.paid_items),node("p","SO 兑入：到账已核验未结算 "+exchange.verified_unpaid+" · 未核验旧单 "+(exchange.confirmed_unpaid-exchange.verified_unpaid)+" · 待审 "+exchange.prepared+" · 已审 "+exchange.approved+" · 已发放 "+exchange.paid_items),node("p","关闭期间可执行批次：0。已核验候选不等于可发放，需资金、规则与正式授权。"));
       }else batchPanel.append(node("p","批量账务暂未接入，审核与发放关闭。"));
       host.append(batchPanel);
+      if(registered&&batchValid){
+        const panel=node("section","");
+        panel.append(node("h3","充值凭证核验（只读）"),node("p","仅查询已存在的链上凭证，不会发起转账、登记余额或开启资金池。没有凭证时请勿为了测试而转账。"));
+        const select=node("select","");select.setAttribute("aria-label","资金用途");
+        for(const [value,label] of [["reward","SO 奖励商户结算池"],["exchange","SO 兑换储备池"]]){const opt=node("option",label);opt.value=value;select.append(opt);}
+        select.value="reward";
+        const amount=node("input","");amount.type="text";amount.inputMode="decimal";amount.placeholder="凭证金额（SO）";amount.setAttribute("aria-label","凭证金额（SO）");
+        const hash=node("input","");hash.type="text";hash.placeholder="0x 开头的交易哈希";hash.autocapitalize="none";hash.spellcheck=false;hash.setAttribute("aria-label","交易哈希");
+        const check=node("button","核验已存在的凭证");check.type="button";
+        const outcome=node("p","");outcome.setAttribute("role","status");
+        let generation=0;
+        const changed=()=>{generation++;check.disabled=false;outcome.textContent="";};
+        select.onchange=amount.oninput=hash.oninput=changed;
+        check.onclick=async()=>{
+          if(!allowed()||check.disabled)return;
+          const selected=select.value,h=hash.value.trim().toLowerCase(),a=amount.value.trim();
+          if(!["reward","exchange"].includes(selected)||!/^0x[a-f0-9]{64}$/.test(h)||!/^(0|[1-9][0-9]{0,2})(\.[0-9]{1,18})?$/.test(a)){outcome.textContent="请填写完整交易哈希与准确 SO 金额。";return;}
+          const [whole,fraction=""]=a.split(".");const raw=(BigInt(whole)*10n**18n+BigInt(fraction.padEnd(18,"0"))).toString();
+          if(BigInt(raw)<=0n||BigInt(raw)>100n*10n**18n){outcome.textContent="核验范围为大于 0 且不超过 100 SO。";return;}
+          const id=++generation;check.disabled=true;outcome.textContent="正在核对两套独立节点，请稍候…";
+          try{
+            const x=await dailyPriceRequest(undefined,{data:{kind:selected,tx_hash:h,amount_raw:raw}},"so_recharge_preview");
+            if(!allowed()||id!==generation)return;
+            const proof=x?.proof;
+            if(x?.status==="verified_preview"&&x.authorized===false&&x.recording_enabled===false&&x.financial_actions_enabled===false&&proof?.kind===selected&&proof.tx_hash===h&&proof.amount_raw===raw&&proof.chain===56&&typeof proof.block_number==="string"&&/^[1-9][0-9]*$/.test(proof.block_number)){
+              outcome.textContent="双节点凭证一致，区块 "+proof.block_number+"。仅核验，尚未登记或结算。";
+            }else outcome.textContent="凭证未能核验或资金池状态不一致；不要重复转账。";
+          }catch{if(allowed()&&id===generation)outcome.textContent="核验暂不可用，请勿重复转账。";}
+          finally{if(allowed()&&id===generation)check.disabled=false;}
+        };
+        panel.append(select,amount,hash,check,outcome);host.append(panel);
+      }
       host.append(node("p","只读验收记录。尚未开放充值、转账、提现或自动发放；请勿向上述合约转账。"));
     }catch(e){if(allowed())status.textContent="暂时无法确认资金池状态；请勿转账。";}
     if(allowed()){const refresh=node("button","刷新资金池状态");refresh.type="button";refresh.onclick=readFundingClosed;host.append(refresh);}

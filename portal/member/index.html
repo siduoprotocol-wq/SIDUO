@@ -74,6 +74,19 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
 #signIn .entry-login{background:linear-gradient(135deg,#ffe088,#f8c749);color:#18243a;border:1px solid #ffde75}
 #signIn .entry-register{background:#1b2a40;color:#eef4ff;border:1px solid #526786}
 #signIn .entry-caption{text-align:center;color:#b9c5d8;font-size:13px;margin:8px 0 20px}
+/* Member entry polish: decorative only; keep open disclosure unchanged. */
+#signIn .entry-disclosure:not([open]){margin-bottom:10px}
+#signIn .entry-caption{margin:9px 0 20px;font-size:13px;line-height:1.55}
+#signIn .entry-disclosure:not([open]) .entry-login,
+#signIn .entry-register{position:relative;min-height:60px;padding-inline:48px;letter-spacing:.025em;transition:background .2s,border-color .2s,box-shadow .2s}
+#signIn .entry-disclosure:not([open]) .entry-login{background:linear-gradient(145deg,#ffe49a,#f3c45b 72%,#ebba50);border-color:#ffdf87;box-shadow:inset 0 1px #fff0be,0 5px 15px #06101e55}
+#signIn .entry-register{background:linear-gradient(145deg,#223550,#17273e);border-color:#a58a57;color:#f3e6c3;box-shadow:inset 0 1px #fff1c516,0 5px 14px #06101e45}
+#signIn .entry-disclosure:not([open]) .entry-login::before,
+#signIn .entry-register::before{content:"";position:absolute;inset-inline-start:19px;inset-block-start:50%;width:9px;height:9px;border:1px solid currentColor;opacity:.7;transform:translateY(-50%) rotate(45deg);pointer-events:none}
+#signIn .entry-disclosure:not([open]) .entry-login::after,
+#signIn .entry-register::after{content:"";position:absolute;inset-inline-end:20px;inset-block-start:50%;width:7px;height:7px;border-block-start:1px solid currentColor;border-inline-end:1px solid currentColor;opacity:.72;transform:translateY(-50%) rotate(45deg);pointer-events:none}
+@media(hover:hover){#signIn .entry-disclosure:not([open]) .entry-login:hover{box-shadow:inset 0 1px #fff0be,0 7px 18px #b3841b4d}#signIn .entry-register:hover{border-color:#d0b378;background:#253852}}
+@media(prefers-reduced-motion:reduce){#signIn .entry-disclosure:not([open]) .entry-login,#signIn .entry-register{transition:none}}
 #signIn .entry-expansion{margin:13px 0 18px}
 #signIn .entry-expansion .notice{margin-bottom:12px}
 

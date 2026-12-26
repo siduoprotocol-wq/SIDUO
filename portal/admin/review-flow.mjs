@@ -7,8 +7,11 @@ export function selectable(row){try{return UUID.test(row.id)&&A.test(row.member_
 export function ready(snapshot){return snapshot?.status==='ok'&&snapshot.review_only===false&&snapshot.payout_enabled===true&&snapshot.single_review===true;}
 export function selectRows(snapshot,ids){if(!ready(snapshot)||!Array.isArray(ids)||!ids.length||ids.length>20||new Set(ids).size!==ids.length||!Array.isArray(snapshot.pending))throw Error('closed');const rows=ids.map(id=>{const candidates=snapshot.pending.filter(r=>r.id===id);if(candidates.length!==1||!selectable(candidates[0]))throw Error('invalid');return candidates[0]});if(rows.reduce((n,r)=>n+raw(r.so_amount),0n)>2n*10n**19n)throw Error('cap');return rows;}
 export function clearCompletedIntent(snapshot,storage){
- const key='siduo:exchange-admin-prepare';try{const old=JSON.parse(storage.getItem(key));if(!old||!UUID.test(old.id)||!Array.isArray(old.orders)||!Array.isArray(snapshot?.completed))return false;
- const match=snapshot.completed.find(b=>b.id===old.id&&H.test(b.tx_hash)&&H.test(b.batch_id)&&Array.isArray(b.order_ids)&&JSON.stringify([...b.order_ids].sort())===JSON.stringify([...old.orders].sort()));if(!match)return false;storage.removeItem(key);return true;}catch{return false;}
+ const key='siduo:exchange-admin-prepare';try{const old=JSON.parse(storage.getItem(key));if(!old||!UUID.test(old.id)||!Array.isArray(old.orders)||!old.orders.length||old.orders.some(x=>!UUID.test(x))||new Set(old.orders).size!==old.orders.length)return false;
+ const same=b=>b?.id===old.id&&H.test(b.batch_id)&&Array.isArray(b.order_ids)&&JSON.stringify([...b.order_ids].sort())===JSON.stringify([...old.orders].sort());
+ const done=Array.isArray(snapshot?.completed)&&snapshot.completed.some(b=>same(b)&&H.test(b.tx_hash));
+ const closed=Array.isArray(snapshot?.closed_unpaid)&&snapshot.closed_unpaid.some(b=>same(b)&&H.test(b.closure_tx)&&H.test(b.closure_block_hash)&&b.verified_unpaid===true);
+ if(!done&&!closed)return false;storage.removeItem(key);return true;}catch{return false;}
 }
 export function buildReviewFlow({request,read,sessionActive,wallet,storage,locks,confirmRows,confirmExact,observations=createAdminObservations(),uuid=()=>crypto.randomUUID()}){
  return async(ids,displayed)=>{

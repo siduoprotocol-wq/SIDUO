@@ -5,22 +5,55 @@ const dec=v=>window.SiduoGeneralWallet.decimal(v);
 const note=e=>String(e?.message||"操作暂未确认，请核对原订单，不要重复付款。").slice(0,180);
 function button(host,label,run,out){const b=n("button",label);b.type="button";host.append(b);b.onclick=async()=>{b.disabled=true;try{await run()}catch(e){out.textContent=note(e)}finally{b.disabled=false}};return b;}
 function paymentPanel(host,{call,flow,member,alive,quote,order}){
- const card=n("article"),msg=n("p"),detail=n("p");msg.setAttribute("role","status");card.className="so-general-payment";host.append(card);const oid=quote?.order_id||order.order_id;
- card.append(n("h4","充值订单 "+oid.slice(0,8)),msg,detail);
+ const card=n("article"),msg=n("p"),detail=n("p"),step=n("p");msg.setAttribute("role","status");step.setAttribute("aria-live","polite");card.className="so-general-payment";host.append(card);const oid=quote?.order_id||order.order_id;
+ card.append(n("h4","充值订单 "+oid.slice(0,8)),msg,detail,step);
  const state=()=>alive()&&card.isConnected;
- const input=n("input"),label=n("label","原付款交易哈希 ");input.placeholder="0x…";input.autocomplete="off";label.append(input);card.append(label);
- input.value=order?.pay_hash||flow.recorded("pay",oid)||"";if(!H.test(input.value))input.value="";
- const report=async()=>{if(!H.test(input.value))throw Error("请填写钱包的原付款交易哈希。");const r=await call("verify",{order_id:oid,tx_hash:input.value.toLowerCase()});if(state())msg.textContent=r?.status==="payment_verified_waiting_admin"?"已核验到账，等待管理员审核。无需再次付款。":"尚未核验，请保留同一笔哈希。";};
- button(card,"核验原付款",report,msg);
  if(order?.state==="sent"){msg.textContent="SO 已发放，请查看钱包余额。";return;}
  if(order?.state==="review"){msg.textContent="已核验到账，等待管理员审核及自动结算。";return;}
- const actions=n("div");card.append(actions);let approve,pay;
- const refresh=async()=>{if(!quote||!state())return;const s=await flow.paymentState(quote);if(!state())return;detail.textContent="应付 "+dec(s.required)+" USDT · 钱包余额 "+dec(s.balance)+" USDT";approve.disabled=s.paid||!s.active||BigInt(s.balance)<BigInt(s.required)||s.allowance!=="0";pay.disabled=s.paid||!s.active||BigInt(s.balance)<BigInt(s.required)||s.allowance!==s.required;if(s.paid)msg.textContent="链上已付款，请提交同一哈希。";};
- const setup=()=>{
-  window.SiduoGeneralWallet.validateQuote(quote,member);
-  actions.replaceChildren();approve=button(actions,"仅授权本单金额",async()=>{const x=await flow.approve(quote);msg.textContent=x.status==="cancelled"?"已取消钱包操作。":"请刷新授权状态，不要重复提交。";await refresh()},msg);pay=button(actions,"在钱包确认付款",async()=>{const x=await flow.pay(quote);if(x.hash){input.value=x.hash;await report()}else msg.textContent="未确认新交易，请核对钱包原记录。";},msg);approve.disabled=true;pay.disabled=true;button(actions,"刷新授权和余额",refresh,msg);refresh().catch(e=>msg.textContent=note(e));
+ const primary=n("button","正在核对订单…");primary.type="button";primary.disabled=true;primary.className="so-recharge-action";primary.style.width="100%";card.append(primary);
+ const advanced=n("details"),summary=n("summary","订单异常处理（通常不需要）");advanced.append(summary);
+ advanced.append(n("p","仅在钱包已经提交付款、尚未显示到账，或需要重新核对余额及授权时使用。不要重复付款。"));
+ const input=n("input"),label=n("label","原付款交易哈希 ");input.placeholder="0x…";input.autocomplete="off";label.append(input);advanced.append(label);
+ const original=n("button","核验原付款"),refreshButton=n("button","刷新授权和余额");for(const b of [original,refreshButton]){b.type="button";advanced.append(b);}card.append(advanced);
+ let busy=false,stage="loading",verified=false,last=null;
+ const recorded=kind=>flow.recorded(kind,oid);
+ try{input.value=order?.pay_hash||recorded("pay")||"";if(!H.test(input.value))input.value="";}catch{input.value="";}
+ const present=(kind,text,label,disabled=false)=>{stage=kind;step.textContent=text;primary.textContent=label;primary.disabled=busy||disabled;original.disabled=busy||verified;refreshButton.disabled=busy||verified;};
+ const render=()=>{
+  if(!state())return;
+  if(verified){present("verified","已核验到账，等待管理员审核及自动结算。","已提交审核",true);return;}
+  if(!quote){if(order&&order.expiry>Math.floor(Date.now()/1000)+30&&!recorded("pay")){present("load","继续这笔充值订单，不会创建新订单。","继续原充值订单");}else{present("recover","报价已过期或原交易待核对；若已付款，请核验原交易。","核对原付款");}return;}
+  if(!last){present("refresh","暂未核对钱包状态；请刷新，勿重复付款。","刷新订单状态");return;}
+  const x=last,payRecord=recorded("pay"),approveRecord=recorded("approve");
+  detail.textContent="应付 "+dec(x.required)+" USDT · 钱包余额 "+dec(x.balance)+" USDT";
+  if(x.paid||payRecord||H.test(input.value)){present("recover","付款已提交或等待核验，请只核对原交易。","核对原付款");return;}
+  if(!x.active){present("refresh","付款通道或订单暂不可用，请重新核对。","刷新订单状态");return;}
+  if(BigInt(x.balance)<BigInt(x.required)){present("low","还差 "+dec((BigInt(x.required)-BigInt(x.balance)).toString())+" USDT，余额不足，不能授权或付款。","USDT 余额不足",true);return;}
+  if(x.allowance===x.required){present("pay","第 2 步 · 在钱包确认本单付款。","确认支付 "+dec(x.required)+" USDT");return;}
+  if(x.allowance==="0"&&!approveRecord){present("approve","第 1 步 · 仅授权本单金额，然后再确认付款。","授权 "+dec(x.required)+" USDT");return;}
+  if(x.allowance==="0"&&approveRecord){present("refresh","授权已提交或状态待确认，请刷新核对，不要重复授权。","刷新授权状态");return;}
+  present("refresh","钱包现有授权与本单金额不一致，请先核对钱包授权。","刷新授权状态");
  };
- if(quote)setup();else if(order&&order.expiry>Math.floor(Date.now()/1000)+30)button(actions,"读取原充值订单",async()=>{quote=await call("issue",{request_id:order.request_id,offer_id:order.offer_id,whole_so:order.whole_so});if(!state())return;setup()},msg);else msg.textContent="报价已过期；若已付款，请仅提交原交易哈希。";
+ const report=async()=>{
+  if(!H.test(input.value)){advanced.open=true;input.focus();throw Error("请填写钱包的原付款交易哈希。");}
+  const r=await call("verify",{order_id:oid,tx_hash:input.value.toLowerCase()});
+  if(!state())return;
+  if(r?.status==="payment_verified_waiting_admin"){verified=true;msg.textContent="已核验到账，等待管理员审核。无需再次付款。";advanced.open=false;}
+  else{msg.textContent="尚未核验，请保留同一笔哈希。";}
+ };
+ const refresh=async()=>{if(!quote||!state())return;last=null;const x=await flow.paymentState(quote);if(state())last=x;};
+ const run=async(fn)=>{if(busy||!state()||verified)return;busy=true;primary.disabled=original.disabled=refreshButton.disabled=true;try{await fn();}catch(e){if(state())msg.textContent=note(e);}finally{busy=false;if(state()){try{render()}catch(e){msg.textContent=note(e);primary.disabled=true;original.disabled=refreshButton.disabled=false;}}}};
+ const setup=async()=>{window.SiduoGeneralWallet.validateQuote(quote,member);await refresh();};
+ primary.onclick=()=>run(async()=>{
+  const current=stage;msg.textContent="";
+  if(current==="load"){quote=await call("issue",{request_id:order.request_id,offer_id:order.offer_id,whole_so:order.whole_so});if(!state())return;await setup();}
+  else if(current==="approve"){await refresh();if(!state()||!last)return;render();if(stage!=="approve")return;const x=await flow.approve(quote);msg.textContent=x.status==="cancelled"?"已取消钱包操作。":"已提交授权，正在核对。";await refresh();}
+  else if(current==="pay"){await refresh();if(!state()||!last)return;render();if(stage!=="pay")return;const x=await flow.pay(quote);if(x.hash){input.value=x.hash;await report()}else{msg.textContent="未确认新交易，请核对钱包原记录。";await refresh();}}
+  else if(current==="recover"){if(H.test(input.value))await report();else{advanced.open=true;input.focus();msg.textContent="如已付款，请从钱包复制原交易哈希。";}}
+  else if(current==="refresh"){await refresh();}
+ });
+ original.onclick=()=>run(report);refreshButton.onclick=()=>run(refresh);
+ if(quote)run(setup);else try{render()}catch(e){msg.textContent=note(e);primary.disabled=true;}
 }
 function mountMember(host,{status,call,flow,alive,member}){
  if(!status||status.member!==member||status.protocol!=="numbered_invoice_general"||!Array.isArray(status.orders))return;

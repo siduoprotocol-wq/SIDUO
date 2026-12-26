@@ -137,9 +137,13 @@
   const feedTabs={members:"members",exchange:"payout",campaigns:"campaigns",tiers:"tiers",announcements:"announcements"};
   function feedNode(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;}
   function feedTime(value){const date=new Date(value);if(!Number.isFinite(date.getTime()))throw Error("TIME");return new Intl.DateTimeFormat("zh-CN",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(date);}
-  function feedOpen(section){
+  function feedOpen(section,orderPrefix=null){
     if(!adminSession||adminSession.expiresAt<=Date.now())return;
     if(section==="mall"||section==="products"){void openUnifiedShop(section==="mall"?"formal":"review");return;}
+    if(section==="exchange"){
+      if(!scopeCan("payout"))return;
+      showSection("payout");void exchange?.focusPending?.(orderPrefix);return;
+    }
     const dest=feedTabs[section];if(dest)el("admin-tab-"+dest).click();
     if(section==="members")load.click();
   }
@@ -150,7 +154,7 @@
       if(item.pending){const tag=feedNode("span","待处理");tag.className="admin-feed-pending";head.append(tag);}
       const meta=feedNode("time",feedTime(item.time));meta.dateTime=new Date(item.time).toISOString();meta.className="admin-feed-time";
       row.append(meta,head,feedNode("p",item.detail));
-      if(item.pending){const go=feedNode("button","去处理");go.type="button";go.onclick=()=>feedOpen(item.section);row.append(go);}
+      if(item.pending){const go=feedNode("button","去处理");go.type="button";go.onclick=()=>feedOpen(item.section,item.section==="exchange"?(item.detail.match(/订单\s+([0-9a-f]{8})\b/i)?.[1]??null):null);row.append(go);}
       return row;
     });
     recentList.replaceChildren(...rows);
@@ -507,7 +511,7 @@
   const exchange=window.SiduoManualExchange?.mount(el("manual-exchange"),"admin",async(op,data)=>{
     const current=epoch;
     if(!adminSession||adminSession.expiresAt<=Date.now()||!owner)throw Object.assign(Error("login"),{status:401});
-    const accountOK=async()=>{const [accounts,chain]=await Promise.all([provider.request({method:"eth_accounts"}),provider.request({method:"eth_chainId"})]);if(current!==epoch||accounts?.[0]?.toLowerCase()!==owner||chain!=="0x38")throw Error("wallet");};
+    const accountOK=async()=>{const [accounts,chain]=await Promise.all([provider.request({method:"eth_accounts"}),provider.request({method:"eth_chainId"})]);if(current!==epoch||accounts?.[0]?.toLowerCase()!==owner)throw Error("wallet");if(chain!=="0x38")throw Object.assign(Error("chain"),{wrongChain:true});};
     await accountOK();
     const res=await fetch(config.endpoint+"/functions/v1/wallet-admin",{method:"POST",headers:{apikey:config.publishableKey,"Content-Type":"application/json"},
       body:JSON.stringify({action:"manual_exchange",admin:owner,session:adminSession.token,operation_nonce:crypto.randomUUID().replaceAll("-",""),op,data}),

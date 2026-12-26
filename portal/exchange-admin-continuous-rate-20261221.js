@@ -10,7 +10,9 @@
   if(!root)return {clear(){},refresh(){}};
   const admin=mode==="admin", summary=node("p"), items=node("div"), controls=node("div");
   const quoting=node("section"),receiving=node("section"),tabs=node("div");
-  let generation=0,loaded=false;
+  let generation=0,loaded=false,focusRequest=0,pendingOnly=false,orderCards=[],filterStatus=null,pendingButton=null,allButton=null;
+  const isPending=o=>["review","confirmed"].includes(o.state);
+  const applyOrderFilter=()=>{if(!admin)return;const pending=orderCards.filter(x=>x.pending).length;for(const x of orderCards)x.card.hidden=pendingOnly&&!x.pending;if(pendingButton){pendingButton.textContent="待兑付处理 "+pending;pendingButton.setAttribute("aria-pressed",String(pendingOnly));}if(allButton){allButton.textContent="全部订单 "+orderCards.length;allButton.setAttribute("aria-pressed",String(!pendingOnly));}if(filterStatus)filterStatus.textContent=pendingOnly?(pending?"仅显示待核验来款及待兑付/复核订单。":"目前没有待兑付处理订单。"):"显示全部订单（含历史记录、待报价及未付款）。";};
   const panes=[["兑付订单",items],["收款地址",receiving],["兑付报价",quoting]],tabButtons=[];
   const select=key=>{
    panes.forEach(([label,pane],i)=>{
@@ -27,8 +29,8 @@
    });
    select(0);
   }
-  const clearPanels=()=>{items.replaceChildren();controls.replaceChildren();quoting.replaceChildren();receiving.replaceChildren();};
-  const clear=()=>{generation++;loaded=false;clearPanels();summary.textContent="";notifications?.replaceChildren();if(admin)select(0);};
+  const clearPanels=()=>{orderCards=[];filterStatus=null;pendingButton=null;allButton=null;items.replaceChildren();controls.replaceChildren();quoting.replaceChildren();receiving.replaceChildren();};
+  const clear=()=>{generation++;focusRequest++;pendingOnly=false;loaded=false;clearPanels();summary.textContent="";notifications?.replaceChildren();if(admin)select(0);};
   const button=(text,fn,parent)=>{const b=node("button",text);b.type="button";parent.append(b);b.onclick=async()=>{const g=generation;b.disabled=true;try{await fn(g);}catch(e){if(g===generation)summary.textContent=e.status===403?"当前钱包没有这项权限。":e.status===409?"订单状态已变化、通道关闭或交易已登记。请刷新核对，不要重复转账。":"未能确认结果，请刷新核对，不要重复转账。";}finally{b.disabled=false;}};return b;};
   const input=(form,label,value="",validator=null)=>{
    const l=node("label",label+" "),i=node("input");i.value=value;l.append(i);form.append(l);
@@ -42,9 +44,13 @@
     if(g!==generation)return;
     if(!Array.isArray(rows)||!Array.isArray(settings)||!Array.isArray(offers))throw Error("data");
     clearPanels();notifications?.replaceChildren();
-    summary.textContent=admin?"待核对来款："+rows.filter(x=>x.state==="review").length+" 笔":(settings.length?"先看管理员报价。只有确认兑换后才会生成订单。":"暂未开放新申请。请勿转币。");
+    summary.textContent=admin?"待兑付处理："+rows.filter(isPending).length+" 笔（包含待核验来款和待独立复核）":(settings.length?"先看管理员报价。只有确认兑换后才会生成订单。":"暂未开放新申请。请勿转币。");
     if(admin){
      items.append(node("h3","兑付订单"));
+     const filters=node("div");filters.className="payout-sections";filters.setAttribute("role","group");filters.setAttribute("aria-label","订单筛选");
+     pendingButton=node("button","待兑付处理");pendingButton.type="button";pendingButton.onclick=()=>{pendingOnly=true;applyOrderFilter();};
+     allButton=node("button","全部订单");allButton.type="button";allButton.onclick=()=>{pendingOnly=false;applyOrderFilter();};
+     filterStatus=node("p");filterStatus.setAttribute("role","status");filters.append(pendingButton,allButton);items.append(filters,filterStatus);
      if(!rows.length)items.append(node("p","暂无兑付订单。"));
      const board=quoting;
      board.append(node("h3","兑付报价"),node("p","按币种发布兑换比例。会员自己填写付款数量；最新报价持续有效，直到更新或撤下。改价只影响新订单。"));
@@ -96,9 +102,11 @@
       }
      }
     }
-    for(const o of rows){
+    for(const o of (admin?[...rows].sort((a,b)=>Number(isPending(b))-Number(isPending(a))):rows)){
      if(!states[o.state]||!["USDT","USDC","BNB"].includes(o.asset))continue;
-     const card=node("article");items.append(card);card.append(node("h3",o.asset+" → SO · "+states[o.state]),node("p","订单："+o.id));
+     const card=node("article");card.style.overflowWrap="anywhere";card.style.minWidth="0";card.tabIndex=-1;
+     if(admin){orderCards.push({id:o.id,pending:isPending(o),card});if(isPending(o)){card.style.borderColor="#ffcf62";card.style.borderLeft="4px solid #ffcf62";card.style.paddingLeft="12px";card.append(node("strong","待兑付处理 · "+(o.state==="confirmed"&&o.verification_status!=="verified"?"历史订单待独立复核":"待核验/审核")));}}
+     items.append(card);card.append(node("h3",o.asset+" → SO · "+states[o.state]),node("p","订单："+o.id));
      if(o.r2_invoice===true){card.append(node("p","独立充值订单，请在充值终验审核面板操作。"));continue;}if(admin)card.append(node("p","会员钱包："+o.member));
      if(o.pay_amount!==null&&o.so_amount!==null)card.append(node("p","付款 "+o.pay_amount+" "+o.asset+"，可获 "+o.so_amount+" SO"));
      if(o.receiver&&o.state!=="cancelled")card.append(node("p","付款网络："+(chains[o.chain_id]??"未知网络")+" · 收款钱包："+o.receiver));
@@ -147,15 +155,25 @@
       card.append(node("p",o.verification_status==="verified"?"已核验，等待安全 SO 出款通道。尚未开放出款，请勿手动转账。":"历史人工凭证待独立复核；禁止凭原登记直接发放 SO。"));
      }
     }
-    loaded=true;
-   }catch(e){if(g!==generation)return;loaded=false;clearPanels();summary.textContent="暂时无法读取兑换记录。请勿根据旧画面转账。";}
+    applyOrderFilter();loaded=true;
+   }catch(e){if(g!==generation)return;loaded=false;clearPanels();summary.textContent=e?.wrongChain?"请先在管理员钱包切换到 BNB Smart Chain 后刷新。不会进行转账。":"暂时无法读取兑换记录。请勿根据旧画面转账。";}
   }
   root.append(node("h2",admin?"兑付管理":"兑换 SO"),node("p","转账由本人在钱包完成。付款是否核验以订单状态为准，本站不自动转账。"));
   if(admin)root.append(tabs);
   button(admin?"刷新兑付数据":"刷新兑换记录",refresh,root);
   summary.setAttribute("role","status");
   root.append(summary,...(admin?panes.map(([,pane])=>pane):[controls,items]));
-  return {clear,refresh,loaded:()=>loaded};
+  async function focusPending(prefix=null){
+   if(!admin)return;
+   const ticket=++focusRequest;pendingOnly=true;select(0);
+   await refresh();
+   if(ticket!==focusRequest||root.hidden)return;
+   const pending=orderCards.filter(x=>x.pending);
+   const matches=typeof prefix==="string"&&/^[0-9a-f]{8}$/i.test(prefix)?pending.filter(x=>typeof x.id==="string"&&x.id.toLowerCase().startsWith(prefix.toLowerCase())):[];
+   const target=(matches.length===1?matches[0].card:pending.length===1?pending[0].card:loaded?items:summary);
+   target.tabIndex=-1;target.focus?.({preventScroll:true});target.scrollIntoView?.({behavior:"smooth",block:"start"});
+  }
+  return {clear,refresh,focusPending,loaded:()=>loaded};
  };
  window.SiduoManualExchange=Object.freeze({mount});
 })();

@@ -137,13 +137,9 @@
   const feedTabs={members:"members",exchange:"payout",campaigns:"campaigns",tiers:"tiers",announcements:"announcements"};
   function feedNode(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;}
   function feedTime(value){const date=new Date(value);if(!Number.isFinite(date.getTime()))throw Error("TIME");return new Intl.DateTimeFormat("zh-CN",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(date);}
-  function feedOpen(section,orderPrefix=null){
+  function feedOpen(section){
     if(!adminSession||adminSession.expiresAt<=Date.now())return;
     if(section==="mall"||section==="products"){void openUnifiedShop(section==="mall"?"formal":"review");return;}
-    if(section==="exchange"){
-      if(!scopeCan("payout"))return;
-      showSection("payout");void exchange?.focusPending?.(orderPrefix);return;
-    }
     const dest=feedTabs[section];if(dest)el("admin-tab-"+dest).click();
     if(section==="members")load.click();
   }
@@ -154,7 +150,7 @@
       if(item.pending){const tag=feedNode("span","待处理");tag.className="admin-feed-pending";head.append(tag);}
       const meta=feedNode("time",feedTime(item.time));meta.dateTime=new Date(item.time).toISOString();meta.className="admin-feed-time";
       row.append(meta,head,feedNode("p",item.detail));
-      if(item.pending){const go=feedNode("button","去处理");go.type="button";go.onclick=()=>feedOpen(item.section,item.section==="exchange"?(item.detail.match(/订单\s+([0-9a-f]{8})\b/i)?.[1]??null):null);row.append(go);}
+      if(item.pending){const go=feedNode("button","去处理");go.type="button";go.onclick=()=>feedOpen(item.section);row.append(go);}
       return row;
     });
     recentList.replaceChildren(...rows);
@@ -177,11 +173,13 @@
       if(!latest())return;
       const pilot=await dailyPriceRequest("status",{},"so_member_recharge_r2_admin").catch(()=>null);
       if(!latest())return;
+      const general=await dailyPriceRequest("status",{},"so_member_recharge_general_admin").catch(()=>null);
+      if(!latest())return;
       const r=await dailyPriceRequest("read",{},"so_member_recharge_review");
       if(!latest())return;
       if(r?.status!=="ok"||!((r.review_only===true&&r.payout_enabled===false)||(r.review_only===false&&r.payout_enabled===true&&r.single_review===true))||!Array.isArray(r.pending)||r.pending.length>50||!Number.isSafeInteger(r.legacy_unverified_count)||r.legacy_unverified_count<0)throw Error("review");
-      if(rechargeReviewKey!==null&&(!probe||!pilot))return; // partial read: preserve the last valid card
-      const signature=JSON.stringify([probe?.probe_enabled===true,pilot?.phase,pilot?.order_id,pilot?.member,pilot?.order_state,pilot?.pay_hash,pilot?.payout_hash,pilot?.approval_hash,pilot?.batch_uuid,pilot?.payment_enabled,r.review_only,r.payout_enabled,r.single_review,r.legacy_unverified_count,r.pending]);
+      if(rechargeReviewKey!==null&&!general&&(!probe||!pilot))return; // partial read: preserve the last valid card
+      const signature=JSON.stringify([probe?.probe_enabled===true,pilot?.phase,pilot?.order_id,pilot?.member,pilot?.order_state,pilot?.pay_hash,pilot?.payout_hash,pilot?.approval_hash,pilot?.batch_uuid,pilot?.payment_enabled,r.review_only,r.payout_enabled,r.single_review,r.legacy_unverified_count,r.pending,general]);
       if(signature===rechargeReviewKey)return; // identical poll: preserve inputs, actions, and focus
       const flow=await import("./review-flow.mjs?v=closed-recovery-20261226");if(!latest())return;
       const ready=r.review_only===false&&r.payout_enabled===true&&r.single_review===true,selected=new Set();
@@ -195,11 +193,12 @@
       const draft=document.createDocumentFragment();
       if(probe?.probe_enabled===true){const card=document.createElement("article"),msg=document.createElement("p"),btn=document.createElement("button");btn.type="button";btn.textContent="无资金通信验证";card.append(btn,msg);draft.append(card);btn.onclick=async()=>{btn.disabled=true;try{const x=await dailyPriceRequest("probe",{},"so_member_recharge_r2_admin");if(allowed())msg.textContent=x?.status==="transport_verified_no_signing"?"双向通信验证成功；未签名、未转账。":"通信尚未通过。";}catch{if(allowed())msg.textContent="验证暂不可用。没有资金操作。";}finally{btn.disabled=false;}};}
       if(pilot&&window.SiduoR2Panels&&window.SiduoR2Wallet){try{const walletFlow=window.SiduoR2Wallet.flow({getWallet:()=>provider,sessionActive:allowed,storage:localStorage,locks:navigator.locks,confirmUser:(kind,fee)=>confirm("审核本单 10 SO。预计 Gas 上限："+fee+" BNB。钱包出现风险提示请取消。")});window.SiduoR2Panels.mountAdmin(draft,{status:pilot,flow:walletFlow,call:(op,data)=>dailyPriceRequest(op,data,"so_member_recharge_r2_admin"),alive:allowed})}catch{}}
+      if(general&&window.SiduoGeneralPanels&&window.SiduoGeneralWallet){const gf=window.SiduoGeneralWallet.flow({getWallet:()=>provider,sessionActive:allowed,storage:localStorage,locks:navigator.locks,confirmUser:(kind,fee)=>confirm((kind==="funding"?"确认本笔已核验的长期储备额度，不会转出 SO。":"确认当前列明的批量充值订单。")+"预计 Gas 上限："+fee+" BNB；遇风险提示请取消。")});window.SiduoGeneralPanels.mountAdmin(draft,{status:general,flow:gf,call:(op,data)=>dailyPriceRequest(op,data,"so_member_recharge_general_admin"),alive:allowed});}
       for(const row of r.pending){
         const li=feedNode("li");li.className="admin-feed-row";
         li.append(feedNode("time",feedTime(row.verified_at)+"（北京时间）"),feedNode("strong",stages[row.settlement_stage]+" · 会员 "+row.member_wallet.slice(-4).toUpperCase()),feedNode("p","付款 "+row.pay_amount.replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,"")+" "+row.asset+" · 应到账 "+row.so_amount.replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,"")+" SO"),feedNode("p","会员钱包："+row.member_wallet));
         const link=feedNode("a","查看链上付款凭证");link.href=(row.chain_id===56?"https://bscscan.com/tx/":"https://etherscan.io/tx/")+row.payment_hash;link.target="_blank";link.rel="noopener noreferrer";li.append(link);
-        if(ready&&flow.selectable(row)){
+        if(ready&&flow.selectable(row)&&!general?.pending?.some(x=>x.order_id===row.id)){
           const label=feedNode("label"," 纳入本次审核");const check=feedNode("input");check.type="checkbox";check.onchange=()=>{if(check.checked)selected.add(row.id);else selected.delete(row.id);};label.prepend(check);li.append(label);
         }
         const button=feedNode("button","查看兑付管理");button.type="button";button.onclick=()=>el("admin-tab-payout").click();li.append(button);draft.append(li);
@@ -511,7 +510,7 @@
   const exchange=window.SiduoManualExchange?.mount(el("manual-exchange"),"admin",async(op,data)=>{
     const current=epoch;
     if(!adminSession||adminSession.expiresAt<=Date.now()||!owner)throw Object.assign(Error("login"),{status:401});
-    const accountOK=async()=>{const [accounts,chain]=await Promise.all([provider.request({method:"eth_accounts"}),provider.request({method:"eth_chainId"})]);if(current!==epoch||accounts?.[0]?.toLowerCase()!==owner)throw Error("wallet");if(chain!=="0x38")throw Object.assign(Error("chain"),{wrongChain:true});};
+    const accountOK=async()=>{const [accounts,chain]=await Promise.all([provider.request({method:"eth_accounts"}),provider.request({method:"eth_chainId"})]);if(current!==epoch||accounts?.[0]?.toLowerCase()!==owner||chain!=="0x38")throw Error("wallet");};
     await accountOK();
     const res=await fetch(config.endpoint+"/functions/v1/wallet-admin",{method:"POST",headers:{apikey:config.publishableKey,"Content-Type":"application/json"},
       body:JSON.stringify({action:"manual_exchange",admin:owner,session:adminSession.token,operation_nonce:crypto.randomUUID().replaceAll("-",""),op,data}),

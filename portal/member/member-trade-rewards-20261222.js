@@ -359,6 +359,16 @@
   }
   const readR2PilotStatus=()=>r2PilotCall("status");
   const pilotUI={readStatus:readR2PilotStatus,call:r2PilotCall,flow:()=>window.SiduoR2Wallet?.flow({getWallet:()=>provider,sessionActive:()=>Boolean(eligible&&session&&Date.now()<deadline),storage:localStorage,locks:navigator.locks,confirmUser:(kind,fee)=>confirm((kind==="approve"?"仅授权本笔 USDT 金额": "支付本笔 USDT · 不会再次发起付款")+"。\n预计 Gas 上限："+fee+" BNB。钱包出现风险提示时请取消。")})};
+  async function generalCall(op,fields={}){
+    const current=version,s=session;if(!eligible||!s||Date.now()>=deadline)throw Error("login");
+    await check(current);
+    const actions={status:"member_recharge_general_status",issue:"member_recharge_general_issue",verify:"member_recharge_general_verify"};
+    const x=await post("wallet-member",{action:actions[op],session:s,...fields});
+    await check(current);if(current!==version||s!==session||!eligible||Date.now()>=deadline)throw Error("wallet");
+    return x.result;
+  }
+  const generalUI={readStatus:()=>generalCall("status"),call:generalCall,member:()=>address,
+    flow:()=>window.SiduoGeneralWallet?.flow({member:address,getWallet:()=>provider,sessionActive:()=>Boolean(eligible&&session&&Date.now()<deadline),storage:localStorage,locks:navigator.locks,confirmUser:(kind,fee)=>confirm((kind==="approve"?"仅授权本单 USDT 金额":"支付本单 USDT")+"。预计 Gas 上限："+fee+" BNB。钱包出现风险提示请取消。")})};
   const exchange=window.SiduoManualExchange?.mount(el("manual-exchange"),"member",async(op,data)=>{
     const current=version, currentSession=session;
     if(!eligible||!session||Date.now()>=deadline)throw Object.assign(Error("login"),{status:401});
@@ -371,7 +381,7 @@
     if(refreshNeeded)openPane("Orders");
     else pickPane("Orders");
     el("memberTabOrders").focus();
-  },undefined,readClosedR2Quote,pilotUI);
+  },undefined,readClosedR2Quote,pilotUI,generalUI);
 
   const dailyPrice=window.SiduoDailyPrice?.mount(el("member-so-price"),{read:async()=>{
     const id=version,currentSession=session;

@@ -230,7 +230,7 @@
       submitted.add(address);
       if (unchanged()) {
         invite.value = "";
-        say("注册申请已提交，等待管理员审核。奖励不会自动发放。", "Registration submitted for review. Rewards are not transferred automatically.");
+        say("注册申请已提交，等待管理员审核。审核通过且符合活动条件后，注册及邀请奖励分别记入对应会员的消费奖励额度，不是链上 SO 发放。", "Registration submitted for review. Once approved and eligible under the campaign rules, registration and referral rewards are recorded separately as consumption credits for the respective members, not transferred as on-chain SO.");
       }
     } catch (error) {
       if (revision !== start) return;

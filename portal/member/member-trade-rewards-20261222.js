@@ -227,7 +227,7 @@
       el(state).textContent=message;el(list).replaceChildren();
       for(const row of rows){
         const item=document.createElement("li");
-        item.textContent="邀请奖励已发放（管理员登记） · "+date(row.reportedAt);
+        item.textContent="历史邀请奖励登记（未核验实际发放或到账） · "+date(row.reportedAt);
         el(list).append(item);
       }
     }
@@ -242,7 +242,7 @@
       const result=await post("wallet-member",{action:"member_reward_notices",session});
       await check(id);if(!current())return;
       if(!Array.isArray(result.rows)||result.rows.length>50||result.rows.some(r=>!r||!Number.isFinite(Date.parse(r.reportedAt))))throw new Error();
-      showRewardNotices(result.rows.length?"管理员发放登记，不代表平台已核验链上到账。":"暂无邀请奖励通知。",result.rows);
+      showRewardNotices(result.rows.length?"历史管理员登记，不代表实际发放或链上到账；不计入新增消费奖励额度，不自动补发。":"暂无历史邀请奖励登记。",result.rows);
     }catch(error){
       if(!current())return;
       if(error.message==="wallet")return changed();

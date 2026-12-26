@@ -136,6 +136,56 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
  #manual-exchange .so-recharge-quote-table tbody td:last-child{grid-column:1/-1}
  #manual-exchange .so-recharge-quote-preview{height:4.8em}
 }
+
+/* SIDUO premium recharge: restrained black-gold, stable responsive layout. */
+#memberPaneRecharge{--recharge-gold:#e6c77d;--recharge-ink:#101a2b;--recharge-muted:#a9b9cf;background:linear-gradient(150deg,#1a2941,#0f192c);border-color:#41516a}
+#memberPaneRecharge .so-recharge-hero{position:relative;overflow:hidden;padding:26px 28px;border:1px solid #826b3f;border-radius:19px;background:radial-gradient(ellipse at 95% 0%,#55432880 0,transparent 58%),linear-gradient(145deg,#23334b,#101827 72%);box-shadow:inset 0 1px 0 #e6c77d28,0 12px 25px #070b1270}
+#memberPaneRecharge .so-recharge-kicker{display:flex;align-items:center;gap:12px;color:#cbb78c;font-size:10px;letter-spacing:.17em;font-weight:650}
+#memberPaneRecharge .so-recharge-emblem{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:11px;color:#162237;background:linear-gradient(145deg,#ffe6a5,#c99a44);font-size:17px;font-weight:850;letter-spacing:.06em;box-shadow:inset 0 1px 0 #fff4d6}
+#memberPaneRecharge .so-recharge-divider{display:inline-block;width:1px;height:10px;background:#9e885c;margin:0 5px}
+#memberPaneRecharge .so-recharge-hero-copy{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.72fr);gap:20px;align-items:center;margin:26px 0 20px}
+#memberPaneRecharge .so-recharge-eyebrow{font-size:10px;letter-spacing:.16em;color:var(--recharge-gold);margin:0 0 7px;text-transform:uppercase}
+#memberPaneRecharge .so-recharge-hero h2{font-size:clamp(29px,5vw,42px);letter-spacing:-.03em;line-height:1.2;margin:0 0 12px;color:#f6f4ee}
+#memberPaneRecharge .so-recharge-hero h2 span{color:var(--recharge-gold)}
+#memberPaneRecharge .so-recharge-hero-copy p:not(.so-recharge-eyebrow){font-size:14px;color:#c4d0e0;margin:0;max-width:340px}
+#memberPaneRecharge .so-recharge-limit{padding:16px 18px;border-left:1px solid #8d7548;min-width:0}
+#memberPaneRecharge .so-recharge-limit span{display:block;font-size:12px;color:#b7c3d3;line-height:1.5}
+#memberPaneRecharge .so-recharge-limit strong{display:block;font-size:clamp(24px,4vw,32px);line-height:1.25;font-variant-numeric:tabular-nums;font-weight:650;color:#f5dfac;margin:6px 0;overflow-wrap:anywhere}
+#memberPaneRecharge .so-recharge-limit small{font-size:13px;font-weight:600;color:#d8bd83}
+#memberPaneRecharge .so-recharge-hero-footer{border-top:1px solid #ac92503b;padding-top:14px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;color:#c7d2e0;font-size:12px}
+#memberPaneRecharge .so-recharge-preview-badge{border:1px solid #947b43;background:#b99b3c20;padding:5px 10px;border-radius:30px;color:#e9cc88;font-size:11px;font-weight:650}
+#memberPaneRecharge .so-recharge-detail{font-size:13px;color:#aebcd0;margin:17px 0 21px}
+#memberPaneRecharge #manual-exchange{border:1px solid #364760;border-radius:16px;background:#101a2c;padding:22px;min-width:0}
+#manual-exchange h2{font-size:22px;color:#f1e7d1;letter-spacing:.01em;margin-bottom:7px}
+#manual-exchange h2+p{color:var(--muted);font-size:13px;margin:0 0 16px}
+#manual-exchange .so-recharge-refresh,#manual-exchange .so-rate-action button:not(.so-recharge-action){border-radius:9px;padding:9px 15px;border:1px solid #897448;background:#2d2930;color:#f2dca7;font-size:13px;font-weight:600;cursor:pointer}
+#manual-exchange .so-recharge-status{border:1px solid #7e6c45;border-left:3px solid #d5b567;border-radius:9px;padding:12px 14px;background:#342d224a;color:#ecd6a4;font-size:13px}
+#manual-exchange .so-recharge-board h3{font-size:18px;color:#ead9b3;margin:24px 0 5px}
+#manual-exchange .so-recharge-board>p{font-size:13px;color:#aebfd1;margin:0 0 12px}
+#manual-exchange .so-recharge-quote-table{border-collapse:separate!important;border-spacing:0 12px!important;table-layout:fixed}
+#manual-exchange .so-recharge-quote-table th{font-size:12px;color:#acbad0;border:0!important;padding:0 12px!important}
+#manual-exchange .so-recharge-quote-table td{padding:20px 12px!important;background:#1a2940;border-top:1px solid #3b4c64;border-bottom:1px solid #3b4c64!important;vertical-align:middle;overflow-wrap:anywhere}
+#manual-exchange td.so-rate-base{border-left:1px solid #3b4c64;border-radius:13px 0 0 13px;color:#e2c689;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+#manual-exchange td.so-rate-target{color:#f8f8f5;font-size:15px;font-weight:650}
+#manual-exchange td.so-rate-action{border-right:1px solid #3b4c64;border-radius:0 13px 13px 0;padding-right:18px!important}
+#manual-exchange .so-rate-action label{display:block;color:#bfcde0;font-size:12px;margin:0 0 12px}
+#manual-exchange .so-rate-action input,#manual-exchange .so-rate-action select{width:100%;min-width:0;margin-top:6px;border:1px solid #51637b;border-radius:11px;padding:12px 13px;background:#101a2b;color:#f5f4ef;font-size:14px}
+#manual-exchange .so-rate-action input{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+#manual-exchange .so-rate-action :is(input,select):focus{border-color:#d9ba7a;outline:1px solid #d9ba7a;outline-offset:1px}
+#manual-exchange .so-recharge-quote-preview{box-sizing:border-box;height:5em;line-height:1.5;padding:10px 13px;border:1px solid #74623d;border-radius:11px;background:linear-gradient(120deg,#3d3426,#222b3c);color:#f3d78e;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums;overflow:auto;margin:12px 0}
+#manual-exchange .so-recharge-action{display:block;width:100%;padding:13px;border-radius:11px;border:1px solid #6b6049;background:linear-gradient(120deg,#564b37,#3d3d3e);color:#d1c2a0;font-weight:650;font-size:14px}
+#manual-exchange .so-recharge-action:disabled{cursor:not-allowed;opacity:.84}
+@media(max-width:600px){
+ #memberPaneRecharge{padding:13px}
+ #memberPaneRecharge .so-recharge-hero{padding:20px 17px}
+ #memberPaneRecharge .so-recharge-hero-copy{grid-template-columns:minmax(0,1fr);gap:10px;margin:19px 0}
+ #memberPaneRecharge .so-recharge-limit{border-left:0;border-top:1px solid #8d75484d;padding:12px 0 0}
+ #memberPaneRecharge #manual-exchange{padding:13px}
+ #manual-exchange .so-recharge-quote-table tbody tr{border:1px solid #42536d;border-radius:14px;margin:12px 0;padding:0;background:#1a2940;overflow:hidden}
+ #manual-exchange .so-recharge-quote-table tbody td{border:0!important;border-radius:0!important;padding:14px 12px!important;min-width:0}
+ #manual-exchange .so-recharge-quote-table tbody td.so-rate-action{border-top:1px solid #3b4c64!important;padding:14px 12px!important}
+ #manual-exchange .so-recharge-quote-preview{height:6em}
+}
 </style>
 </head>
 <body>
@@ -226,7 +276,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
         <nav class="member-nav" aria-label="会员功能"><button type="button" class="provider-choice" id="memberTabProfile" aria-controls="memberPaneProfile">账户资料</button><button type="button" class="provider-choice" id="memberTabAssets" aria-controls="memberPaneAssets">我的资产</button><button type="button" class="provider-choice" id="memberTabRecharge" aria-controls="memberPaneRecharge" hidden>充值 SO</button><button type="button" class="provider-choice" id="memberTabOrders" aria-controls="memberPaneOrders" hidden>我的订单</button><button type="button" class="provider-choice" id="memberTabRewards" aria-controls="memberPaneRewards">我的奖励</button><button type="button" class="provider-choice" id="memberTabInvites" aria-controls="memberPaneInvites">邀请中心</button><button type="button" class="provider-choice" id="memberTabRights" aria-controls="memberPaneRights">会员权益</button><button type="button" class="provider-choice" id="memberTabMessages" aria-controls="memberPaneMessages">消息中心</button><button type="button" class="provider-choice" id="memberTabSecurity" aria-controls="memberPaneSecurity">安全设置</button></nav>
         <section class="member-panel" id="memberPaneProfile" aria-labelledby="memberTabProfile" hidden><h2>账户资料</h2><div class="walletbox"><div class="walletcopy"><strong>当前钱包</strong><span id="account"></span></div></div>
           <dl><div><dt>申请状态</dt><dd id="reviewStatus"></dd></div><div><dt>提交时间</dt><dd id="submittedAt"></dd></div><div><dt>审核时间</dt><dd id="reviewedAt"></dd></div></dl></section>
-        <section class="member-panel" id="memberPaneAssets" aria-labelledby="memberTabAssets" hidden><h2>我的资产</h2><p>钱包 SO（链上资产） · BNB Smart Chain 主网</p><strong id="assetSo" aria-live="polite"></strong><p class="note">登录后自动读取链上余额。仅查询，不签名、不转账。</p><button type="button" id="retrySo" class="provider-choice" hidden>重试查询</button><article><h3>SO消费奖励额度</h3><strong id="creditAssetBalance" aria-live="polite">登录后查询</strong><p>独立消费权益，不是链上 SO；不可兑换、提现或转让。</p><p id="creditAssetState" role="status"></p><button type="button" id="refreshCredit" class="provider-choice">刷新奖励额度</button></article><section id="member-so-price" class="so-day-price" aria-label="今日 SO 平台算法参考价" hidden></section></section><section class="member-panel" id="memberPaneRecharge" aria-labelledby="memberTabRecharge" hidden><h2>充值 SO</h2><p>先输入要购买的 SO 数量，再选择付款币种和网络，查看应付金额。充值成功后，链上 SO 进入当前会员绑定的钱包，与消费奖励额度分开。</p><p class="note">常规充值暂未开放；仅指定测试会员在单笔验收启用时可以生成订单。请先取得有效订单，再按订单付款；历史记录在「我的订单」查看。</p><section id="manual-exchange" aria-label="SO 充值报价" hidden></section></section>
+        <section class="member-panel" id="memberPaneAssets" aria-labelledby="memberTabAssets" hidden><h2>我的资产</h2><p>钱包 SO（链上资产） · BNB Smart Chain 主网</p><strong id="assetSo" aria-live="polite"></strong><p class="note">登录后自动读取链上余额。仅查询，不签名、不转账。</p><button type="button" id="retrySo" class="provider-choice" hidden>重试查询</button><article><h3>SO消费奖励额度</h3><strong id="creditAssetBalance" aria-live="polite">登录后查询</strong><p>独立消费权益，不是链上 SO；不可兑换、提现或转让。</p><p id="creditAssetState" role="status"></p><button type="button" id="refreshCredit" class="provider-choice">刷新奖励额度</button></article><section id="member-so-price" class="so-day-price" aria-label="今日 SO 平台算法参考价" hidden></section></section><section class="member-panel" id="memberPaneRecharge" aria-labelledby="memberTabRecharge" hidden><div class="so-recharge-hero"><div class="so-recharge-kicker"><span class="so-recharge-emblem" aria-hidden="true">SO</span><span>SIDUO <span class="so-recharge-divider"></span> MEMBER SERVICES</span></div><div class="so-recharge-hero-copy"><div><p class="so-recharge-eyebrow">会员专属 · RECHARGE</p><h2>充值 <span>SO</span></h2><p>选择购买数量与付款网络，即时查看应付金额。</p></div><div class="so-recharge-limit"><span>正式充值数量</span><strong>10–1,000 <small>SO</small></strong><span>每笔整数 · 绑定会员钱包</span></div></div><div class="so-recharge-hero-footer"><span class="so-recharge-preview-badge">● 报价预览</span><span>正式充值尚未开放，请勿转账。</span></div></div><p class="so-recharge-detail">充值到账后，链上 SO 进入会员绑定钱包，与消费奖励额度分开。历史记录可在「我的订单」查看。</p><section id="manual-exchange" aria-label="SO 充值报价" hidden></section></section>
         <section class="member-panel" id="memberPaneOrders" aria-labelledby="memberTabOrders" hidden><section id="member-exchange-orders" aria-label="SO 兑付订单"></section></section>
         <section class="member-panel" id="memberPaneRewards" aria-labelledby="memberTabRewards" hidden><h2>我的奖励</h2><p>新奖励使用消费额度，与钱包 SO 余额分开；历史链上记录保留。</p><article><h3>SO消费奖励额度</h3><strong id="creditRewardBalance" aria-live="polite">登录后查询</strong><p id="creditRewardState" role="status"></p><div id="creditGrantHistory" aria-live="polite"></div></article><div id="campaign-own-rewards" aria-live="polite"></div><section aria-label="交易贡献奖励"><h3>交易贡献奖励</h3><p>符合活动条件的真实结算订单可获得奖励。审核通过不代表发放到账。</p><button type="button" id="trade-member-refresh" class="provider-choice">刷新交易贡献奖励</button><p id="trade-member-status" role="status" aria-live="polite"></p><ul id="trade-member-entries"></ul></section>
 <p id="rewardHistoryState" role="status"></p><ul id="rewardHistoryList"></ul></section>
@@ -257,7 +307,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
   </section>
   <footer>SIDUO Member Center · BNB Smart Chain</footer>
 </main>
-<script src="../exchange-member-custom-amount-20261221.js?v=so-first-stable-20261226" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./member-trade-rewards-20261222.js?v=limited-recharge-closed-20261226" defer></script>
+<script src="../exchange-member-custom-amount-20261221.js?v=so-recharge-premium-20261226" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./member-trade-rewards-20261222.js?v=limited-recharge-closed-20261226" defer></script>
 <script src="./mobile-wallet-entry-20261221.js" defer></script>
 </body>
 </html>

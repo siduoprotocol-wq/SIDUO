@@ -77,9 +77,9 @@
      else{
       const table=node("table"),thead=node("thead"), header=node("tr"), body=node("tbody");
       table.setAttribute("aria-labelledby",title.id);
-      table.style.width="100%";table.style.borderCollapse="collapse";
+      table.style.width="100%";table.style.borderCollapse="collapse";table.style.tableLayout="fixed";table.className="so-recharge-quote-table";
       const format=(cell)=>{cell.style.textAlign="left";cell.style.padding="0.6rem 0.35rem";cell.style.borderBottom="1px solid #32425a";return cell;};
-      for(const label of ["报价基准","对应 SO","操作"]){const th=format(node("th",label));th.scope="col";header.append(th);}
+      for(const [i,label] of ["报价基准","对应 SO","操作"].entries()){const th=format(node("th",label));th.scope="col";th.style.width=["18%","16%","66%"][i];header.append(th);}
       thead.append(header);table.append(thead,body);board.append(table);
       for(const offer of listed){
        const row=node("tr"),action=format(node("td"));
@@ -99,7 +99,7 @@
         amount.inputMode="numeric";amount.autocomplete="off";amount.maxLength=4;
         amount.setAttribute("placeholder","10–1000");amount.setAttribute("aria-label","购买 SO 数量（整数）");amount.style.width="100%";amount.style.boxSizing="border-box";l.append(amount);
         selectLabel.append(choice);choice.style.maxWidth="100%";action.append(l,selectLabel);
-        preview.setAttribute("aria-live","polite");action.append(preview);
+        preview.setAttribute("aria-live","polite");preview.className="so-recharge-quote-preview";action.append(preview);
         const quote=()=>{
          const input=amount.value.trim(),soQty=/^[0-9]{1,4}$/.test(input)?BigInt(input):0n;
          if(soQty<10n||soQty>1000n)return {error:"amount"};

@@ -88,11 +88,14 @@
        const pay=offer.pay_amount+" "+offer.asset, receive=offer.so_amount+" SO";
        const base=format(node("td",pay)),target=format(node("td",receive));base.className="so-rate-base";target.className="so-rate-target";action.className="so-rate-action";
        row.append(base,target,action);body.append(row);
-       if(rows.some(x=>x.asset===offer.asset&&!["sent","cancelled"].includes(x.state))){
-        if(openOrders)button("查看订单",()=>openOrders(true),action);
-        else action.append(node("span","已有订单"));
+       const outstanding=rows.filter(x=>x.asset===offer.asset&&!["sent","cancelled"].includes(x.state));
+       if(outstanding.length){
+        const notice=node("div");notice.className="so-recharge-order-notice";
+        notice.append(node("p","已有 "+outstanding.length+" 笔待处理订单 · 不影响报价预览"));
+        if(openOrders)button("查看订单",()=>openOrders(true),notice);
+        action.append(notice);
        }
-       else{
+       {
         const key=crypto.randomUUID(), selectLabel=node("label","付款网络 "), choice=node("select");
         const options=Array.isArray(offer.networks)?offer.networks.filter(n=>chains[n]):[56];
         if(options.length>1)choice.append(new Option("请选择",""));
@@ -138,7 +141,7 @@
           },450);
          }
         };
-        const go=button("充值暂未开放",async()=>{},action);go.className="so-recharge-action";
+        const go=node("button","充值暂未开放");go.type="button";go.disabled=true;go.className="so-recharge-action";action.append(go);
         amount.oninput=choice.onchange=calculate;calculate();
        }
       }
@@ -147,7 +150,7 @@
     if(orderRoot)sayOrders(rows.length?"":"暂无 SO 兑付订单。");
     for(const o of rows){
      if(!states[o.state]||!["USDT","USDC","BNB"].includes(o.asset))continue;
-     const card=node("article");items.append(card);card.append(node("h3",o.asset+" → SO · "+states[o.state]),node("p","订单："+o.id));
+     const card=node("article");card.style.overflowWrap="anywhere";card.style.minWidth="0";items.append(card);card.append(node("h3",o.asset+" → SO · "+states[o.state]),node("p","订单："+o.id));
      if(o.r2_invoice===true){card.append(node("p","独立编号付款订单。请在「充值 SO」试运行面板核对原订单；不要手动转入收款钱包。"));if(o.pay_hash)card.append(node("p","来款凭证："+o.pay_hash));if(o.payout_hash)card.append(node("p","发放凭证："+o.payout_hash));continue;}
      if(admin)card.append(node("p","会员钱包："+o.member));
      if(o.pay_amount!==null&&o.so_amount!==null)card.append(node("p","付款 "+o.pay_amount+" "+o.asset+"，可获 "+o.so_amount+" SO"));

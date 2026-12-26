@@ -122,6 +122,20 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
 #reviewLock > :not(.member-startup){display:none!important}
 .member-startup{min-height:166px;color:var(--muted);line-height:1.8;padding:8px 0 16px}
 .member-startup p{margin:0 0 10px}.member-startup .note{margin:0}
+
+/* Keep quote cells and status area stable while entering a quantity. */
+#manual-exchange .so-recharge-quote-table{table-layout:fixed;width:100%}
+#manual-exchange .so-recharge-quote-table th,#manual-exchange .so-recharge-quote-table td{overflow-wrap:anywhere;vertical-align:top}
+#manual-exchange .so-recharge-quote-table select{display:block;width:100%;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#101c30;color:var(--text);font:inherit}
+#manual-exchange .so-recharge-quote-preview{height:3.5em;line-height:1.6;margin:12px 0;overflow:auto;overflow-wrap:anywhere}
+@media(max-width:600px){
+ #manual-exchange .so-recharge-quote-table,#manual-exchange .so-recharge-quote-table tbody{display:block}
+ #manual-exchange .so-recharge-quote-table thead{display:none}
+ #manual-exchange .so-recharge-quote-table tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-bottom:1px solid var(--line);padding:8px 0 16px}
+ #manual-exchange .so-recharge-quote-table tbody td{min-width:0;border-bottom:0!important}
+ #manual-exchange .so-recharge-quote-table tbody td:last-child{grid-column:1/-1}
+ #manual-exchange .so-recharge-quote-preview{height:4.8em}
+}
 </style>
 </head>
 <body>
@@ -212,7 +226,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
         <nav class="member-nav" aria-label="会员功能"><button type="button" class="provider-choice" id="memberTabProfile" aria-controls="memberPaneProfile">账户资料</button><button type="button" class="provider-choice" id="memberTabAssets" aria-controls="memberPaneAssets">我的资产</button><button type="button" class="provider-choice" id="memberTabRecharge" aria-controls="memberPaneRecharge" hidden>充值 SO</button><button type="button" class="provider-choice" id="memberTabOrders" aria-controls="memberPaneOrders" hidden>我的订单</button><button type="button" class="provider-choice" id="memberTabRewards" aria-controls="memberPaneRewards">我的奖励</button><button type="button" class="provider-choice" id="memberTabInvites" aria-controls="memberPaneInvites">邀请中心</button><button type="button" class="provider-choice" id="memberTabRights" aria-controls="memberPaneRights">会员权益</button><button type="button" class="provider-choice" id="memberTabMessages" aria-controls="memberPaneMessages">消息中心</button><button type="button" class="provider-choice" id="memberTabSecurity" aria-controls="memberPaneSecurity">安全设置</button></nav>
         <section class="member-panel" id="memberPaneProfile" aria-labelledby="memberTabProfile" hidden><h2>账户资料</h2><div class="walletbox"><div class="walletcopy"><strong>当前钱包</strong><span id="account"></span></div></div>
           <dl><div><dt>申请状态</dt><dd id="reviewStatus"></dd></div><div><dt>提交时间</dt><dd id="submittedAt"></dd></div><div><dt>审核时间</dt><dd id="reviewedAt"></dd></div></dl></section>
-        <section class="member-panel" id="memberPaneAssets" aria-labelledby="memberTabAssets" hidden><h2>我的资产</h2><p>钱包 SO（链上资产） · BNB Smart Chain 主网</p><strong id="assetSo" aria-live="polite"></strong><p class="note">登录后自动读取链上余额。仅查询，不签名、不转账。</p><button type="button" id="retrySo" class="provider-choice" hidden>重试查询</button><article><h3>SO消费奖励额度</h3><strong id="creditAssetBalance" aria-live="polite">登录后查询</strong><p>独立消费权益，不是链上 SO；不可兑换、提现或转让。</p><p id="creditAssetState" role="status"></p><button type="button" id="refreshCredit" class="provider-choice">刷新奖励额度</button></article><section id="member-so-price" class="so-day-price" aria-label="今日 SO 平台算法参考价" hidden></section></section><section class="member-panel" id="memberPaneRecharge" aria-labelledby="memberTabRecharge" hidden><h2>充值 SO</h2><p>选择支持的付款币种和网络，输入金额查看可获得的 SO。充值成功后，链上 SO 进入当前会员绑定的钱包，与消费奖励额度分开。</p><p class="note">常规充值暂未开放；仅指定测试会员在单笔验收启用时可以生成订单。请先取得有效订单，再按订单付款；历史记录在「我的订单」查看。</p><section id="manual-exchange" aria-label="SO 充值报价" hidden></section></section>
+        <section class="member-panel" id="memberPaneAssets" aria-labelledby="memberTabAssets" hidden><h2>我的资产</h2><p>钱包 SO（链上资产） · BNB Smart Chain 主网</p><strong id="assetSo" aria-live="polite"></strong><p class="note">登录后自动读取链上余额。仅查询，不签名、不转账。</p><button type="button" id="retrySo" class="provider-choice" hidden>重试查询</button><article><h3>SO消费奖励额度</h3><strong id="creditAssetBalance" aria-live="polite">登录后查询</strong><p>独立消费权益，不是链上 SO；不可兑换、提现或转让。</p><p id="creditAssetState" role="status"></p><button type="button" id="refreshCredit" class="provider-choice">刷新奖励额度</button></article><section id="member-so-price" class="so-day-price" aria-label="今日 SO 平台算法参考价" hidden></section></section><section class="member-panel" id="memberPaneRecharge" aria-labelledby="memberTabRecharge" hidden><h2>充值 SO</h2><p>先输入要购买的 SO 数量，再选择付款币种和网络，查看应付金额。充值成功后，链上 SO 进入当前会员绑定的钱包，与消费奖励额度分开。</p><p class="note">常规充值暂未开放；仅指定测试会员在单笔验收启用时可以生成订单。请先取得有效订单，再按订单付款；历史记录在「我的订单」查看。</p><section id="manual-exchange" aria-label="SO 充值报价" hidden></section></section>
         <section class="member-panel" id="memberPaneOrders" aria-labelledby="memberTabOrders" hidden><section id="member-exchange-orders" aria-label="SO 兑付订单"></section></section>
         <section class="member-panel" id="memberPaneRewards" aria-labelledby="memberTabRewards" hidden><h2>我的奖励</h2><p>新奖励使用消费额度，与钱包 SO 余额分开；历史链上记录保留。</p><article><h3>SO消费奖励额度</h3><strong id="creditRewardBalance" aria-live="polite">登录后查询</strong><p id="creditRewardState" role="status"></p><div id="creditGrantHistory" aria-live="polite"></div></article><div id="campaign-own-rewards" aria-live="polite"></div><section aria-label="交易贡献奖励"><h3>交易贡献奖励</h3><p>符合活动条件的真实结算订单可获得奖励。审核通过不代表发放到账。</p><button type="button" id="trade-member-refresh" class="provider-choice">刷新交易贡献奖励</button><p id="trade-member-status" role="status" aria-live="polite"></p><ul id="trade-member-entries"></ul></section>
 <p id="rewardHistoryState" role="status"></p><ul id="rewardHistoryList"></ul></section>
@@ -243,7 +257,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
   </section>
   <footer>SIDUO Member Center · BNB Smart Chain</footer>
 </main>
-<script src="../exchange-member-custom-amount-20261221.js?v=so-first-20261226" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./member-trade-rewards-20261222.js?v=limited-recharge-closed-20261226" defer></script>
+<script src="../exchange-member-custom-amount-20261221.js?v=so-first-stable-20261226" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./member-trade-rewards-20261222.js?v=limited-recharge-closed-20261226" defer></script>
 <script src="./mobile-wallet-entry-20261221.js" defer></script>
 </body>
 </html>

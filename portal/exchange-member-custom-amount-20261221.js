@@ -19,7 +19,7 @@
   paused:"链上核验已暂停，请勿重复转账，稍后提交原哈希。",
   unavailable:"暂时无法取得两个节点一致的核验结果，请稍后提交原哈希。"
  });
- const mount=(root,mode,request,notifications,orderRoot,openOrders,readPilot)=>{
+ const mount=(root,mode,request,notifications,orderRoot,openOrders,readPilot,readClosedR2Quote)=>{
   if(!root)return {clear(){},refresh(){}};
   const admin=mode==="admin", summary=node("p"), items=node("div"), controls=node("div");
   const orderSummary=node("p");
@@ -102,6 +102,8 @@
         amount.setAttribute("placeholder","10–1000");amount.setAttribute("aria-label","购买 SO 数量（整数）");amount.style.width="100%";amount.style.boxSizing="border-box";l.append(amount);
         selectLabel.append(choice);choice.style.maxWidth="100%";action.append(l,selectLabel);
         preview.setAttribute("aria-live","polite");preview.className="so-recharge-quote-preview";action.append(preview);
+        const checked=node("p");checked.className="so-recharge-quote-check";checked.setAttribute("role","status");action.append(checked);
+        let verifySequence=0,verifyTimer=null;
         const quote=()=>{
          const input=amount.value.trim(),soQty=/^[0-9]{1,4}$/.test(input)?BigInt(input):0n;
          if(soQty<10n||soQty>1000n)return {error:"amount"};
@@ -120,6 +122,20 @@
          const q=quote();
          preview.textContent=amount.value.trim()===""?"输入购买数量后显示应付金额":q.error==="amount"?"正式充值每笔 10–1000 SO，且 SO 数量必须为整数。":q.error==="network"?"请选择付款网络。":q.error==="rate"?"当前报价不可用，请稍后刷新。":q.error==="precision"?"当前数量无法按所选网络精确报价，请调整 SO 数量或付款网络。":"需要支付 "+q.amount+" "+offer.asset;
          go.disabled=true;
+         const seq=++verifySequence;
+         if(verifyTimer!==null){clearTimeout(verifyTimer);verifyTimer=null;}
+         checked.textContent="报价预览 · 非付款订单";
+         if(!q.error&&q.chain===56&&offer.asset==="USDT"&&typeof readClosedR2Quote==="function"&&typeof offer.id==="string"){
+          checked.textContent="正在核对后台报价…";
+          verifyTimer=setTimeout(async()=>{
+           try{
+            const r=await readClosedR2Quote(offer.id,Number(q.expected_so));
+            if(seq!==verifySequence||g!==generation)return;
+            if(r?.status==="preview_closed"&&r.payment_allowed===false&&r.execution_allowed===false&&r.chain===56&&r.asset==="USDT"&&r.offer_id===offer.id&&r.whole_so===Number(q.expected_so)&&r.pay_raw===raw(q.amount)?.toString())checked.textContent="后台报价已核对 · 尚未开放付款";
+            else checked.textContent="报价暂未核对 · 请刷新报价";
+           }catch{if(seq===verifySequence&&g===generation)checked.textContent="报价暂未核对 · 请刷新报价";}
+          },450);
+         }
         };
         const go=button("充值暂未开放",async()=>{},action);go.className="so-recharge-action";
         amount.oninput=choice.onchange=calculate;calculate();

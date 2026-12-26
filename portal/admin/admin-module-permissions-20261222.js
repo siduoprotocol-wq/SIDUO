@@ -172,8 +172,8 @@
       if(!allowed())return;
       if(r?.status!=="ok"||!((r.review_only===true&&r.payout_enabled===false)||(r.review_only===false&&r.payout_enabled===true&&r.single_review===true))||!Array.isArray(r.pending)||r.pending.length>50||!Number.isSafeInteger(r.legacy_unverified_count)||r.legacy_unverified_count<0)throw Error("review");
       const ready=r.review_only===false&&r.payout_enabled===true&&r.single_review===true,selected=new Set();
-      const flow=ready?await import("./review-flow.mjs?v=auto-review-20261226"):null;if(!allowed())return;
-      if(ready)flow.clearCompletedIntent(r,localStorage);
+      const flow=await import("./review-flow.mjs?v=closed-recovery-20261226");if(!allowed())return;
+      flow.clearCompletedIntent(r,localStorage);
       const stages={awaiting_confirmation:"待管理员确认",awaiting_batch:"待批量结算",prepared:"已生成批次",approved:"已审核批次",completed:"已完成批次"};
       const amount=/^[0-9]{1,18}(\.[0-9]{1,18})?$/;
       for(const row of r.pending){

@@ -72,7 +72,7 @@
      const listed=offers.filter(o=>settings.includes(o.asset));
      const board=node("section"), title=node("h3","今日充值价格表");
      title.id="exchange-offers-title";board.setAttribute("aria-labelledby",title.id);
-     board.append(title,node("p","正式充值：每笔 10–1000 SO，SO 数量必须为整数；付款币种金额按报价计算。"));controls.append(board);
+     board.append(title,node("p","正式充值：先输入购买 SO 数量（每笔 10–1000 个整数），系统按报价计算应付金额。"));controls.append(board);
      if(!listed.length)board.append(node("p",settings.length?"管理员暂未发布报价，请勿转币。":"暂无开放币种。"));
      else{
       const table=node("table"),thead=node("thead"), header=node("tr"), body=node("tbody");
@@ -95,19 +95,28 @@
         if(options.length>1)choice.append(new Option("请选择",""));
         for(const n of options)choice.append(new Option(chains[n],String(n)));
         if(options.length===1)choice.value=String(options[0]);
-        selectLabel.append(choice);action.append(selectLabel);
-        const l=node("label","你要支付 "+offer.asset+" "), amount=node("input"), preview=node("p");
-        amount.inputMode="decimal"; amount.autocomplete="off"; amount.maxLength=37; l.append(amount);
-        preview.setAttribute("aria-live","polite");action.append(l,preview);
+        const l=node("label","你要购买多少 SO "), amount=node("input"), preview=node("p");
+        amount.inputMode="numeric";amount.autocomplete="off";amount.maxLength=4;
+        amount.setAttribute("placeholder","10–1000");amount.setAttribute("aria-label","购买 SO 数量（整数）");amount.style.width="100%";amount.style.boxSizing="border-box";l.append(amount);
+        selectLabel.append(choice);choice.style.maxWidth="100%";action.append(l,selectLabel);
+        preview.setAttribute("aria-live","polite");action.append(preview);
         const quote=()=>{
-         const n=raw(amount.value.trim()), denominator=raw(offer.pay_amount), numerator=raw(offer.so_amount), chain=Number(choice.value);
-         if(!options.includes(chain)||!n||!denominator||!numerator||(chain!==56&&n%1000000000000n))return null;
-         const units=n*numerator/denominator, out=decimal(units);
-         return units>0n&&amt.test(out)?{amount:decimal(n),expected_so:out,chain}:null;
+         const input=amount.value.trim(),soQty=/^[0-9]{1,4}$/.test(input)?BigInt(input):0n;
+         if(soQty<10n||soQty>1000n)return {error:"amount"};
+         const payRate=raw(offer.pay_amount),soRate=raw(offer.so_amount),chain=Number(choice.value);
+         if(!options.includes(chain))return {error:"network"};
+         if(!payRate||!soRate)return {error:"rate"};
+         // Exact inverse of the published rate. Never round a member's payment
+         // up or down just to force an integer SO outcome; reject unrepresentable quotes.
+         const numerator=soQty*factor*payRate;
+         if(numerator%soRate!==0n)return {error:"precision"};
+         const payRaw=numerator/soRate;
+         if(payRaw<=0n||(chain!==56&&payRaw%1000000000000n)||!amt.test(decimal(payRaw)))return {error:"precision"};
+         return {amount:decimal(payRaw),expected_so:soQty.toString(),chain};
         };
         const calculate=()=>{
-         const q=quote();const whole=q&&raw(q.expected_so)>=10n*factor&&raw(q.expected_so)<=1000n*factor&&raw(q.expected_so)%factor===0n;
-         preview.textContent=q?(whole?"预计充值 "+q.expected_so+" SO":"正式充值每笔 10–1000 SO，且 SO 数量必须为整数。"):"请选择付款网络并输入有效金额（部分网络最多支持 6 位小数）。";
+         const q=quote();
+         preview.textContent=amount.value.trim()===""?"输入购买数量后显示应付金额":q.error==="amount"?"正式充值每笔 10–1000 SO，且 SO 数量必须为整数。":q.error==="network"?"请选择付款网络。":q.error==="rate"?"当前报价不可用，请稍后刷新。":q.error==="precision"?"当前数量无法按所选网络精确报价，请调整 SO 数量或付款网络。":"需要支付 "+q.amount+" "+offer.asset;
          go.disabled=true;
         };
         const go=button("充值暂未开放",async()=>{},action);

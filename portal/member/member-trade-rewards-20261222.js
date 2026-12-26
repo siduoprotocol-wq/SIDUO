@@ -340,19 +340,19 @@
   el("retrySo").onclick = readSo;
   let provider, timer, session, address, deadline;
   let token = "", version = 0, busy = false;
-  async function readRechargePilot(){
-    if(!eligible||!session||Date.now()>=deadline)return false;
-    const current=version,s=session;await check(current);
-    const x=await post("wallet-member",{action:"member_recharge_pilot_status",session:s});
+  async function readClosedR2Quote(offerId,wholeSO){
+    const current=version,s=session;
+    if(!eligible||!s||Date.now()>=deadline)throw Error("login");
     await check(current);
-    const r=x?.result,amount=/^(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,18})?$/;
-    return current===version&&s===session&&eligible&&Date.now()<deadline&&r?.enabled===true&&r.limited_intake===true&&["USDT","USDC","BNB"].includes(r.asset)&&[1,56].includes(r.chain)&&!(r.asset==="BNB"&&r.chain!==56)&&amount.test(r.amount)&&amount.test(r.so)?r:false;
+    const x=await post("wallet-member",{action:"member_recharge_r2_quote",session:s,offer_id:offerId,whole_so:wholeSO});
+    await check(current);
+    if(current!==version||s!==session||!eligible||Date.now()>=deadline)throw Error("wallet");
+    return x.result;
   }
   const exchange=window.SiduoManualExchange?.mount(el("manual-exchange"),"member",async(op,data)=>{
     const current=version, currentSession=session;
     if(!eligible||!session||Date.now()>=deadline)throw Object.assign(Error("login"),{status:401});
-    if(op==="accept_offer")throw Object.assign(Error("recharge_closed"),{status:409});
-    if(op==="accept_amount"){const policy=await readRechargePilot();if(!policy||data?.asset!==policy.asset||data?.chain!==policy.chain||data?.amount!==policy.amount||data?.expected_so!==policy.so)throw Object.assign(Error("recharge_closed"),{status:409});}
+    if(op==="accept_offer"||op==="accept_amount")throw Object.assign(Error("recharge_closed"),{status:409});
     const result=await post("wallet-member",{action:"manual_exchange",session:currentSession,op,data});
     if(current!==version||currentSession!==session||!eligible||Date.now()>=deadline)throw Error("wallet");
     return result.result;
@@ -361,7 +361,7 @@
     if(refreshNeeded)openPane("Orders");
     else pickPane("Orders");
     el("memberTabOrders").focus();
-  },readRechargePilot);
+  },undefined,readClosedR2Quote);
 
   const dailyPrice=window.SiduoDailyPrice?.mount(el("member-so-price"),{read:async()=>{
     const id=version,currentSession=session;

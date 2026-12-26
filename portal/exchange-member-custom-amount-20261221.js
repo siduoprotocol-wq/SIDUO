@@ -72,7 +72,7 @@
      const listed=offers.filter(o=>settings.includes(o.asset));
      const board=node("section"), title=node("h3","今日充值价格表");
      title.id="exchange-offers-title";board.setAttribute("aria-labelledby",title.id);
-     board.append(title,node("p","正式充值：最低 10 SO，SO 数量必须为整数；付款币种金额按报价计算。"));controls.append(board);
+     board.append(title,node("p","正式充值：每笔 10–1000 SO，SO 数量必须为整数；付款币种金额按报价计算。"));controls.append(board);
      if(!listed.length)board.append(node("p",settings.length?"管理员暂未发布报价，请勿转币。":"暂无开放币种。"));
      else{
       const table=node("table"),thead=node("thead"), header=node("tr"), body=node("tbody");
@@ -106,13 +106,11 @@
          return units>0n&&amt.test(out)?{amount:decimal(n),expected_so:out,chain}:null;
         };
         const calculate=()=>{
-         const q=quote(); const exactPilot=pilot?.enabled===true&&offer.asset===pilot.asset&&q?.chain===pilot.chain&&q.amount===pilot.amount&&q.expected_so===pilot.so; const whole=q&&raw(q.expected_so)>=10n*factor&&raw(q.expected_so)%factor===0n; preview.textContent=q?(exactPilot||whole?"预计充值 "+q.expected_so+" SO":"正式充值至少 10 SO，且 SO 数量必须为整数。"):"请选择付款网络并输入有效金额（部分网络最多支持 6 位小数）。";
-         go.disabled=!(pilot?.enabled===true&&offer.asset===pilot.asset&&q?.chain===pilot.chain&&q.amount===pilot.amount&&q.expected_so===pilot.so);
+         const q=quote();const whole=q&&raw(q.expected_so)>=10n*factor&&raw(q.expected_so)<=1000n*factor&&raw(q.expected_so)%factor===0n;
+         preview.textContent=q?(whole?"预计充值 "+q.expected_so+" SO":"正式充值每笔 10–1000 SO，且 SO 数量必须为整数。"):"请选择付款网络并输入有效金额（部分网络最多支持 6 位小数）。";
+         go.disabled=true;
         };
-        const go=button(pilot?.enabled===true&&offer.asset===pilot.asset?"确认单笔充值":"充值暂未开放",async(g)=>{
-         const q=quote(),fresh=readPilot?await readPilot():false;if(fresh?.enabled!==true||offer.asset!==fresh.asset||q?.chain!==fresh.chain||q.amount!==fresh.amount||q.expected_so!==fresh.so)return;
-         if(confirm("本次充值："+chains[fresh.chain]+" 付 "+fresh.amount+" "+fresh.asset+"，得 "+fresh.so+" SO。现在只生成唯一订单，不会自动扣款。"))await update("accept_amount",{asset:offer.asset,offer:offer.id,key,...q},g);
-        },action);
+        const go=button("充值暂未开放",async()=>{},action);
         amount.oninput=choice.onchange=calculate;calculate();
        }
       }

@@ -1,7 +1,7 @@
 (() => {
  "use strict";
  const node=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e;};
- const states={requested:"待管理员报价",quoted:"待会员付款",review:"待核对来款",confirmed:"待安全兑付 / 独立复核",sent:"历史发放登记",cancelled:"已取消"};
+ const states={requested:"待管理员报价",quoted:"待会员付款",review:"待核对来款",confirmed:"待安全兑付 / 独立复核",sent:"已登记发放",cancelled:"已取消"};
  const chains={"1":"以太坊主网（ERC‑20）","10":"OP Mainnet 主网","25":"Cronos 主网","50":"XDC 主网","56":"BNB Smart Chain 主网（BEP‑20）","130":"Unichain 主网","137":"Polygon PoS 主网","143":"Monad 主网","146":"Sonic 主网","196":"X Layer 主网","324":"ZKsync Era 主网","480":"World Chain 主网","999":"HyperEVM 主网","1329":"Sei 主网","2222":"Kava EVM 主网","2818":"Morph 主网","8217":"Kaia 主网","8453":"Base 主网","42161":"Arbitrum One 主网","42220":"Celo 主网","43114":"Avalanche C-Chain 主网","57073":"Ink 主网","59144":"Linea 主网"};
  const chainTokens={"1":{"USDT":"0xdac17f958d2ee523a2206206994597c13d831ec7","USDC":"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"},"10":{"USDC":"0x0b2c639c533813f4aa9d7837caf62653d097ff85"},"25":{"USDC":"0x3d7f2c478aafdb65542bcb44bceec05849999d2d"},"50":{"USDC":"0xfa2958cb79b0491cc627c1557f441ef849ca8eb1"},"130":{"USDC":"0x078d782b760474a361dda0af3839290b0ef57ad6"},"137":{"USDC":"0x3c499c542cef5e3811e1192ce70d8cc03d5c3359"},"143":{"USDC":"0x754704bc059f8c67012fed69bc8a327a5aafb603"},"146":{"USDC":"0x29219dd400f2bf60e5a23d13be72b486d4038894"},"196":{"USDC":"0xb6ceceab302e2e4948951ee7843fc24e92933061"},"324":{"USDC":"0x1d17cbcf0d6d143135ae902365d2e5e2a16538d4"},"480":{"USDC":"0x79a02482a880bce3f13e09da970dc34db4cd24d1"},"999":{"USDC":"0xb88339cb7199b77e23db6e890353e22632ba630f"},"1329":{"USDC":"0xe15fc38f6d8c56af07bbcbe3baf5708a2bf42392"},"2222":{"USDT":"0x919c1c267bc06a7039e03fcc2ef738525769109c"},"2818":{"USDC":"0xcfb1186f4e93d60e60a8bdd997427d1f33bc372b"},"8217":{"USDT":"0xd077a400968890eacc75cdc901f0356c943e4fdb"},"8453":{"USDC":"0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"},"42161":{"USDC":"0xaf88d065e77c8cc2239327c5edb3a432268e5831"},"42220":{"USDT":"0x48065fbbe25f71c9282ddf5e1cd6d6a887483d5e","USDC":"0xceba9300f2b948710d2653dd7b07f33a8b32118c"},"43114":{"USDT":"0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7","USDC":"0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e"},"57073":{"USDC":"0x2d270e6886d130d724215a266106e6832161eaed"},"59144":{"USDC":"0x176211869ca2b568f2a7d4ee941e073a821ee1ff"}};
  const addr=/^0x[0-9a-f]{40}$/i, hash=/^0x[0-9a-f]{64}$/i, amt=/^\d{1,18}(\.\d{1,18})?$/;
@@ -72,7 +72,7 @@
      const listed=offers.filter(o=>settings.includes(o.asset));
      const board=node("section"), title=node("h3","今日充值价格表");
      title.id="exchange-offers-title";board.setAttribute("aria-labelledby",title.id);
-     board.append(title);controls.append(board);
+     board.append(title,node("p","正式充值：最低 10 SO，SO 数量必须为整数；付款币种金额按报价计算。"));controls.append(board);
      if(!listed.length)board.append(node("p",settings.length?"管理员暂未发布报价，请勿转币。":"暂无开放币种。"));
      else{
       const table=node("table"),thead=node("thead"), header=node("tr"), body=node("tbody");
@@ -106,7 +106,7 @@
          return units>0n&&amt.test(out)?{amount:decimal(n),expected_so:out,chain}:null;
         };
         const calculate=()=>{
-         const q=quote(); preview.textContent=q?"预计充值 "+q.expected_so+" SO":"请选择付款网络并输入有效金额（部分网络最多支持 6 位小数）。";
+         const q=quote(); const exactPilot=pilot?.enabled===true&&offer.asset===pilot.asset&&q?.chain===pilot.chain&&q.amount===pilot.amount&&q.expected_so===pilot.so; const whole=q&&raw(q.expected_so)>=10n*factor&&raw(q.expected_so)%factor===0n; preview.textContent=q?(exactPilot||whole?"预计充值 "+q.expected_so+" SO":"正式充值至少 10 SO，且 SO 数量必须为整数。"):"请选择付款网络并输入有效金额（部分网络最多支持 6 位小数）。";
          go.disabled=!(pilot?.enabled===true&&offer.asset===pilot.asset&&q?.chain===pilot.chain&&q.amount===pilot.amount&&q.expected_so===pilot.so);
         };
         const go=button(pilot?.enabled===true&&offer.asset===pilot.asset?"确认单笔充值":"充值暂未开放",async(g)=>{
@@ -130,11 +130,11 @@
      if(o.verification_status==="manual_unverified")card.append(node("p","历史人工申报或登记，尚未核验链上到账。请勿据此兑付或重复转账。"));
      if(o.state==="confirmed"&&o.verification_status!=="verified")card.append(node("p","历史确认状态保留，必须独立复核，不代表已核验到账。"));
 
-     if(o.verification_status==="verified")card.append(node("p","链上付款已核验，仍须管理员审核。"));
+     if(o.verification_status==="verified")card.append(node("p",o.state==="sent"?"链上付款已核验，SO 发放记录已登记，请核对下方交易哈希。":"链上付款已核验，仍须管理员审核。"));
      if(o.verification_status==="pending_verification"&&o.state==="quoted")card.append(node("p","提交哈希后核验链上到账。"));
      if(Number.isSafeInteger(o.late_payment_count)&&o.late_payment_count>0)card.append(node("p","取消后已核验付款 "+o.late_payment_count+" 笔，等待人工审核。"));
      if(o.payout_hash)card.append(node("p","SO 发放哈希（BNB Smart Chain）："+o.payout_hash));
-     if(o.state==="sent"&&!admin)notifications?.append(node("li","历史 SO 发放登记（非新版链上核验） · "+o.so_amount+" SO · "+o.payout_hash));
+     if(o.state==="sent"&&!admin)notifications?.append(node("li","SO 发放记录 · "+o.so_amount+" SO · "+(o.payout_hash??"缺少发放凭证，需独立核验")));
      if(admin&&o.state==="requested"){
       const pay=input(card,"付款数量","",amt),so=input(card,"SO 数量","",amt);
       button("确认报价",async(g)=>{const data={id:o.id,pay:pay(),so:so()};if(confirm("确认：会员付 "+data.pay+" "+o.asset+"，获得 "+data.so+" SO？"))await update("quote",data,g);},card);

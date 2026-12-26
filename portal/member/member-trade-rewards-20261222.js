@@ -65,14 +65,21 @@
       await check(id);
       if(!current())return;
       if(!Array.isArray(d.active)||!Array.isArray(d.entries)||d.entries.length>50)throw Error();
-      active.replaceChildren(...(d.active.length?d.active.map(c=>textNode(labels[c.kind]+" · "+c.title+"：每位 "+amount(c.amount)+" SO消费额度（审核通过后符合条件，有效至北京时间 "+timeCN(c.endsAt)+"）")):[textNode("目前没有进行中的奖励活动。")]));
+      active.replaceChildren(...(d.active.length?d.active.map(c=>textNode(labels[c.kind]+" · "+c.title+"：每位 "+amount(c.amount)+" SO消费额度（审核通过后符合条件，"+(c.endsAt==="infinity"?"长期有效，管理员可暂停":"有效至北京时间 "+timeCN(c.endsAt))+"）")):[textNode("目前没有进行中的奖励活动。")]));
       const seen=new Set(),rows=[],events=[];
       for(const e of d.entries){
         if(!e||!Object.hasOwn(labels,e.kind)||typeof e.id!=="string"||!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(e.id)||seen.has(e.id)||typeof e.amount!=="string"||!/^\d+(\.\d+)?$/.test(e.amount))throw Error("FORMAT");
         seen.add(e.id);
         const verified=e.dispatchState==="confirmed"&&e.chainId===56&&/^0x[a-f0-9]{64}$/.test(e.chainTxHash??"")&&Number.isFinite(Date.parse(e.chainConfirmedAt));
         const prefix=labels[e.kind]+" · "+amount(e.amount)+" SO · ";
-        if(verified){
+        const credited=e.creditState==="granted_credit_only"&&Number.isFinite(Date.parse(e.creditGrantedAt));
+        if(credited&&(verified||e.dispatchState==="processing"||e.dispatchState==="confirmed"||e.reportedAt)){
+          rows.push(textNode(prefix+"奖励记录待复核，不重复记账"));
+        }else if(credited){
+          const label=labels[e.kind]+" · "+amount(e.amount)+" SO 消费奖励额度已记账 · "+timeCN(e.creditGrantedAt)+"（北京时间）";
+          rows.push(textNode(label+"；不可兑换、提现或转让。"));
+          events.push({at:Date.parse(e.creditGrantedAt),node:textNode(label)});
+        }else if(verified){
           const makeConfirmed=()=>{const p=textNode(prefix+"链上已确认到账 · "+timeCN(e.chainConfirmedAt)+"（北京时间） ");const link=document.createElement("a");link.href="https://bscscan.com/tx/"+e.chainTxHash;link.target="_blank";link.rel="noopener noreferrer";link.textContent="查看链上交易";p.append(link);return p;};
           rows.push(makeConfirmed());events.push({at:Date.parse(e.chainConfirmedAt),node:makeConfirmed()});
         }else if(e.dispatchState==="processing"||e.dispatchState==="confirmed"){

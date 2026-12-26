@@ -61,7 +61,7 @@ main{width:min(1040px,calc(100% - 32px))}
 #admin-feed-status{margin:7px 0;font-size:13px}#admin-feed-more{font-size:14px;padding:8px 12px}
 #admin-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid #37465c}.unified-area{border:1px solid #37465c;border-radius:12px;padding:14px;background:#17263d}.unified-area h2{font-size:15px;color:#ffcf58;margin:0 0 8px}.unified-area .row{justify-content:flex-start;gap:8px}.unified-area .row button{padding:8px 12px}@media(max-width:600px){#admin-sections{grid-template-columns:1fr}}
 </style>
-<script src="../r2-general-wallet-ui.js?v=permanent-v3"></script><script src="../r2-general-panels.js?v=permanent-v3"></script><script src="../r2-pilot-wallet-ui-20261226.js?v=r2-pilot"></script><script src="../r2-pilot-panels-20261226.js?v=r2-pilot"></script><script src="../exchange-admin-continuous-rate-20261221.js?v=r2-single-pilot-20261226" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./admin-module-permissions-20261222.js?v=permanent-v3-20261226" defer></script>
+<script src="../r2-general-wallet-ui.js?v=permanent-v3"></script><script src="../r2-general-panels.js?v=permanent-v3"></script><script src="../r2-pilot-wallet-ui-20261226.js?v=r2-pilot"></script><script src="../r2-pilot-panels-20261226.js?v=r2-pilot"></script><script src="../exchange-admin-continuous-rate-20261221.js?v=r2-single-pilot-20261226" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./admin-module-permissions-20261222.js?v=invite-credit-r1-20261226" defer></script>
 </head>
 <body><main>
 <nav><strong>SIDUO　/　管理后台</strong><a href="../../">返回官网</a></nav>
@@ -138,13 +138,13 @@ main{width:min(1040px,calc(100% - 32px))}
    <label>活动名称 <input id="campaign-title" required maxlength="80"></label>
    <label>每位奖励（SO） <input id="campaign-amount" required inputmode="decimal" placeholder="例如 10 或 1"></label>
    <label>开始时间（北京时间，留空立即开始） <input type="datetime-local" id="campaign-start"></label>
-   <label>结束时间（北京时间） <input type="datetime-local" required id="campaign-end"></label>
+   <label><input type="checkbox" id="campaign-longterm"> 长期有效（管理员可暂停）</label><label>结束时间（北京时间；长期有效可不填） <input type="datetime-local" id="campaign-end"></label>
    <button type="submit">发布活动</button>
   </fieldset>
  </form>
  <p id="campaign-status" role="status"></p>
  <h3>活动列表</h3><div id="campaign-list"></div>
- <h3>待发与已登记记录</h3><p>显示最近 100 条，待发优先。</p><div id="campaign-entries"></div>
+ <h3>消费奖励与历史记录</h3><p>显示最近 100 条，区分已记账的消费额度、待核对资格和历史登记。</p><div id="campaign-entries"></div>
 </section>
 <section id="admin-tiers" aria-label="会员等级" hidden>
 <h2>会员等级</h2><p>超级管理员配置等级条件与权益；会员自行选择并提交，管理员按条件审核。等级不自动修改开店、管理后台或代币权限。</p>

@@ -575,7 +575,7 @@
   }
   const campaignForm=el("campaign-form"), campaignStatus=el("campaign-status");
   const campaignType={signup:"注册奖励",invite:"邀请奖励"};
-  const timeCN=value=>new Date(value).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai",hour12:false});
+  const timeCN=value=>value==="infinity"?"长期有效":new Date(value).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai",hour12:false});
   const cnToUTC=value=>value?new Date(value+":00+08:00").toISOString():null;
   const soAmount=value=>String(value).replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,"");
   function clearCampaigns(){
@@ -613,8 +613,11 @@
       rules.append(row);
     }
     for(const e of data.entries){
-      const row=campaignLine(campaignType[e.kind]+" · "+soAmount(e.amount)+" SO · "+e.recipient+" · "+(e.reported_at?"管理员已登记 "+timeCN(e.reported_at)+" · 交易编号 "+e.tx_hash:"待发放"));
-      if(!e.reported_at)row.append(" · 等待独立链上发放核验；暂不开放手工登记或转账。");
+      const credited=e.credit_state==="granted_credit_only"&&Number.isFinite(Date.parse(e.credit_granted_at));
+      const state=credited&&e.reported_at?"账务待复核，不重复发放":credited?"消费奖励额度已记账 · "+timeCN(e.credit_granted_at):e.reported_at?"管理员历史登记 "+timeCN(e.reported_at)+" · 交易编号 "+e.tx_hash:"待核对资格";
+      const row=campaignLine(campaignType[e.kind]+" · "+soAmount(e.amount)+" SO · "+e.recipient+" · "+state);
+      if(credited&&!e.reported_at)row.append(" · 不可兑换、提现或转让，不是链上转账。");
+      if(!credited&&!e.reported_at)row.append(" · 新奖励符合条件后记入消费奖励额度；旧记录不自动补发。");
       entries.append(row);
     }
     el("campaign-list").replaceChildren(rules.childNodes.length?rules:campaignLine("暂无活动。"));
@@ -625,9 +628,9 @@
     ev.preventDefault();
     try{
       const kind=el("campaign-kind").value,title=el("campaign-title").value.trim(),amount=el("campaign-amount").value.trim();
-      const startsAt=cnToUTC(el("campaign-start").value),endsAt=cnToUTC(el("campaign-end").value);
+      const startsAt=cnToUTC(el("campaign-start").value),endsAt=el("campaign-longterm").checked?"infinity":cnToUTC(el("campaign-end").value);
       if(!title||!endsAt||!/^\d+(\.\d{1,18})?$/.test(amount))throw Error();
-      if(confirm("发布"+campaignType[kind]+"活动，每位 "+amount+" SO？此操作不会转账。")&&
+      if(confirm("发布"+campaignType[kind]+"活动，每位 "+amount+" SO 消费奖励额度，"+(endsAt==="infinity"?"长期有效、管理员可暂停":"按所选日期结束")+"？此操作不会转账。")&&
         await changeCampaign("create",{kind,title,amount,startsAt,endsAt}))campaignForm.reset();
     }catch{campaignStatus.textContent="请检查活动名称、金额和日期。";}
   };

@@ -1,0 +1,53 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'sha256-oUIRyVwvR1o9jy30bJ5JsGYYMWlbEU7pCQwfQP3uPf8=';style-src 'sha256-cLDj2vH7B/3MkW2Hb6d+eFH3uUEALPGUqkYWD5gHgoA=';connect-src https://bsc-dataseed.bnbchain.org https://bsc-rpc.publicnode.com;base-uri 'none';form-action 'none'"><title>SIDUO 单笔终验 · 指定钱包</title><style>:root{color-scheme:dark;font:17px system-ui;color:#eaf0f8;background:#101827}main{max-width:720px;margin:auto;padding:20px}h1,h2{color:#ffd477}button{display:block;width:100%;padding:15px;margin:12px 0;background:#ffd477;color:#172235;border:0;border-radius:10px;font-size:17px;font-weight:bold}p{line-height:1.55;overflow-wrap:anywhere}.warn{border:1px solid #766034;padding:13px;border-radius:10px;color:#ffd477}a{color:#ffd477}</style><main><h1>SIDUO 单笔 10 SO 终验</h1><p class="warn">只执行经批准的本单。不是会员充值页面。每一步等待管理员明确指示后才操作。使用 BNB 主网指定钱包，出现风险提示取消，不重复提交。</p><p id="expiry"></p><button id="connect">连接指定钱包（1397 或 5152）</button><h2>储备与收款准备</h2><button id="fund">1 · 1397 放入 10 SO 储备</button><button id="vaultOn">2 · 1397 启用储备</button><button id="routerOn">3 · 5152 启用指定收款路由</button><h2>自动发放完成后</h2><button id="routerOff">4 · 5152 关闭指定收款路由</button><button id="vaultOff">5 · 1397 关闭已完成储备</button><p id="status" role="status">尚未连接。</p><p id="hash"></p><a href="/portal/admin/?v=r2-single-pilot-20261226">返回管理后台</a></main><script>(()=>{"use strict";
+const OWNER="0xc5618494d3fa61419c476daf392a234fa9cf1397",ADMIN="0x6d9b70a001ea401a804d815cdd0aa2eb90775152",SO="0x0cd87a7812ea5e9b87a4b9fb7aa516d509673e3f",VAULT="0xd8e0327e1d08280bff7c5185d1c433fa22b6e3f7",ROUTER="0xd3f3772acb5b0349a7a7a258da1b986e8ca8b6fc",raw=10000000000000000000n;
+const PINS={SO:"79fe578ea584eb32cbeee987eca5ef463c9db4ac106dfc41a6fc8ee7b9821c46",vault:"037ecc59389e2002e7c56b4ece015cbd48530c97b9dc9df693eb7c7248659cfe",router:"4a9fd1da003958a04706646218bc837fc7d00311a2f998956f1387193565d09d"};
+const NODES=["https://bsc-dataseed.bnbchain.org","https://bsc-rpc.publicnode.com"],H=/^0x[0-9a-f]{64}$/,Q=/^0x[0-9a-f]+$/i,origin="https://siduoprotocol.com";
+const $=x=>document.getElementById(x),status=x=>$("status").textContent=x,word=x=>BigInt(x).toString(16).padStart(64,"0"),addr=x=>x.slice(2).padStart(64,"0"),hex=x=>"0x"+BigInt(x).toString(16),now=()=>Math.floor(Date.now()/1000);
+const must=(v,m="核验失败，停止；不要重发。")=>{if(!v)throw Error(m)},num=x=>{must(Q.test(x));return BigInt(x)},low=x=>String(x??"").toLowerCase();let wallet=null,busy=false;
+const S={"setActive":"0xacec338a","active":"0x02fb0c5e","revoked":"0x63d256ce","totalReserved":"0xc71b0e1c","totalPaid":"0xe7b0f666"}, OPEN_UNTIL=1798280233, CLOSE_UNTIL=1798449433,scope="r2-single-10-20261226-1714";
+const steps={
+ fund:{role:OWNER,to:SO,data:"0xa9059cbb"+addr(VAULT)+word(raw),max:150000n,opening:true,label:"仅向已核验储备 E3F7 放入 10 SO"},
+ vaultOn:{role:OWNER,to:VAULT,data:S.setActive+word(1),max:100000n,opening:true,label:"启用 10 SO 储备"},
+ routerOn:{role:ADMIN,to:ROUTER,data:S.setActive+word(1),max:300000n,opening:true,label:"启用指定收款路由 B6FC"},
+ routerOff:{role:ADMIN,to:ROUTER,data:S.setActive+word(0),max:300000n,opening:false,label:"关闭收款路由 B6FC"},
+ vaultOff:{role:OWNER,to:VAULT,data:S.setActive+word(0),max:100000n,opening:false,label:"关闭已完成的 10 SO 储备"}
+};
+function walletProvider(){return window.ethereum?.providers?.find(p=>p.isMetaMask)??window.ethereum}
+async function identity(role){must(location.origin===origin&&wallet&&wallet===walletProvider(),"请在官方域名和指定钱包操作。");const [accounts,chain]=await Promise.all([wallet.request({method:"eth_accounts"}),wallet.request({method:"eth_chainId"})]);must(low(accounts?.[0])===role&&chain==="0x38","钱包或网络不符，请停止。");}
+async function rpc(url,method,params=[]){const r=await fetch(url,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),signal:AbortSignal.timeout(12000),redirect:"error"});const x=await r.json();must(r.ok&&x.id===1&&!x.error&&x.result!=null,"双节点读取失败。");return x.result}
+async function sha(code){must(/^0x[0-9a-f]+$/i.test(code));const d=Uint8Array.from(code.slice(2).match(/../g),x=>parseInt(x,16));return [...new Uint8Array(await crypto.subtle.digest("SHA-256",d))].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function observe(u,step,tx){const q=(m,p)=>rpc(u,m,p),c=(to,data)=>q("eth_call",[{to,data},"latest"]),b64=(to,data)=>c(to,data).then(num);
+ const [chain,head,nonce,pending,codeSO,codeV,codeR,balance,source,va,vr,rs,paid,ra,rr,est,price,native]=await Promise.all([q("eth_chainId",[]),q("eth_getBlockByNumber",["latest",false]),q("eth_getTransactionCount",[step.role,"latest"]),q("eth_getTransactionCount",[step.role,"pending"]),q("eth_getCode",[SO,"latest"]),q("eth_getCode",[VAULT,"latest"]),q("eth_getCode",[ROUTER,"latest"]),b64(SO,"0x70a08231"+addr(VAULT)),b64(SO,"0x70a08231"+addr(OWNER)),b64(VAULT,S.active),b64(VAULT,S.revoked),b64(VAULT,S.totalReserved),b64(VAULT,S.totalPaid),b64(ROUTER,S.active),b64(ROUTER,S.revoked),q("eth_estimateGas",[tx]),q("eth_gasPrice",[]),q("eth_getBalance",[step.role,"latest"])]);
+ must(chain==="0x38"&&nonce===pending&&Q.test(nonce)&&num(head.timestamp)<BigInt(step.opening?OPEN_UNTIL:CLOSE_UNTIL),"期限已过、节点不符或存在未确认操作。");
+ must(await sha(codeSO)===PINS.SO&&await sha(codeV)===PINS.vault&&await sha(codeR)===PINS.router,"合约代码不匹配。");
+ must(vr===0n&&rr===0n&&rs===0n,"存在已保留或撤销状态，请停止。");
+ const s={balance,source,va,paid,ra};
+ return {s,nonce,est:num(est),price:num(price),native:num(native)};
+}
+function expected(kind,s){const {balance,source,va,paid,ra}=s;
+ if(kind==="fund")return balance===0n&&source>=raw&&va===0n&&ra===0n&&paid===0n;
+ if(kind==="vaultOn")return balance===raw&&va===0n&&ra===0n&&paid===0n;
+ if(kind==="routerOn")return balance===raw&&va===1n&&ra===0n&&paid===0n;
+ if(kind==="routerOff")return balance===0n&&paid===raw&&ra===1n;
+ if(kind==="vaultOff")return balance===0n&&paid===raw&&ra===0n&&va===1n;
+ return false}
+const stable=x=>JSON.stringify(x,(_,v)=>typeof v==="bigint"?v.toString():v);const key=k=>scope+":"+k;
+async function run(k){const step=steps[k];must(step&&navigator.locks&&localStorage,"此钱包浏览器无法安全防重复，请停止。");await identity(step.role);must(now()<(step.opening?OPEN_UNTIL:CLOSE_UNTIL),"该操作期限已过。");
+ return navigator.locks.request(key(k),{ifAvailable:true},async lock=>{
+ must(lock,"另一个页面正在处理。");const prior=localStorage.getItem(key(k));if(prior){status("禁止重复操作；原记录："+prior);return}
+ const tx={from:step.role,to:step.to,data:step.data,value:"0x0"},o=await Promise.all(NODES.map(u=>observe(u,step,tx)));
+ must(o[0].nonce===o[1].nonce&&stable(o[0].s)===stable(o[1].s)&&expected(k,o[0].s),"当前链上状态与本步骤不符。不要重复操作。");
+ const gas=(o[0].est>o[1].est?o[0].est:o[1].est)*13n/10n,price=o[0].price>o[1].price?o[0].price:o[1].price;
+ must(gas>0n&&gas<=step.max&&price>0n&&price<=200000000n&&o.every(x=>x.native>=gas*price),"Gas 或余额超限。");
+ await identity(step.role);must(now()<(step.opening?OPEN_UNTIL:CLOSE_UNTIL));
+ if(!confirm(step.label+"。本笔 Gas 上限 "+(Number(gas*price)/1e18).toFixed(9)+" BNB。核对钱包提示，出现风险提示请取消。"))return;
+ await identity(step.role);localStorage.setItem(key(k),"ATTEMPTED");must(localStorage.getItem(key(k))==="ATTEMPTED");
+ try{const h=low(await wallet.request({method:"eth_sendTransaction",params:[{...tx,nonce:o[0].nonce,gas:hex(gas),gasPrice:hex(price)}]}));must(H.test(h),"交易状态未知，先查原记录。");localStorage.setItem(key(k),h);$("hash").textContent=h;status("已提交。向管理员提供原哈希，等双节点确认后再做下一步。");}
+ catch(e){if(e?.code===4001)localStorage.removeItem(key(k));throw e;}
+ });
+}
+$("connect").onclick=async()=>{if(busy)return;busy=true;try{must(location.origin===origin&&navigator.locks&&localStorage,"仅支持官方页面并要求安全存储。");wallet=walletProvider();must(wallet?.request,"请在指定钱包中打开。");const a=await wallet.request({method:"eth_requestAccounts"});must([OWNER,ADMIN].includes(low(a?.[0])),"请切换到指定的1397或5152钱包。");await identity(low(a[0]));status("连接成功。只操作管理员当前指定的步骤。");}catch(e){status(String(e.message||"连接失败"));}finally{busy=false;}};
+for(const k of Object.keys(steps))$(k).onclick=async()=>{if(busy)return;busy=true;try{await run(k)}catch(e){status(String(e.message||"状态不明。禁止重复操作。"));}finally{busy=false;}};
+$("expiry").textContent="启用步骤截止 "+new Date(OPEN_UNTIL*1000).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai",hour12:false})+"（北京时间）。";
+})(); 
+</script></html>

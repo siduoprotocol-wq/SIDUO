@@ -158,39 +158,47 @@
     recentMore.hidden=feedItems.length<=6;
     recentMore.textContent=feedExpanded?"收起消息":"查看更多（"+feedItems.length+"条）";
   }
-  let rechargeReviewVersion=0;
+  let rechargeReviewVersion=0,rechargeReviewPoll=0,rechargeReviewKey=null;
   function clearRechargeReview(){
-    rechargeReviewVersion++;el("admin-recharge-review").hidden=true;el("admin-recharge-review-list").replaceChildren();el("admin-recharge-review-state").textContent="";
+    rechargeReviewVersion++;rechargeReviewPoll++;rechargeReviewKey=null;el("admin-recharge-review").hidden=true;el("admin-recharge-review-list").replaceChildren();el("admin-recharge-review-state").textContent="";
   }
   async function refreshRechargeReview(){
-    const v=++rechargeReviewVersion,current=epoch,session=adminSession,host=el("admin-recharge-review"),state=el("admin-recharge-review-state"),list=el("admin-recharge-review-list");
-    const allowed=()=>v===rechargeReviewVersion&&current===epoch&&session===adminSession&&session?.expiresAt>Date.now()&&adminScope?.assets===true&&adminScope?.super_admin===true;
-    if(!allowed()){clearRechargeReview();return;}
-    host.hidden=false;state.textContent="正在读取已核验充值…";list.replaceChildren();
+    const poll=++rechargeReviewPoll,current=epoch,session=adminSession,host=el("admin-recharge-review"),state=el("admin-recharge-review-state"),list=el("admin-recharge-review-list");
+    const sessionAllowed=()=>current===epoch&&session===adminSession&&session?.expiresAt>Date.now()&&adminScope?.assets===true&&adminScope?.super_admin===true;
+    const latest=()=>poll===rechargeReviewPoll&&sessionAllowed();
+    if(!latest()){clearRechargeReview();return;}
+    host.hidden=false;if(rechargeReviewKey===null)state.textContent="正在读取已核验充值…";
     try{
       const probe=await dailyPriceRequest("probe_status",{},"so_member_recharge_r2_admin").catch(()=>null);
-      if(!allowed())return;
-      if(probe?.probe_enabled===true){const card=document.createElement("article"),msg=document.createElement("p"),btn=document.createElement("button");btn.type="button";btn.textContent="无资金通信验证";card.append(btn,msg);list.append(card);btn.onclick=async()=>{btn.disabled=true;try{const x=await dailyPriceRequest("probe",{},"so_member_recharge_r2_admin");if(allowed())msg.textContent=x?.status==="transport_verified_no_signing"?"双向通信验证成功；未签名、未转账。":"通信尚未通过。";}catch{if(allowed())msg.textContent="验证暂不可用。没有资金操作。";}finally{btn.disabled=false;}};}
+      if(!latest())return;
       const pilot=await dailyPriceRequest("status",{},"so_member_recharge_r2_admin").catch(()=>null);
-      if(!allowed())return;
-      if(pilot&&window.SiduoR2Panels&&window.SiduoR2Wallet){try{const flow=window.SiduoR2Wallet.flow({getWallet:()=>provider,sessionActive:allowed,storage:localStorage,locks:navigator.locks,confirmUser:(kind,fee)=>confirm("审核本单 10 SO。预计 Gas 上限："+fee+" BNB。钱包出现风险提示请取消。")});window.SiduoR2Panels.mountAdmin(list,{status:pilot,flow,call:(op,data)=>dailyPriceRequest(op,data,"so_member_recharge_r2_admin"),alive:allowed})}catch{}}
+      if(!latest())return;
       const r=await dailyPriceRequest("read",{},"so_member_recharge_review");
-      if(!allowed())return;
+      if(!latest())return;
       if(r?.status!=="ok"||!((r.review_only===true&&r.payout_enabled===false)||(r.review_only===false&&r.payout_enabled===true&&r.single_review===true))||!Array.isArray(r.pending)||r.pending.length>50||!Number.isSafeInteger(r.legacy_unverified_count)||r.legacy_unverified_count<0)throw Error("review");
+      if(rechargeReviewKey!==null&&(!probe||!pilot))return; // partial read: preserve the last valid card
+      const signature=JSON.stringify([probe?.probe_enabled===true,pilot?.phase,pilot?.order_id,pilot?.member,pilot?.order_state,pilot?.pay_hash,pilot?.payout_hash,pilot?.approval_hash,pilot?.batch_uuid,pilot?.payment_enabled,r.review_only,r.payout_enabled,r.single_review,r.legacy_unverified_count,r.pending]);
+      if(signature===rechargeReviewKey)return; // identical poll: preserve inputs, actions, and focus
+      const flow=await import("./review-flow.mjs?v=closed-recovery-20261226");if(!latest())return;
       const ready=r.review_only===false&&r.payout_enabled===true&&r.single_review===true,selected=new Set();
-      const flow=await import("./review-flow.mjs?v=closed-recovery-20261226");if(!allowed())return;
       flow.clearCompletedIntent(r,localStorage);
       const stages={awaiting_confirmation:"待管理员确认",awaiting_batch:"待批量结算",prepared:"已生成批次",approved:"已审核批次",completed:"已完成批次"};
       const amount=/^[0-9]{1,18}(\.[0-9]{1,18})?$/;
       for(const row of r.pending){
         if(!/^0x[a-f0-9]{40}$/.test(row.member_wallet)||!/^0x[a-f0-9]{64}$/.test(row.payment_hash)||!["USDT","USDC","BNB"].includes(row.asset)||![1,56].includes(row.chain_id)||!amount.test(row.pay_amount)||!amount.test(row.so_amount)||!Object.hasOwn(stages,row.settlement_stage)||!Number.isFinite(Date.parse(row.verified_at)))throw Error("row");
+      }
+      const render=++rechargeReviewVersion,allowed=()=>render===rechargeReviewVersion&&sessionAllowed();
+      const draft=document.createDocumentFragment();
+      if(probe?.probe_enabled===true){const card=document.createElement("article"),msg=document.createElement("p"),btn=document.createElement("button");btn.type="button";btn.textContent="无资金通信验证";card.append(btn,msg);draft.append(card);btn.onclick=async()=>{btn.disabled=true;try{const x=await dailyPriceRequest("probe",{},"so_member_recharge_r2_admin");if(allowed())msg.textContent=x?.status==="transport_verified_no_signing"?"双向通信验证成功；未签名、未转账。":"通信尚未通过。";}catch{if(allowed())msg.textContent="验证暂不可用。没有资金操作。";}finally{btn.disabled=false;}};}
+      if(pilot&&window.SiduoR2Panels&&window.SiduoR2Wallet){try{const walletFlow=window.SiduoR2Wallet.flow({getWallet:()=>provider,sessionActive:allowed,storage:localStorage,locks:navigator.locks,confirmUser:(kind,fee)=>confirm("审核本单 10 SO。预计 Gas 上限："+fee+" BNB。钱包出现风险提示请取消。")});window.SiduoR2Panels.mountAdmin(draft,{status:pilot,flow:walletFlow,call:(op,data)=>dailyPriceRequest(op,data,"so_member_recharge_r2_admin"),alive:allowed})}catch{}}
+      for(const row of r.pending){
         const li=feedNode("li");li.className="admin-feed-row";
         li.append(feedNode("time",feedTime(row.verified_at)+"（北京时间）"),feedNode("strong",stages[row.settlement_stage]+" · 会员 "+row.member_wallet.slice(-4).toUpperCase()),feedNode("p","付款 "+row.pay_amount.replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,"")+" "+row.asset+" · 应到账 "+row.so_amount.replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,"")+" SO"),feedNode("p","会员钱包："+row.member_wallet));
         const link=feedNode("a","查看链上付款凭证");link.href=(row.chain_id===56?"https://bscscan.com/tx/":"https://etherscan.io/tx/")+row.payment_hash;link.target="_blank";link.rel="noopener noreferrer";li.append(link);
         if(ready&&flow.selectable(row)){
           const label=feedNode("label"," 纳入本次审核");const check=feedNode("input");check.type="checkbox";check.onchange=()=>{if(check.checked)selected.add(row.id);else selected.delete(row.id);};label.prepend(check);li.append(label);
         }
-        const button=feedNode("button","查看兑付管理");button.type="button";button.onclick=()=>el("admin-tab-payout").click();li.append(button);list.append(li);
+        const button=feedNode("button","查看兑付管理");button.type="button";button.onclick=()=>el("admin-tab-payout").click();li.append(button);draft.append(li);
       }
       state.textContent="已核验待处理 "+r.pending.length+" 笔 · 未核验旧单 "+r.legacy_unverified_count+" 笔（不可自动发放）。"+(ready?"可选择订单，一次审核后由云端自动发放。":"当前为只读验收，正式结算未开启。");
       if(ready){
@@ -203,9 +211,10 @@
           confirmExact:async(p,gas)=>window.confirm("请核对钱包签名：仅批准该批次，0 BNB 转账，Gas 上限 "+gas.toString()+" wei；不会授权其他代币。云端收到链上批准后自动发放。")});
           const result=await review([...selected],r);
           if(active())state.textContent=result.status==="submitted"?"已提交链上单次审核，等待云端核验与发放；请勿重复操作。":result.status==="cancelled"?"已取消本次审核。":result.status==="previous_pending"||result.status==="uncertain"?"存在待核对批次，禁止新建重复批次。请等待链上核验。":"未发放："+result.status+"。请刷新核对。";
-        };list.append(go);
+        };draft.append(go);
       }
-    }catch{if(allowed()){list.replaceChildren();state.textContent="暂时无法取得充值记录，请刷新；不要重复发放。";}}
+      if(latest()){list.replaceChildren(draft);rechargeReviewKey=signature;}
+    }catch(err){if(latest()){if([401,403].includes(err?.status)){clearRechargeReview();return;}if(rechargeReviewKey===null)state.textContent="暂时无法取得充值记录，请刷新；不要重复发放。";}}
   }
   el("admin-recharge-review-refresh").onclick=()=>void refreshRechargeReview();
   function clearAdminFeed(){

@@ -19,7 +19,7 @@
   paused:"链上核验已暂停，请勿重复转账，稍后提交原哈希。",
   unavailable:"暂时无法取得两个节点一致的核验结果，请稍后提交原哈希。"
  });
- const mount=(root,mode,request,notifications,orderRoot,openOrders,readPilot,readClosedR2Quote)=>{
+ const mount=(root,mode,request,notifications,orderRoot,openOrders,readPilot,readClosedR2Quote,pilotUI)=>{
   if(!root)return {clear(){},refresh(){}};
   const admin=mode==="admin", summary=node("p"), items=node("div"), controls=node("div");
   const orderSummary=node("p");
@@ -36,7 +36,7 @@
   async function refresh(){
    const g=++generation;summary.textContent="正在读取…";sayOrders("正在读取订单…");
    try{
-    const [rows,settings,offers,pilot]=await Promise.all([request(admin?"queue":"mine",{}),request(admin?"settings":"available",{}),request(admin?"offers_admin":"offers",{}),!admin&&readPilot?Promise.resolve().then(readPilot).catch(()=>false):false]);
+    const [rows,settings,offers,pilot,r2Status]=await Promise.all([request(admin?"queue":"mine",{}),request(admin?"settings":"available",{}),request(admin?"offers_admin":"offers",{}),!admin&&readPilot?Promise.resolve().then(readPilot).catch(()=>false):false,!admin&&pilotUI?Promise.resolve().then(pilotUI.readStatus).catch(()=>null):null]);
     if(g!==generation)return;
     if(!Array.isArray(rows)||!Array.isArray(settings)||!Array.isArray(offers))throw Error("data");
     items.replaceChildren();controls.replaceChildren();notifications?.replaceChildren();
@@ -69,6 +69,7 @@
       },form);editor.append(form);
      }
     }else{
+     if(r2Status&&window.SiduoR2Panels&&pilotUI?.flow){try{window.SiduoR2Panels.mountMember(controls,{status:r2Status,call:pilotUI.call,flow:pilotUI.flow(),alive:()=>g===generation})}catch{}}
      const listed=offers.filter(o=>settings.includes(o.asset));
      const board=node("section"), title=node("h3","今日充值报价");
      board.className="so-recharge-board";
@@ -147,6 +148,7 @@
     for(const o of rows){
      if(!states[o.state]||!["USDT","USDC","BNB"].includes(o.asset))continue;
      const card=node("article");items.append(card);card.append(node("h3",o.asset+" → SO · "+states[o.state]),node("p","订单："+o.id));
+     if(o.r2_invoice===true){card.append(node("p","独立编号付款订单。请在「充值 SO」试运行面板核对原订单；不要手动转入收款钱包。"));if(o.pay_hash)card.append(node("p","来款凭证："+o.pay_hash));if(o.payout_hash)card.append(node("p","发放凭证："+o.payout_hash));continue;}
      if(admin)card.append(node("p","会员钱包："+o.member));
      if(o.pay_amount!==null&&o.so_amount!==null)card.append(node("p","付款 "+o.pay_amount+" "+o.asset+"，可获 "+o.so_amount+" SO"));
      if(o.receiver&&o.state!=="cancelled"&&(o.state!=="quoted"||o.verification_required===true))card.append(node("p","付款网络："+(chains[o.chain_id]??"未知网络")+" · 收款钱包："+o.receiver));
@@ -231,3 +233,4 @@
  };
  window.SiduoManualExchange=Object.freeze({mount});
 })();
+

@@ -99,7 +99,7 @@
     for(const o of rows){
      if(!states[o.state]||!["USDT","USDC","BNB"].includes(o.asset))continue;
      const card=node("article");items.append(card);card.append(node("h3",o.asset+" → SO · "+states[o.state]),node("p","订单："+o.id));
-     if(admin)card.append(node("p","会员钱包："+o.member));
+     if(o.r2_invoice===true){card.append(node("p","独立充值订单，请在充值终验审核面板操作。"));continue;}if(admin)card.append(node("p","会员钱包："+o.member));
      if(o.pay_amount!==null&&o.so_amount!==null)card.append(node("p","付款 "+o.pay_amount+" "+o.asset+"，可获 "+o.so_amount+" SO"));
      if(o.receiver&&o.state!=="cancelled")card.append(node("p","付款网络："+(chains[o.chain_id]??"未知网络")+" · 收款钱包："+o.receiver));
      if(o.token_contract&&o.state!=="cancelled")card.append(node("p",o.asset+" 合约："+o.token_contract));
@@ -159,3 +159,4 @@
  };
  window.SiduoManualExchange=Object.freeze({mount});
 })();
+

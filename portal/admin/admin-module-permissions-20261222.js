@@ -168,6 +168,12 @@
     if(!allowed()){clearRechargeReview();return;}
     host.hidden=false;state.textContent="正在读取已核验充值…";list.replaceChildren();
     try{
+      const probe=await dailyPriceRequest("probe_status",{},"so_member_recharge_r2_admin").catch(()=>null);
+      if(!allowed())return;
+      if(probe?.probe_enabled===true){const card=document.createElement("article"),msg=document.createElement("p"),btn=document.createElement("button");btn.type="button";btn.textContent="无资金通信验证";card.append(btn,msg);list.append(card);btn.onclick=async()=>{btn.disabled=true;try{const x=await dailyPriceRequest("probe",{},"so_member_recharge_r2_admin");if(allowed())msg.textContent=x?.status==="transport_verified_no_signing"?"双向通信验证成功；未签名、未转账。":"通信尚未通过。";}catch{if(allowed())msg.textContent="验证暂不可用。没有资金操作。";}finally{btn.disabled=false;}};}
+      const pilot=await dailyPriceRequest("status",{},"so_member_recharge_r2_admin").catch(()=>null);
+      if(!allowed())return;
+      if(pilot&&window.SiduoR2Panels&&window.SiduoR2Wallet){try{const flow=window.SiduoR2Wallet.flow({getWallet:()=>provider,sessionActive:allowed,storage:localStorage,locks:navigator.locks,confirmUser:(kind,fee)=>confirm("审核本单 10 SO。预计 Gas 上限："+fee+" BNB。钱包出现风险提示请取消。")});window.SiduoR2Panels.mountAdmin(list,{status:pilot,flow,call:(op,data)=>dailyPriceRequest(op,data,"so_member_recharge_r2_admin"),alive:allowed})}catch{}}
       const r=await dailyPriceRequest("read",{},"so_member_recharge_review");
       if(!allowed())return;
       if(r?.status!=="ok"||!((r.review_only===true&&r.payout_enabled===false)||(r.review_only===false&&r.payout_enabled===true&&r.single_review===true))||!Array.isArray(r.pending)||r.pending.length>50||!Number.isSafeInteger(r.legacy_unverified_count)||r.legacy_unverified_count<0)throw Error("review");
@@ -1063,4 +1069,5 @@
   say("请使用已授权的管理员钱包。");
   void restoreUnifiedAdmin();
 })();
+
 

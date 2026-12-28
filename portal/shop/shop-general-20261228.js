@@ -852,33 +852,33 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
 const ITEMS=['SO','USDT','USDC'];
 function parsePercent(value,positive=false){if(typeof value!=='string'||! /^(0|[1-9][0-9]?)(\.[0-9]{1,2})?$/.test(value))throw Error('请输入0至99.99之间的百分比');const[a,b='']=value.split('.'),v=Number(a)*100+Number(b.padEnd(2,'0'));if(v>9999||positive&&v===0)throw Error('SO兑出费率必须大于0');return v}
 const fmt=v=>v===null?'':String(v/100);
-function makeCurrencySettings({document,settings,listingId=null,call,confirm,uuid,refresh,listingOnly=false}){
+function makeCurrencySettings({document,settings,listingId=null,call,confirm,uuid,refresh,listingOnly=false,globalTermsForm=null}){
  if(!settings?.draft_only||settings.payment_enabled!==false||!Number.isSafeInteger(settings.mall?.revision)||!Number.isSafeInteger(settings.so_outbound?.revision))throw Error('设置草稿不可用');
- const node=(tag,text)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;return x};const root=node('section');root.className='card listing-form';root.append(node('h2',listingOnly?'商品交易币种':'交易币种与手续费'),node('p','统一设置，商品默认继承；仅保存配置草稿，不开启付款。'));if(listingOnly&&!listingId)throw Error('缺少商品编号');
+ const node=(tag,text)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;return x};const root=node('section');root.className=listingOnly?'card listing-form':'fee-config-grid';if(listingOnly)root.append(node('h3','商品交易币种'),node('p','商品默认继承全局币种；限制仅影响本商品的新订单。'));if(listingOnly&&!listingId)throw Error('缺少商品编号');
  const status=node('p');status.setAttribute('role','status');
- const form=node('form'),checks={};for(const asset of ITEMS){const label=node('label',asset),input=node('input');input.type='checkbox';input.checked=settings.mall.assets.includes(asset);label.prepend(input);form.append(label);checks[asset]=input}
- const fee=node('input');fee.inputMode='decimal';fee.placeholder='0 表示免手续费';fee.value=fmt(settings.mall.so_fee_bps);const feeLabel=node('label','SO 商品手续费（%）');feeLabel.append(fee);const save=node('button','保存商城币种及 SO 手续费草稿');save.type='submit';form.append(feeLabel,save);if(!listingOnly)root.append(form);
- const ef=node('form'),out=node('input');out.inputMode='decimal';out.placeholder='大于0';out.value=fmt(settings.so_outbound.fee_bps);const label=node('label','SO 兑换其他代币手续费（%）');label.append(out);const es=node('button','保存兑出手续费草稿');es.type='submit';ef.append(label,node('p','按收到的代币扣费；下单前显示应到账、手续费、实到账。'),es);if(!listingOnly)root.append(ef);
- const submit=(form,button,build,msg)=>{let last=null,requestId=null;form.onsubmit=async ev=>{ev.preventDefault();if(button.disabled)return;try{const data=build();if(!confirm(msg))return;const key=JSON.stringify(data);if(key!==last){requestId=uuid();last=key}button.disabled=true;const r=await call({op:'currency_draft_save',...data,request:requestId});if(!['saved_draft_only','already_recorded'].includes(r?.state))throw Error('保存未确认');status.textContent='配置草稿已保存，未开启收款。';await refresh()}catch(e){status.textContent=String(e.message||'保存失败')}finally{button.disabled=false}}};
- submit(form,save,()=>{const assets=ITEMS.filter(a=>checks[a].checked);if(!assets.length)throw Error('至少选择一种交易币');return{kind:'mall',expected:settings.mall.revision,listing:null,assets,fee_bps:parsePercent(fee.value.trim())}},'保存商城草稿？不会开启资金交易，旧订单不变。');
- submit(ef,es,()=>({kind:'exchange',expected:settings.so_outbound.revision,listing:null,assets:null,fee_bps:parsePercent(out.value.trim(),true)}),'确认兑出手续费草稿？从收到的代币扣，旧订单不变。');
+ const form=node('form'),checks={};form.className='listing-form fee-config-group fee-config-so';form.append(node('h3','SO 商城手续费'),node('p','从卖家成交款扣除；0% 表示平台免手续费。'));const currencies=node('fieldset');currencies.className='fee-config-currencies';currencies.append(node('legend','商城允许交易币种'));for(const asset of ITEMS){const label=node('label',asset),input=node('input');input.type='checkbox';input.checked=settings.mall.assets.includes(asset);label.prepend(input);currencies.append(label);checks[asset]=input}form.append(currencies);
+ const fee=node('input');fee.inputMode='decimal';fee.placeholder='0 表示免手续费';fee.value=fmt(settings.mall.so_fee_bps);const feeLabel=node('label','SO 手续费（%）');feeLabel.append(fee);const save=node('button','保存币种及 SO 费率');save.type='submit';form.append(feeLabel,save);if(!listingOnly){root.append(form);if(globalTermsForm)root.append(globalTermsForm);}
+ const ef=node('form'),out=node('input');ef.className='listing-form fee-config-group fee-config-outbound';ef.append(node('h3','SO 兑出手续费'),node('p','与商城购物手续费独立。'));out.inputMode='decimal';out.placeholder='大于0';out.value=fmt(settings.so_outbound.fee_bps);const label=node('label','兑出其他代币费率（%）');label.append(out);const es=node('button','保存兑出费率');es.type='submit';ef.append(label,node('p','按收到的代币扣费；下单前显示应到账、手续费、实到账。'),es);if(!listingOnly)root.append(ef);
+ const submit=(form,button,build,msg)=>{let last=null,requestId=null;form.onsubmit=async ev=>{ev.preventDefault();if(button.disabled)return;try{const data=build();if(!confirm(msg))return;const key=JSON.stringify(data);if(key!==last){requestId=uuid();last=key}button.disabled=true;const r=await call({op:'currency_draft_save',...data,request:requestId});if(!['saved_draft_only','already_recorded'].includes(r?.state))throw Error('保存未确认');status.textContent='配置已保存；不改变已生成的历史订单或支付开关。';await refresh()}catch(e){status.textContent=String(e.message||'保存失败')}finally{button.disabled=false}}};
+ submit(form,save,()=>{const assets=ITEMS.filter(a=>checks[a].checked);if(!assets.length)throw Error('至少选择一种交易币');return{kind:'mall',expected:settings.mall.revision,listing:null,assets,fee_bps:parsePercent(fee.value.trim())}},'确认保存商城允许币种及 SO 费率？新订单将按保存后的设置报价，已有订单不变。不会切换支付开关。');
+ submit(ef,es,()=>({kind:'exchange',expected:settings.so_outbound.revision,listing:null,assets:null,fee_bps:parsePercent(out.value.trim(),true)}),'确认保存 SO 兑出费率？按收到的代币扣费，已有订单不变；不改变商城交易费率或支付开关。');
  if(listingId){const lf=node('form'),inherit=node('input');inherit.type='checkbox';inherit.checked=settings.listing?.assets==null;const il=node('label','继承全局币种设置');il.prepend(inherit);lf.append(node('h3','个别商品币种'),il);const lc={};for(const asset of ITEMS.filter(a=>settings.mall.assets.includes(a))){const l=node('label',asset),i=node('input');i.type='checkbox';i.checked=(settings.listing?.assets??settings.mall.assets).includes(asset);l.prepend(i);lf.append(l);lc[asset]=i}const ls=node('button','保存商品限制草稿');ls.type='submit';lf.append(ls);const sync=()=>Object.values(lc).forEach(i=>i.disabled=inherit.checked);inherit.onchange=sync;sync();root.append(lf);submit(lf,ls,()=>{const assets=inherit.checked?null:Object.keys(lc).filter(a=>lc[a].checked);if(assets?.length===0)throw Error('至少选择一种币种或继承');return{kind:'listing',expected:settings.listing?.revision??0,listing:listingId,assets,fee_bps:null}},'仅修改商品允许币种草稿，旧订单不变。')};
- root.append(status);return root;
+ status.className='fee-config-feedback';root.append(status);return root;
 }
 
 // Isolated, closed admin integration. Existing config stays usable when draft API is absent.
-async function mountCurrencyDraft({document,host,closed,allowed,call,confirm,uuid,refresh,listingId=null}) {
+async function mountCurrencyDraft({document,host,closed,allowed,call,confirm,uuid,refresh,listingId=null,globalTermsForm=null}) {
   if(closed!==true||!allowed())return 'not_available';
   const panel=document.createElement('section');
   const status=document.createElement('p');status.setAttribute('role','status');
-  status.textContent='正在读取 SO 币种与手续费草稿…';
+  status.textContent='正在读取交易币种与费率…';
   panel.append(status);host.append(panel);
   const guard=()=>closed===true&&allowed()&&host.contains(panel);
   try{
     const response=await call({op:'currency_draft_read',listing:listingId});
     if(!guard()) {panel.remove();return 'stale'}
     const assertAvailable=()=>{if(!guard())throw Error('登录或配置已变化，请刷新。')};
-    const component=makeCurrencySettings({document,settings:response.result,listingId,listingOnly:listingId!==null,
+    const component=makeCurrencySettings({document,settings:response.result,listingId,listingOnly:listingId!==null,globalTermsForm,
       call:async body=>{assertAvailable();const result=await call(body);assertAvailable();return result;},
       confirm:msg=>guard()&&confirm(msg),
       uuid,
@@ -887,7 +887,7 @@ async function mountCurrencyDraft({document,host,closed,allowed,call,confirm,uui
     panel.replaceChildren(component);return 'loaded';
   }catch{
     if(!guard()){panel.remove();return 'stale'}
-    status.textContent='SO 币种及手续费草稿暂不可用；现有商城统一设置不受影响。';
+    status.textContent='SO 费率及交易币种暂未读取；其他设置不受影响，请刷新配置。';
     return 'unavailable';
   }
 }
@@ -937,15 +937,15 @@ async function mountCurrencyDraft({document,host,closed,allowed,call,confirm,uui
   const group=node("label",label),input=node("input");input.placeholder=placeholder;input.value=value??"";input.maxLength=max;input.required=true;group.append(input);return{group,input};
  }
  function globalConfigForm(g,closed){
-  const form=node("form"),status=node("p"),save=node("button","保存统一平台配置草稿");
-  form.className="listing-form card";save.type="submit";
-  const fee=configField("平台统一费率（%）","例如 5",g.revision>0?String(g.fee_bps/100):"",5),wallet=configField("BNB Chain 商城统一收款钱包","0x…",g.recipient??"",42);
+  const form=node("form"),status=node("p"),save=node("button","保存 USDT / USDC 费率及收款钱包");
+  form.className="listing-form fee-config-group fee-config-stable";save.type="submit";
+  const fee=configField("USDT / USDC 手续费（%）","例如 5",g.revision>0?String(g.fee_bps/100):"",5),wallet=configField("BNB Chain 商城统一收款钱包","0x…",g.recipient??"",42);
   fee.input.inputMode="decimal";wallet.input.autocomplete="off";wallet.input.spellcheck=false;
   fee.input.disabled=wallet.input.disabled=save.disabled=!closed;
-  form.append(node("h2","平台统一设置"),node("p","USDT 与 USDC 共用此费率及商城专用收款钱包。只保存配置草稿，不开启正式收款；旧订单不变。"),fee.group,wallet.group,save,status);
+  form.append(node("h3","USDT / USDC 商城手续费"),node("p","两种币共用费率，从卖家成交款扣除。"),fee.group,wallet.group,save,status);
   let expected=g.revision,requestId=null,last=null;
   form.onsubmit=async ev=>{ev.preventDefault();if(!closed)return;let data;try{const recipient=wallet.input.value.trim().toLowerCase();if(!/^0x[a-f0-9]{40}$/.test(recipient)||recipient==="0x"+"0".repeat(40))throw Error("invalid");data={op:"global_save",expected,fee_bps:feeRaw(fee.input.value.trim()),recipient};}catch(e){status.textContent=configError(e);return;}
-   if(!window.confirm("确认保存统一配置草稿？不会开启付款或改变历史订单。"))return;
+   if(!window.confirm("确认保存 USDT / USDC 共用费率和商城收款钱包？新订单将按保存后的设置报价，已有订单不变；不会切换支付开关。"))return;
    const key=JSON.stringify(data);if(key!==last){last=key;requestId=crypto.randomUUID();}
    await withButton(save,async()=>{try{const r=await configCall({...data,request:requestId});if(!["saved_draft","already_recorded"].includes(r.state))throw Error("UNAVAILABLE");await refreshFormalConfig();}catch(e){status.textContent=configError(e);}});
   };
@@ -960,12 +960,12 @@ async function mountCurrencyDraft({document,host,closed,allowed,call,confirm,uui
    if(serial!==configSerial||shopSession!==s)return;
    if(!r||!Array.isArray(r.listings)||typeof r.payment_enabled!=="boolean"||!Number.isInteger(r.global_terms?.revision))throw Error("UNAVAILABLE");
    const closed=!r.payment_enabled;
-   el("formal-config-safety").textContent=closed?"正式收款未开放。平台配置统一保存，商品价格、类型与库存由卖家管理；不会生成付款订单。":"正式收款已开启，草稿编辑已锁定；请由审核流程处理暂停。";
+   el("formal-config-safety").textContent=closed?"在此维护商城交易币种与各类费率。配置不执行资金交易；实际支付以正式支付通道状态为准。商品价格及库存由卖家管理。":"配置编辑已锁定；请由审核流程处理暂停。";
    const rows=r.listings.map(item=>{
      const card=node("article");card.className="card listing-details";card.append(node("h2",item.title),node("p","已审核上架 · 卖家尾号 "+item.seller_tail+" · 商品版本 "+item.revision));
-     card.append(node("p",sellerPriceText(item)),node("p",sellerDeliveryText(item)),node("p",Number.isInteger(item.seller_stock)?"卖家可售库存："+item.seller_stock:"等待卖家设置库存"),node("p",r.global_terms.revision>0?"继承统一平台配置草稿":"等待超级管理员设置统一平台配置"));if(closed&&shopScope?.super_admin===true){const launch=node("button","设置本商品交易币种"),controls=node("div");launch.type="button";launch.onclick=async()=>{launch.disabled=true;const state=await mountCurrencyDraft({document,host:controls,closed,listingId:item.id,allowed:()=>serial===configSerial&&shopSession===s&&shopScope?.super_admin===true&&host.contains(card),call:body=>configCall(body),confirm:msg=>window.confirm(msg),uuid:()=>crypto.randomUUID(),refresh:refreshFormalConfig});if(state!=="loaded"){controls.replaceChildren();launch.disabled=false;launch.textContent="重新读取商品币种";}};card.append(launch,controls);}return card;
-   });host.replaceChildren(globalConfigForm(r.global_terms,closed),...(rows.length?rows:[node("p","暂无已审核并符合开店条件的商品。")]));status.textContent="";
-   void mountCurrencyDraft({document,host,closed,allowed:()=>serial===configSerial&&shopSession===s&&shopScope?.super_admin===true&&Boolean(dashboardKey),call:body=>configCall(body),confirm:msg=>window.confirm(msg),uuid:()=>crypto.randomUUID(),refresh:refreshFormalConfig});
+     card.append(node("p",sellerPriceText(item)),node("p",sellerDeliveryText(item)),node("p",Number.isInteger(item.seller_stock)?"卖家可售库存："+item.seller_stock:"等待卖家设置库存"),node("p",r.global_terms.revision>0?"默认继承统一平台配置":"等待超级管理员设置统一平台配置"));if(closed&&shopScope?.super_admin===true){const launch=node("button","设置本商品交易币种"),controls=node("div");launch.type="button";launch.onclick=async()=>{launch.disabled=true;const state=await mountCurrencyDraft({document,host:controls,closed,listingId:item.id,allowed:()=>serial===configSerial&&shopSession===s&&shopScope?.super_admin===true&&host.contains(card),call:body=>configCall(body),confirm:msg=>window.confirm(msg),uuid:()=>crypto.randomUUID(),refresh:refreshFormalConfig});if(state!=="loaded"){controls.replaceChildren();launch.disabled=false;launch.textContent="重新读取商品币种";}};card.append(launch,controls);}return card;
+   });const feePanel=node("section");feePanel.className="card fee-config-panel";feePanel.append(node("h2","交易币种与手续费"),node("p","新订单按已保存的费率执行；已有订单保持原约定。每项独立保存，保存后刷新最新配置。链上网络费由钱包显示，另计。"));const feeHost=node("div"),stableForm=globalConfigForm(r.global_terms,closed);feeHost.append(stableForm);feePanel.append(feeHost);const productHeading=node("h2","商品配置");host.replaceChildren(feePanel,productHeading,...(rows.length?rows:[node("p","暂无已审核并符合开店条件的商品。")]));status.textContent="";
+   void mountCurrencyDraft({document,host:feeHost,globalTermsForm:stableForm,closed,allowed:()=>serial===configSerial&&shopSession===s&&shopScope?.super_admin===true&&Boolean(dashboardKey),call:body=>configCall(body),confirm:msg=>window.confirm(msg),uuid:()=>crypto.randomUUID(),refresh:refreshFormalConfig});
   }catch(e){if(serial===configSerial&&shopSession===s){host.replaceChildren();status.textContent=configError(e);}}
  }
  el("formal-config-refresh").onclick=()=>void refreshFormalConfig();

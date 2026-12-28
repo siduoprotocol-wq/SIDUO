@@ -4051,6 +4051,16 @@ function mountDirectCheckout({host,pin,api,provider,getSession,storage,onOpenOrd
  void refresh();
  return ()=>{stopped=true};
 }
+async function generalPreOrderBalance(provider,actor,asset,gross,routePins=routes){
+ if(!provider?.request||!/^0x[a-f0-9]{40}$/.test(actor??"")||!/^[1-9]\d*$/.test(gross??""))throw Error("请连接会员绑定的钱包并刷新报价");
+ const route=routePins[asset];if(!route?.verified||route.chain!==56)throw Error("付款币种暂未核验");
+ const context=async()=>{const [chain,accounts]=await Promise.all([provider.request({method:"eth_chainId"}),provider.request({method:"eth_accounts"})]);return chain==="0x38"&&Array.isArray(accounts)&&String(accounts[0]??"").toLowerCase()===actor};
+ if(!await context())throw Error("请切换到会员绑定的 BNB Chain 钱包");
+ let code,raw;try{[code,raw]=await Promise.all([provider.request({method:"eth_getCode",params:[route.token,"latest"]}),provider.request({method:"eth_call",params:[{to:route.token,data:encodeFunctionData({abi:E,functionName:"balanceOf",args:[actor]})},"latest"]})]);}catch{throw Error("暂时无法核对钱包余额，请稍后重试")}
+ if(typeof code!=="string"||!/^0x(?:[0-9a-fA-F]{2})+$/.test(code)||keccak256(code)!==route.tokenCodeHash||typeof raw!=="string"||!/^0x[0-9a-fA-F]{64}$/.test(raw))throw Error("付款币种或钱包余额暂未核验");
+ if(!await context())throw Error("钱包或网络已切换，请重新核对");
+ const balance=BigInt(raw);return {enough:balance>=BigInt(gross),balanceRaw:balance.toString()};
+}
 async function mountGeneralOffer({host,getSession,item,provider,publishableKey,onCreated,fetcher=fetch,storage=localStorage}) {
  const doc=host.ownerDocument,api=generalApi(getSession,"member",publishableKey,fetcher),status=generalText(doc,"p","正在核对付款状态…"),busy={value:false};host.replaceChildren(status);
  const g=await api({op:"status"});if(g.intakeAllowed!==true){status.textContent="正式商城支付尚未开放。";return}
@@ -4078,6 +4088,11 @@ async function mountGeneralOffer({host,getSession,item,provider,publishableKey,o
   const preview=await api({op:"preview",listing:item.id,request,asset:a,units:n}),q=preview.quote;
   if(version!==ticket||selector.value!==a||Number(qty.value)!==n)return;
   if(!q||q.asset!==a||q.units!==n||!/^[1-9]\d*$/.test(q.gross_raw??"")||BigInt(q.gross_raw)>1000000000000000000000n)throw Error("报价不符合单笔金额上限");
+  status.textContent="正在核对付款钱包余额…";
+  const balance=await generalPreOrderBalance(provider,s.address,a,q.gross_raw);
+  if(version!==ticket||selector.value!==a||Number(qty.value)!==n||getSession()?.token!==s.token||getSession()?.address!==s.address)return;
+  if(!balance.enough){status.textContent="余额不足：当前 "+fmt(balance.balanceRaw)+" "+a+"，需 "+fmt(q.gross_raw)+" "+a+"。未创建订单，无需取消。";return}
+  status.textContent="";
   if(!window.confirm("确认下单，应付 "+fmt(q.gross_raw)+" "+a+"。钱包付款须由您本人随后确认，链上网络 Gas 由钱包另行显示。"))return;
   selector.disabled=qty.disabled=true;status.textContent="正在创建订单，请勿重复操作…";
   try{

@@ -3999,30 +3999,93 @@ function generalControl(doc,label,action,status,busy){
  b.onclick=async()=>{if(b.disabled||busy.value)return;busy.value=true;b.disabled=true;try{await action()}catch(e){status.textContent=String(e?.message??"操作未确认，请核验原单")}finally{busy.value=false;if(b.isConnected)b.disabled=false}};return b;
 }
 function generalText(doc,tag,s){const el=doc.createElement(tag);el.textContent=s;return el}
-async function mountGeneralOffer({host,getSession,item,publishableKey,onCreated,fetcher=fetch,storage=localStorage}) {
+// Keep checkout in the product view. No automatic wallet transaction; only explicit member clicks.
+const directPendingStates=["quoted","registration_pending","awaiting_payment"];
+function directOrderMatch(o,p){
+ return o?.id===p.id&&o.buyer===p.actor&&o.listingId===p.listingId&&o.requestId===p.request&&o.asset===p.asset&&Number(o.units)===p.units&&o.grossRaw===p.grossRaw;
+}
+function mountDirectCheckout({host,pin,api,provider,getSession,storage,onOpenOrder,resumeOriginal,scheduler=setTimeout,clock=()=>Date.now()}){
+ const doc=host.ownerDocument,busy={value:false},initial=getSession(),status=generalText(doc,"p","订单已创建，正在准备安全付款…"),controls=doc.createElement("div");
+ host.replaceChildren(generalText(doc,"h4","订单 "+pin.id.slice(0,8)),generalText(doc,"p","应付 "+fmt(pin.grossRaw)+" "+pin.asset),status,controls);
+ let reading=false,stopped=false,scheduled=false,until=clock()+180000;
+ const alive=()=>!stopped&&host.isConnected&&getSession()?.address===pin.actor&&getSession()?.token===initial?.token&&!host.closest("[hidden]")&&host.getClientRects().length>0;
+ const wallet=createWalletCheckout({provider,memberApi:api,routePins:routes,actor:pin.actor,storage});
+ const manual=generalControl(doc,"刷新付款状态",async()=>{until=clock()+180000;await refresh()},status,{value:false});
+ const view=generalControl(doc,"查看我的订单",async()=>{stopped=true;await onOpenOrder?.()},status,{value:false});
+ host.append(manual,view);
+ function again(delay=7000){
+  if(scheduled||!alive()||clock()>=until)return;
+  scheduled=true;scheduler(()=>{scheduled=false;if(alive())void refresh()},delay);
+ }
+ function action(label,fn){controls.append(generalControl(doc,label,fn,status,busy))}
+ async function refresh(){
+  if(reading||busy.value||!alive()){again();return}reading=true;
+  try{
+   const result=await api({op:"orders"});if(!alive())return;
+   const item=result.orders?.find(o=>o.id===pin.id);
+   if(!directOrderMatch(item,pin)){controls.replaceChildren();status.textContent="原订单暂未核验，请勿重复下单。";again();return}
+   if(!directPendingStates.includes(item.state)){controls.replaceChildren();status.textContent=states[item.state]??"订单等待核验";return}
+   const deadline=Number(item.payUntil);
+   if(!Number.isSafeInteger(deadline)||deadline<=Math.floor(clock()/1000)){controls.replaceChildren();status.textContent="付款期限已过，等待核验原订单；请勿付款或重复下单。";return}
+   if(item.state!=="awaiting_payment"){controls.replaceChildren();status.textContent=item.state==="quoted"?"正在准备原订单凭证，尚未付款。":"订单已创建，正在核验专属付款合约，请稍候。";
+    if(item.state==="quoted"&&resumeOriginal)action("继续准备原订单（不付款）",async()=>{await resumeOriginal(pin);status.textContent="原订单正在核验，请稍候。";again(1500)});
+    again();return;
+   }
+   let x;try{x=await wallet.state(pin.id)}catch{controls.replaceChildren();status.textContent="正在核验付款合约及钱包，请稍候。";again();return}
+   if(!alive())return;
+   controls.replaceChildren();
+   if(x.records?.pay){status.textContent="原付款已提交或等待核验，请勿重复付款。";again();return}
+   if(x.status!==0||!x.paymentAllowed){status.textContent="正在核验当前付款状态，请勿手动转账。";again();return}
+   const due=BigInt(pin.grossRaw);
+   if(BigInt(x.balanceRaw)<due){status.textContent="钱包余额不足，请补足 "+pin.asset+" 后刷新付款状态。";return}
+   const allowance=BigInt(x.allowanceRaw);
+   if(allowance===due){status.textContent="付款已就绪，请在钱包核对并确认。";
+    action("立即付款 · "+fmt(pin.grossRaw)+" "+pin.asset,async()=>{await wallet.act(pin.id,"pay");controls.replaceChildren();status.textContent="付款已提交，正在核验到账，请勿重复付款。";again(1500)});return}
+   if(allowance===0n&&!x.records?.approve){status.textContent="首次付款需在钱包授权本订单的准确金额，然后确认付款。";
+    action("授权本单金额 · "+fmt(pin.grossRaw)+" "+pin.asset,async()=>{await wallet.act(pin.id,"approve");controls.replaceChildren();status.textContent="授权已提交，确认后会显示付款按钮。";again(1500)});return}
+   if(allowance===0n&&x.records?.approve){status.textContent="原授权已提交，正在核验，请勿重复授权。";again();return}
+   status.textContent="原钱包授权需核验，请通过原订单处理；不会自动扣款。";
+  }catch{if(alive()){controls.replaceChildren();status.textContent="原订单付款状态暂未核验，请刷新状态，勿重复下单。";again()}}
+  finally{reading=false}
+ }
+ void refresh();
+ return ()=>{stopped=true};
+}
+async function mountGeneralOffer({host,getSession,item,provider,publishableKey,onCreated,fetcher=fetch,storage=localStorage}) {
  const doc=host.ownerDocument,api=generalApi(getSession,"member",publishableKey,fetcher),status=generalText(doc,"p","正在核对付款状态…"),busy={value:false};host.replaceChildren(status);
  const g=await api({op:"status"});if(g.intakeAllowed!==true){status.textContent="正式商城支付尚未开放。";return}
  const supported=["SO","USDT","USDC"].filter(a=>(item.currency_policy?.allowed??["SO","USDT","USDC"]).includes(a)&&/^[1-9]\d*$/.test(item[{SO:"price_so",USDT:"price_usdt",USDC:"price_usdc"}[a]]??""));
  if(!supported.length){status.textContent="卖家尚未设置可用售价。";return}status.textContent="";
- const selector=doc.createElement("select"),qty=doc.createElement("input"),quoteBox=doc.createElement("div");qty.type="number";qty.min="1";qty.max="100";qty.value="1";qty.inputMode="numeric";
+ const selector=doc.createElement("select"),qty=doc.createElement("input"),estimate=generalText(doc,"p","");qty.type="number";qty.min="1";qty.max="100";qty.value="1";qty.inputMode="numeric";
  for(const a of supported){const o=doc.createElement("option");o.value=a;o.textContent=a;selector.append(o)}
- host.append(generalText(doc,"label","选择付款币种"),selector,generalText(doc,"label","购买数量"),qty,quoteBox);
- let ticket=0;const reset=()=>{ticket++;quoteBox.replaceChildren();status.textContent=""};selector.onchange=qty.oninput=reset;
- host.append(generalControl(doc,"核对购买报价",async()=>{
+ host.append(generalText(doc,"label","选择付款币种"),selector,generalText(doc,"label","购买数量"),qty,estimate);
+ let ticket=0;
+ const update=()=>{ticket++;const a=selector.value,n=Number(qty.value),raw=item[{SO:"price_so",USDT:"price_usdt",USDC:"price_usdc"}[a]];estimate.textContent=supported.includes(a)&&Number.isSafeInteger(n)&&n>=1&&n<=100&&/^[1-9]\d*$/.test(raw??"")?"预计应付 "+fmt((BigInt(raw)*BigInt(n)).toString())+" "+a:"请输入有效购买数量";status.textContent=""};
+ selector.onchange=qty.oninput=update;update();
+ const resume=async pin=>{const p=await api({op:"preview",listing:pin.listingId,request:pin.request,asset:pin.asset,units:pin.units}),q=p.quote;if(!q||q.gross_raw!==pin.grossRaw)throw Error("原订单报价不一致，请核验");const r=await api({op:"reserve",listing:pin.listingId,request:pin.request,asset:pin.asset,units:pin.units,listing_revision:q.listing_revision,currency_revision:q.currency_revision,unit_raw:q.unit_raw,fee_bps:q.fee_bps});if(r.order?.id!==pin.id)throw Error("原订单状态待核验")};
+ const checkout=pin=>mountDirectCheckout({host,pin,api,provider,getSession,storage,onOpenOrder:onCreated,resumeOriginal:resume});
+ host.append(generalControl(doc,"下单并付款",async()=>{
   const a=selector.value,n=Number(qty.value),s=getSession(),version=++ticket;
-  if(!supported.includes(a)||!Number.isSafeInteger(n)||n<1||n>100||!s)throw Error("请输入1至100的整数件数");
-  const k="SIDUO:MALL:REQUEST:"+s.address+":"+item.id+":"+a+":"+n;let request=storage.getItem(k);if(!U2.test(request??"")){request=crypto.randomUUID();storage.setItem(k,request);if(storage.getItem(k)!==request)throw Error("无法保留原订单请求")}
+  if(!supported.includes(a)||!Number.isSafeInteger(n)||n<1||n>100||!s||!provider?.request)throw Error("请连接钱包并输入1至100的整数件数");
+  const existing=await api({op:"orders"});if(version!==ticket||selector.value!==a||Number(qty.value)!==n)return;
+  if(!Array.isArray(existing.orders))throw Error("暂无法核对原订单，请勿重复下单");
+  const matches=existing.orders.filter(o=>o.buyer===s.address&&o.listingId===item.id&&o.asset===a&&Number(o.units)===n&&directPendingStates.includes(o.state));
+  if(matches.length>1){status.textContent="已有多笔待核验的同类订单，请前往我的订单选择原单。";host.append(generalControl(doc,"查看我的订单",()=>onCreated?.(),status,busy));return}
+  if(matches.length===1){const o=matches[0];if(!U2.test(o.id??"")||!U2.test(o.requestId??"")||!/^[1-9]\d*$/.test(o.grossRaw??""))throw Error("原订单状态待核验");checkout({id:o.id,actor:s.address,listingId:item.id,request:o.requestId,asset:a,units:n,grossRaw:o.grossRaw});return}
+  const k="SIDUO:MALL:REQUEST:"+s.address+":"+item.id+":"+a+":"+n;let request=storage.getItem(k);
+  if(U2.test(request??"")&&existing.orders.some(o=>o.buyer===s.address&&o.requestId===request&&!directPendingStates.includes(o.state)))storage.removeItem(k),request=null;
+  if(!U2.test(request??"")){request=crypto.randomUUID();storage.setItem(k,request);if(storage.getItem(k)!==request)throw Error("无法保留原订单请求")}
   const preview=await api({op:"preview",listing:item.id,request,asset:a,units:n}),q=preview.quote;
   if(version!==ticket||selector.value!==a||Number(qty.value)!==n)return;
-  if(!q||!/^\d+$/.test(q.gross_raw??"")||BigInt(q.gross_raw)<=0n||BigInt(q.gross_raw)>1000000000000000000000n)throw Error("报价不符合单笔金额上限");
-  quoteBox.replaceChildren(generalText(doc,"p","应付 "+fmt(q.gross_raw)+" "+a),generalText(doc,"p","创建订单不付款；付款由本人在钱包再次核对。"));
-  quoteBox.append(generalControl(doc,"创建订单",async()=>{
-    if(version!==ticket||selector.value!==a||Number(qty.value)!==n)throw Error("数量或币种已变化，请重新报价");
-    if(!window.confirm("创建订单：应付 "+fmt(q.gross_raw)+" "+a+"。这一步不转账。"))return;
-    const r=await api({op:"reserve",listing:item.id,request,asset:a,units:n,listing_revision:q.listing_revision,currency_revision:q.currency_revision,unit_raw:q.unit_raw,fee_bps:q.fee_bps});
-    if(!r.order?.id)throw Error("订单状态待核验");
-    storage.removeItem(k);status.textContent="订单已经创建，请前往我的订单。";quoteBox.replaceChildren();await onCreated?.();
-  },status,busy));
+  if(!q||q.asset!==a||q.units!==n||!/^[1-9]\d*$/.test(q.gross_raw??"")||BigInt(q.gross_raw)>1000000000000000000000n)throw Error("报价不符合单笔金额上限");
+  if(!window.confirm("确认下单，应付 "+fmt(q.gross_raw)+" "+a+"。钱包付款须由您本人随后确认。"))return;
+  selector.disabled=qty.disabled=true;status.textContent="正在创建订单，请勿重复操作…";
+  try{
+   const r=await api({op:"reserve",listing:item.id,request,asset:a,units:n,listing_revision:q.listing_revision,currency_revision:q.currency_revision,unit_raw:q.unit_raw,fee_bps:q.fee_bps});
+   if(!U2.test(r.order?.id??"")||r.order.asset!==a||Number(r.order.units)!==n)throw Error("订单状态待核验");
+   storage.removeItem(k);checkout({id:r.order.id,actor:s.address,listingId:item.id,request,asset:a,units:n,grossRaw:q.gross_raw});
+  }catch(e){status.textContent="原订单创建结果待核验，请点下单并付款继续原订单，勿手动转账。";throw e}
+  finally{selector.disabled=qty.disabled=false}
  },status,busy));
 }
 function mountGeneralOrders({host,getSession,provider,publishableKey,fetcher=fetch,storage=localStorage}){

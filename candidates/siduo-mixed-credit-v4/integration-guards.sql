@@ -139,3 +139,24 @@ BEGIN
  INSERT INTO siduo_reward_credits.credit_order_audit VALUES(oid,a,ns,clock_timestamp());
  RETURN ns;
 END $function$;
+
+-- Existing service-role-only credit readback: don't introduce any new public grants.
+CREATE OR REPLACE FUNCTION public.siduo_reward_credit_balance(a text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog'
+AS $function$
+DECLARE mid uuid; total numeric; spent numeric;
+BEGIN
+ IF a IS NULL OR a!~'^0x[0-9a-f]{40}$' THEN RETURN NULL;END IF;
+ SELECT id INTO mid FROM public.registrations WHERE lower(wallet_address)=a AND status IN('approved','paid') AND chain_id=56;
+ IF NOT FOUND THEN RETURN NULL;END IF;
+ SELECT coalesce(sum(amount_raw),0) INTO total FROM siduo_reward_credits.grants WHERE beneficiary=mid;
+ SELECT coalesce(sum(s.amount_raw),0) INTO spent FROM siduo_reward_credits.consumption s WHERE beneficiary=mid
+ AND EXISTS(SELECT 1 FROM siduo_reward_credits.consumption_event e WHERE e.order_id=s.order_id AND e.kind='reserve')
+ AND NOT EXISTS(SELECT 1 FROM siduo_reward_credits.consumption_event e WHERE e.order_id=s.order_id AND e.kind IN('release','refund'));
+ spent:=spent+coalesce((SELECT sum(m.credit_raw) FROM siduo_mixed_credit_candidate_v4.orders m WHERE m.buyer_id=mid AND m.state NOT IN('cancelled','expired','refunded')),0);
+ IF spent>total THEN RETURN jsonb_build_object('status','restricted','redeemable',false,'transferable',false);END IF;
+ RETURN jsonb_build_object('status','ok','available_raw',(total-spent)::text,'earned_raw',total::text,'redeemable',false,'transferable',false,'withdrawable',false,'credit_spending_enabled',false,'auto_issue_enabled',(SELECT enabled FROM siduo_reward_credits.policy WHERE singleton),'recent',coalesce((SELECT jsonb_agg(jsonb_build_object('kind',g.kind,'amount_raw',g.amount_raw::text,'granted_at',g.granted_at) ORDER BY g.granted_at DESC,g.source_id) FROM (SELECT * FROM siduo_reward_credits.grants WHERE beneficiary=mid ORDER BY granted_at DESC,source_id LIMIT 20) g),'[]'::jsonb));
+END $function$;

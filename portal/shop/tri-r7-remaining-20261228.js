@@ -771,7 +771,7 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
   if(!permitted){clearPilotLive();return;}
   const key=s.role+":"+s.address;if(pilotLiveIdentity===key)return;
   clearPilotLive();pilotLiveIdentity=key;const ticket=pilotLiveTicket;
-  try{const mod=await import("./tri-r7-remaining-live-20261228.mjs");if(ticket!==pilotLiveTicket||shopSession?.address!==s.address||wallets.current()!==p)return;
+  try{const mod=await import("./tri-r7-remaining-live-20261228.mjs?v=close-so-0900");if(ticket!==pilotLiveTicket||shopSession?.address!==s.address||wallets.current()!==p)return;
     host.hidden=false;pilotLiveStop=mod.mountDualPilotPage({host,getSession:()=>ticket===pilotLiveTicket&&wallets.current()===p?shopSession:null,provider:p,publishableKey:config.publishableKey});
   }catch{if(ticket===pilotLiveTicket){host.hidden=false;host.textContent="专项入口暂未就绪，请勿转账。";pilotLiveIdentity=undefined;}}
  }

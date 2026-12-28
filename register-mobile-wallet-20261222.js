@@ -11,12 +11,31 @@
  const linked=!!token||/^#invite=[a-f0-9]{64}$/.test(page.hash);field.readOnly=true;let issued=null,issuedAt=0,busy=false,attempted=false,refreshTimer;
  const say=(zh,en)=>{note.dataset.zh=zh;note.dataset.en=en;note.textContent=document.documentElement.lang.startsWith("zh")?zh:en;};
  const ready=()=>typeof window.ethereum?.request==="function"||(picker?.options.length??0)>1;
- const links=()=>{
-  const target=site+"/register.html"+(issued?"?handoff="+encodeURIComponent(issued):"");
-  return {MetaMask:"https://link.metamask.io/dapp/"+target.slice(8),"Trust Wallet":"https://link.trustwallet.com/open_url?coin_id=20000714&url="+encodeURIComponent(target),TokenPocket:"tpdapp://open?params="+encodeURIComponent(JSON.stringify({url:target})),"Bitget Wallet":"https://bkcode.vip?action=dapp&url="+encodeURIComponent(target)};
- };
- function clearLinks(){for(const a of panel.querySelectorAll("[data-open-wallet]")){a.removeAttribute("href");a.setAttribute("aria-disabled","true");}}
- function applyLinks(){const table=links();for(const a of panel.querySelectorAll("[data-open-wallet]")){a.href=table[a.dataset.openWallet];a.removeAttribute("aria-disabled");}}
+ // One entry per wallet. Official HTTPS links handle installation when supported;
+ // Android Chrome intents and a bounded visible-page fallback cover custom URI routes.
+ const downloads=Object.freeze({TokenPocket:"https://download.tokenpocket.pro/","Bitget Wallet":"https://web3.bitget.com/wallet-download"});
+ function walletJumpLinks(target,ua,platform,touchPoints){
+  const android=/Android/i.test(ua),androidIntent=android&&/Chrome\//i.test(ua),ios=/iPhone|iPad|iPod/i.test(ua)||(/Mac/i.test(platform??"")&&touchPoints>1);
+  const tp="tpdapp://open?params="+encodeURIComponent(JSON.stringify({url:target}));
+  const bg="https://bkcode.vip?action=dapp&url="+encodeURIComponent(target);
+  const intent=(deep,scheme,pkg,download)=>"intent://"+deep.slice(deep.indexOf("://")+3)+"#Intent;scheme="+scheme+";package="+pkg+";S.browser_fallback_url="+encodeURIComponent(download)+";end";
+  return {MetaMask:{href:"https://link.metamask.io/dapp/"+target.slice(8)},"Trust Wallet":{href:"https://link.trustwallet.com/open_url?coin_id=20000714&url="+encodeURIComponent(target)},
+   TokenPocket:androidIntent?{href:intent(tp,"tpdapp","vip.mytokenpocket",downloads.TokenPocket)}:{href:tp,fallback:downloads.TokenPocket},
+   "Bitget Wallet":androidIntent?{href:intent(bg,"https","com.bitkeep.wallet",downloads["Bitget Wallet"])}:ios?{href:"bitkeep://bkconnect?action=dapp&url="+encodeURIComponent(target),fallback:downloads["Bitget Wallet"]}:{href:bg}
+  };
+ }
+ const links=()=>walletJumpLinks(site+"/register.html"+(issued?"?handoff="+encodeURIComponent(issued):""),navigator.userAgent,navigator.platform,navigator.maxTouchPoints);
+ let launchTimer=null;
+ function cancelLaunch(){if(launchTimer!==null){clearTimeout(launchTimer);launchTimer=null}}
+ function maybeFallback(download){
+  cancelLaunch();if(!download)return;
+  const began=Date.now();launchTimer=setTimeout(()=>{
+   launchTimer=null;
+   if(document.visibilityState==="visible"&&!ready()&&Date.now()-began<=10000)location.assign(download);
+  },2500);
+ }
+ function clearLinks(){for(const a of panel.querySelectorAll("[data-open-wallet]")){a.removeAttribute("href");a.removeAttribute("data-fallback");a.setAttribute("aria-disabled","true");}}
+ function applyLinks(){const table=links();for(const a of panel.querySelectorAll("[data-open-wallet]")){const dest=table[a.dataset.openWallet];if(!dest)continue;a.href=dest.href;if(dest.fallback)a.dataset.fallback=dest.fallback;else a.removeAttribute("data-fallback");a.removeAttribute("aria-disabled");}}
  async function request(op,value){
   const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json",apikey:"sb_publishable_7cgdLQ94jjtyKlFRC-FV7A_Kne79Z7e"},cache:"no-store",referrerPolicy:"strict-origin",credentials:"omit",redirect:"error",signal:AbortSignal.timeout(8000),body:JSON.stringify({op,value})});
   if(!r.ok)throw Error("unavailable");return await r.json();
@@ -53,11 +72,13 @@
  retry.onclick=()=>{retry.hidden=true;if(ready()&&token){attempted=false;void take();}else void issue();};
  for(const a of panel.querySelectorAll("[data-open-wallet]"))a.addEventListener("click",e=>{
    if(!linked){e.preventDefault();return;}
-   if(!issued||Date.now()-issuedAt>=145000){e.preventDefault();void issue();}
+   if(!issued||Date.now()-issuedAt>=145000){e.preventDefault();void issue();return;}
+   cancelLaunch();if(a.dataset.fallback)maybeFallback(a.dataset.fallback);
  });
 
  clearLinks();if(picker)new MutationObserver(sync).observe(picker,{childList:true,attributes:true,attributeFilter:["data-current-wallet"]});
  for(const e of ["ethereum#initialized","focus","pageshow"])window.addEventListener(e,sync);
- document.addEventListener("visibilitychange",sync);
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")cancelLaunch();sync();});
+ window.addEventListener("pagehide",cancelLaunch);
  sync();
 })();

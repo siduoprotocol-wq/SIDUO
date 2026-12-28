@@ -4088,20 +4088,40 @@ async function mountGeneralOffer({host,getSession,item,provider,publishableKey,o
   finally{selector.disabled=qty.disabled=false}
  },status,busy));
 }
+// The server freezes a 20-minute payment deadline and seven-day delivery deadline
+// from the same quote-generation second. Older/unknown schemas must not invent timestamps.
+function generalOrderTime(o){
+ const p=Number(o?.payUntil),d=Number(o?.deliverUntil);
+ return Number.isSafeInteger(p)&&Number.isSafeInteger(d)&&p>1200&&d-p===7*86400-1200&&p<=8640000000000?p-1200:null;
+}
+function generalOrderNewest(list){
+ return [...list].sort((a,b)=>(generalOrderTime(b)??-1)-(generalOrderTime(a)??-1)||String(a?.id??"").localeCompare(String(b?.id??"")));
+}
+function generalOrderTimeText(o){
+ const t=generalOrderTime(o);
+ if(t===null)return "下单时间未记录";
+ const formatted=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date(t*1000));
+ return "下单时间（报价生成） "+formatted+"（北京时间）";
+}
 function mountGeneralOrders({host,getSession,provider,publishableKey,fetcher=fetch,storage=localStorage}){
- const doc=host.ownerDocument,busy={value:false},initial=getSession();let closed=false,refreshing=false;
+ const doc=host.ownerDocument,busy={value:false},initial=getSession();let closed=false,refreshing=false,refreshAgain=false;
  const current=()=>!closed&&getSession()?.token===initial?.token&&getSession()?.address===initial?.address?getSession():null;
  const api=generalApi(current,initial?.role,publishableKey,fetcher);
- async function refresh(){if(refreshing||!current())return;refreshing=true;const s=current(),status=generalText(doc,"p","正在核对订单…");host.replaceChildren(status);
+ async function refresh(){if(!current())return;if(refreshing){refreshAgain=true;return;}refreshing=true;const s=current(),status=generalText(doc,"p","正在核对订单…");host.replaceChildren(status);
  try{
   if(!s)return;
   const admin=s.role==="admin",g=admin?await api({op:"list"}):await api({op:"status"}),list=admin?g.orders:(await api({op:"orders"})).orders,active=["intake","settlement"].includes(g.phase);
   if(!current()||!Array.isArray(list))return;
   status.textContent=active?"":"正式商城暂未开放收款，历史订单可查询。";const wallet=admin?null:createWalletCheckout({provider,memberApi:api,routePins:routes,actor:s.address,storage});const review=admin?createReviewerWallet({provider,reviewerApi:api,routePins:routes,actor:s.address,storage}):null;
   if(!list.length)host.append(generalText(doc,"p","暂无正式订单。"));
-  const add=(card,label,fn)=>card.append(generalControl(doc,label,async()=>{await fn();await refresh()},status,busy));
-  for(const o of list){if(!U2.test(o.id??"")||!routes[o.asset]||!/^[0-9]+$/.test(o.grossRaw??""))continue;const c=doc.createElement("section");c.className="card";const deadline=Number(o.payUntil),expired=["quoted","registration_pending","awaiting_payment"].includes(o.state)&&Number.isSafeInteger(deadline)&&deadline>0&&deadline<=Math.floor(Date.now()/1000);c.append(generalText(doc,"h4",o.asset+" · "+o.id.slice(0,8)),generalText(doc,"p",expired?"付款期限已过 · 等待核验原单":o.state==="registration_pending"?"订单已创建 · 正在核验付款合约":states[o.state]??"待核验"),generalText(doc,"p","订单金额 "+fmt(o.grossRaw)+" "+o.asset));if(expired)c.append(generalText(doc,"p","请勿手动付款或重复下单；原单核验完成后再继续。"));else if(o.state==="registration_pending")c.append(generalText(doc,"p","尚未付款，系统核验后才会显示钱包付款入口。"));
+  const add=(card,label,fn)=>card.append(generalControl(doc,label,async()=>{if(!current()||!card.isConnected)return;await fn();await refresh()},status,busy));
+  const rows=[];
+  for(const o of generalOrderNewest(list)){if(!U2.test(o.id??"")||!routes[o.asset]||!/^[0-9]+$/.test(o.grossRaw??""))continue;const c=doc.createElement("section");c.className="card";const deadline=Number(o.payUntil),expired=["quoted","registration_pending","awaiting_payment"].includes(o.state)&&Number.isSafeInteger(deadline)&&deadline>0&&deadline<=Math.floor(Date.now()/1000);c.append(generalText(doc,"h4",o.asset+" · "+o.id.slice(0,8)),generalText(doc,"p",generalOrderTimeText(o)),generalText(doc,"p",expired?"付款期限已过 · 等待核验原单":o.state==="registration_pending"?"订单已创建 · 正在核验付款合约":states[o.state]??"待核验"),generalText(doc,"p","订单金额 "+fmt(o.grossRaw)+" "+o.asset));if(expired)c.append(generalText(doc,"p","请勿手动付款或重复下单；原单核验完成后再继续。"));else if(o.state==="registration_pending")c.append(generalText(doc,"p","尚未付款，系统核验后才会显示钱包付款入口。"));
    if(o.state==="settled"&&/^[0-9]+$/.test(o.feeRaw??""))c.append(generalText(doc,"p","手续费 "+fmt(o.feeRaw)+" "+o.asset+" · 商家实收 "+fmt(String(BigInt(o.grossRaw)-BigInt(o.feeRaw)))+" "+o.asset));
+   host.append(c);rows.push({o,c,expired});
+  }
+  // Paint transaction history first; hydrate only the original permitted action controls.
+  for(const {o,c,expired} of rows){if(!current()||!c.isConnected)return;
    if(active&&admin){const kind=o.state==="received"?"delivery_review":o.state==="refund_requested"?"refund_review":o.state==="awaiting_payment"&&Number(o.payUntil)<=Math.floor(Date.now()/1000)?"cancel_unpaid":null;if(kind){const saved=storage.getItem("SIDUO:MALL:REVIEW:"+s.address+":"+o.id+":"+kind);if(H2.test(saved??""))add(c,"核验已提交的原审核（不重复签名）",()=>review(o.id,kind));else if(saved)c.append(generalText(doc,"p","原审核状态不明，请联系管理员核验原交易"));else try{const plan=await api({op:"prepare",order:o.id,kind});if(plan?.status==="review_prepared"){const label=kind==="refund_review"?"核准原币原额退款":kind==="cancel_unpaid"?"关闭已过期未付款订单":"确认本次审核";add(c,label,async()=>{if(window.confirm(kind==="refund_review"?"确认本单售后退款？审核后仅向原付款会员退回本单原币原额。":kind==="cancel_unpaid"?"确认关闭已过期且链上未付款的订单？":"确认实际交付审核？"))await review(o.id,kind)})}else if(kind==="refund_review")c.append(generalText(doc,"p","正在核验原付款和会员退款申请"))}catch{}}}
    if(active&&!admin&&o.buyer===s.address&&o.state==="quoted"&&g.intakeAllowed===true&&Number(o.payUntil)>Math.floor(Date.now()/1000)&&U2.test(o.listingId??"")&&U2.test(o.requestId??"")){
      add(c,"恢复原订单凭证（不付款）",async()=>{const p=await api({op:"preview",listing:o.listingId,request:o.requestId,asset:o.asset,units:o.units});const q=p.quote;await api({op:"reserve",listing:o.listingId,request:o.requestId,asset:o.asset,units:o.units,listing_revision:q.listing_revision,currency_revision:q.currency_revision,unit_raw:q.unit_raw,fee_bps:q.fee_bps})});
@@ -4124,9 +4144,8 @@ function mountGeneralOrders({host,getSession,provider,publishableKey,fetcher=fet
    if(active&&!admin&&o.buyer===s.address&&["paid","delivered"].includes(o.state)){let x;try{x=await wallet.state(o.id)}catch{}if(x?.records?.refund||x?.refundRequested)c.append(generalText(doc,"p","退款申请已提交，正在核验，勿重复操作"));else if(x?.status===1&&!x.buyerAccepted&&!x.records?.accept)add(c,"申请原单退款",async()=>{if(window.confirm("确认申请本单退款？不会立即转账，待平台核验和审核后按原币原额退回。"))await wallet.act(o.id,"refund")});if(o.state==="delivered"&&x?.status===1&&!x.refundRequested&&!x.buyerAccepted&&!x.records?.refund&&!x.records?.accept)add(c,"确认实际收到商品或服务",async()=>{if(window.confirm("确认实际收到商品或服务？"))await wallet.act(o.id,"accept")});}
    
    if(active&&!admin&&o.buyer===s.address&&["awaiting_payment","delivered","paid","refund_requested"].includes(o.state)){const more=doc.createElement("details"),sum=generalText(doc,"summary","原交易异常处理"),input=doc.createElement("input"),select=doc.createElement("select");input.placeholder="0x… 原交易哈希";for(const [act,label] of [["pay","原付款"],["accept","原收货"],["cancel","原取消"],["refund","原退款申请"]]){const opt=doc.createElement("option");opt.value=act;opt.textContent=label;select.append(opt)}more.append(sum,select,input);add(more,"核验原交易",()=>wallet.recover(o.id,select.value,input.value.trim().toLowerCase()));c.append(more);}
-   host.append(c);
   }
- }catch(e){status.textContent=String(e?.message??"读取订单失败，请刷新")}finally{refreshing=false}
+ }catch(e){status.textContent=String(e?.message??"读取订单失败，请刷新")}finally{refreshing=false;if(refreshAgain&&current()){refreshAgain=false;void refresh()}}
  }
  void refresh();return()=>{closed=true;host.replaceChildren()};
 }

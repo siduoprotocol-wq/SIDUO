@@ -26,7 +26,7 @@
   orderSummary.setAttribute("role","status");
   const sayOrders=message=>{if(orderRoot)orderSummary.textContent=message;};
   let generation=0;
-  const hero=ready=>{const badge=document.querySelector?.("#memberPaneRecharge .so-recharge-preview-badge"),message=badge?.nextElementSibling;if(badge)badge.textContent=ready?"● BNB · USDT 可充值":"● 报价预览";if(message)message.textContent=ready?"仅 BNB 链 USDT 已开放；其他网络仅预览。":"正式充值尚未开放，请勿转账。";};
+  const hero=(ready,status=null)=>{const badge=document.querySelector?.("#memberPaneRecharge .so-recharge-preview-badge"),message=badge?.nextElementSibling;const paused=status?.intakeAllowed===false;if(badge)badge.textContent=ready?"● BNB · USDT 可充值":paused?"● 当前通道暂停":"● 充值状态待核验";if(message)message.textContent=ready?"目前支持 BNB 链 USDT 充值，其他币种或网络仅供报价参考。":paused?"当前通道暂停，请稍后刷新状态，勿手动转账。":"请刷新确认充值通道状态，勿手动转账。";};
   const clear=()=>{generation++;if(!admin)hero(false);items.replaceChildren();controls.replaceChildren();summary.textContent="";sayOrders("");notifications?.replaceChildren();};
   const button=(text,fn,parent)=>{const b=node("button",text);b.type="button";parent.append(b);b.onclick=async()=>{const g=generation;b.disabled=true;try{await fn(g);}catch(e){if(g===generation){const message=Object.hasOwn(proofFeedback,e.verification)?proofFeedback[e.verification]:e.status===403?"当前钱包没有这项权限。":e.status===409?"订单状态已变化、通道关闭或交易已登记。请刷新核对，不要重复转账。":"未能确认结果，请刷新核对，不要重复转账。";summary.textContent=message;sayOrders(message);}}finally{b.disabled=false;}};return b;};
   const input=(form,label,value="",validator=null)=>{
@@ -41,7 +41,7 @@
     if(g!==generation)return;
     if(!Array.isArray(rows)||!Array.isArray(settings)||!Array.isArray(offers))throw Error("data");
     items.replaceChildren();controls.replaceChildren();notifications?.replaceChildren();
-    summary.textContent=admin?"待核对来款："+rows.filter(x=>x.state==="review").length+" 笔":(settings.length?"充值报价仅供预览，正式充值尚未开放，请勿转账。":"暂未开放新充值。请勿转币。");
+    summary.textContent=admin?"待核对来款："+rows.filter(x=>x.state==="review").length+" 笔":(settings.length?"正在核验充值通道状态。":"暂无可用充值报价，请刷新状态。");
     if(admin){
      for(const asset of ["USDT","USDC","BNB"]){
       for(const prior of settings.filter(s=>s.asset===asset))controls.append(node("p",asset+" · "+chains[prior.chain_id]+" · "+(prior.enabled?"已开放":"已关闭")+" · "+prior.receiver));
@@ -73,8 +73,8 @@
      if(r2Status&&window.SiduoR2Panels&&pilotUI?.flow){try{window.SiduoR2Panels.mountMember(controls,{status:r2Status,call:pilotUI.call,flow:pilotUI.flow(),alive:()=>g===generation})}catch{}}
      const generalReady=generalStatus?.intakeAllowed===true&&generalStatus.member===generalUI?.member()&&generalStatus.protocol==="numbered_invoice_general"&&Boolean(window.SiduoGeneralPanels&&window.SiduoGeneralWallet);
      if(generalStatus&&window.SiduoGeneralPanels&&generalUI?.flow){try{window.SiduoGeneralPanels.mountMember(controls,{status:generalStatus,call:generalUI.call,flow:generalUI.flow(),member:generalUI.member(),alive:()=>g===generation})}catch{}}
-     hero(generalReady);
-     if(generalReady)summary.textContent="BNB 链 USDT 当前可充值 SO；其他币种及网络仍仅供报价预览。";
+     hero(generalReady,generalStatus);
+     summary.textContent=generalReady?"目前支持 BNB 链 USDT 充值 SO；其他币种及网络仅供报价参考。":generalStatus?.intakeAllowed===false?"当前充值通道暂停，请稍后刷新状态。":"充值状态待核验，请刷新后重试。";
      const listed=offers.filter(o=>settings.includes(o.asset));
      const board=node("section"), title=node("h3","今日充值报价");
      board.className="so-recharge-board";
@@ -131,23 +131,23 @@
          const q=quote();
          preview.textContent=amount.value.trim()===""?"输入购买数量后显示应付金额":q.error==="amount"?"正式充值每笔 10–1000 SO，且 SO 数量必须为整数。":q.error==="network"?"请选择付款网络。":q.error==="rate"?"当前报价不可用，请稍后刷新。":q.error==="precision"?"当前数量无法按所选网络精确报价，请调整 SO 数量或付款网络。":"需要支付 "+q.amount+" "+offer.asset;
          const allowed=generalReady&&!q.error&&q.chain===56&&offer.asset==="USDT"&&typeof offer.id==="string";
-         go.disabled=!allowed;go.textContent=allowed?"创建充值订单":"充值暂未开放";
+         go.disabled=!allowed;go.textContent=allowed?"创建充值订单":amount.value.trim()===""?"请输入充值数量":q.error==="amount"||q.error==="precision"?"请调整充值数量":q.error==="network"?"请选择付款网络":q.error==="rate"?"报价待更新":offer.asset!=="USDT"||q.chain!==56?"该通道仅供报价":generalStatus?.intakeAllowed===false?"当前通道暂停":"充值状态待核验";
          const seq=++verifySequence;
          if(verifyTimer!==null){clearTimeout(verifyTimer);verifyTimer=null;}
-         checked.textContent=allowed?"下单后再核对钱包付款":"报价预览 · 非付款订单";
+         checked.textContent=allowed?"下单后再核对钱包付款":!q.error&&(offer.asset!=="USDT"||q.chain!==56)?(generalReady?"请使用 BNB 链 USDT 充值":"此通道仅供报价参考，勿手动转账"):q.error?"请先填写有效数量和网络":generalStatus?.intakeAllowed===false?"当前通道暂停，请刷新状态":"充值状态待核验，请刷新后重试";
          if(!allowed&&!q.error&&q.chain===56&&offer.asset==="USDT"&&typeof readClosedR2Quote==="function"&&typeof offer.id==="string"){
           checked.textContent="正在核对后台报价…";
           verifyTimer=setTimeout(async()=>{
            try{
             const r=await readClosedR2Quote(offer.id,Number(q.expected_so));
             if(seq!==verifySequence||g!==generation)return;
-            if(r?.status==="preview_closed"&&r.payment_allowed===false&&r.execution_allowed===false&&r.chain===56&&r.asset==="USDT"&&r.offer_id===offer.id&&r.whole_so===Number(q.expected_so)&&r.pay_raw===raw(q.amount)?.toString())checked.textContent="后台报价已核对 · 尚未开放付款";
+            if(r?.status==="preview_closed"&&r.payment_allowed===false&&r.execution_allowed===false&&r.chain===56&&r.asset==="USDT"&&r.offer_id===offer.id&&r.whole_so===Number(q.expected_so)&&r.pay_raw===raw(q.amount)?.toString())checked.textContent="后台报价已核对 · 此报价非付款订单";
             else checked.textContent="报价暂未核对 · 请刷新报价";
            }catch{if(seq===verifySequence&&g===generation)checked.textContent="报价暂未核对 · 请刷新报价";}
           },450);
          }
         };
-        const go=node("button","充值暂未开放");go.type="button";go.disabled=true;go.className="so-recharge-action";action.append(go);
+        const go=node("button","请输入充值数量");go.type="button";go.disabled=true;go.className="so-recharge-action";action.append(go);
         go.onclick=async()=>{const q=quote();if(!generalReady||q.error||q.chain!==56||offer.asset!=="USDT"||g!==generation)return;go.disabled=true;try{await window.SiduoGeneralPanels.issue(action,{status:generalStatus,call:generalUI.call,flow:generalUI.flow(),alive:()=>g===generation,member:generalUI.member(),offer:offer.id,whole:Number(q.expected_so),expectedRaw:raw(q.amount).toString()});checked.textContent="订单已创建，请核对本单。";}catch(e){checked.textContent=String(e?.message||"请核对原订单").slice(0,180)}finally{if(g===generation)calculate();}};
         amount.oninput=choice.onchange=calculate;calculate();
        }

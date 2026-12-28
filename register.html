@@ -10,7 +10,7 @@
 
 <script src="./register-wallet-picker-20261222.js?v=1" defer></script>
 <script src="./registration.js?v=invite-credit-copy-20261227" defer></script>
-<script src="./register-mobile-wallet-20261222.js?v=invite-lock-20261222" defer></script>
+<script src="./register-mobile-wallet-20261222.js?v=single-wallet-link-20261228" defer></script>
 
 <style>
 :root{
@@ -72,10 +72,6 @@ footer{border-top:1px solid var(--line);padding:25px 0 38px;color:var(--muted);f
 .reg-wallet-apps p{margin:7px 0;font-size:13px}
 .reg-wallet-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .reg-wallet-links a{display:grid;place-items:center;min-height:44px;padding:6px;text-align:center;border:1px solid #645332;border-radius:8px;font-size:13px;overflow-wrap:anywhere}
- .reg-wallet-downloads{margin-top:16px;padding-top:13px;border-top:1px solid #414859}
- .reg-wallet-downloads h4{margin:0 0 5px;color:var(--gold2);font-size:15px}
- .reg-wallet-downloads .reg-wallet-links a{background:#221f19;border-color:#8a7549;color:var(--gold2);font-weight:650}
- .reg-wallet-downloads .reg-wallet-links a:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
 #reg-copy-invite,#reg-fill-invite{margin:9px 0;min-height:44px;font-size:13px}
 #reg-wallet-note:empty{display:none}
 
@@ -136,25 +132,14 @@ footer{border-top:1px solid var(--line);padding:25px 0 38px;color:var(--muted);f
       <p class="muted" data-en="Signup promotion: a browser or wallet app registration environment is eligible for at most two signup rewards, subject to approval and campaign terms. A random local identifier is used only for this promotion; no hardware identifier or wallet secret is collected. This does not limit membership registration or invitations." data-zh="注册活动：同一浏览器或钱包 App 注册环境最多享受两次注册奖励，须经审核并符合活动规则。仅使用本地随机标记判断活动资格，不收集硬件标识或钱包密钥。不限制会员注册或邀请。">注册活动：同一浏览器或钱包 App 注册环境最多享受两次注册奖励，须经审核并符合活动规则。仅使用本地随机标记判断活动资格，不收集硬件标识或钱包密钥。不限制会员注册或邀请。</p>
       <section class="reg-wallet-apps" id="reg-wallet-apps" hidden aria-labelledby="reg-wallet-heading">
         <h3 id="reg-wallet-heading" data-zh="选择手机钱包" data-en="Choose a mobile wallet">选择手机钱包</h3>
-        <p class="muted" data-zh="通过邀请链接进入，选择已安装的钱包，邀请码会自动填入。" data-en="Open an invitation link and choose an installed wallet to fill the code automatically.">通过邀请链接进入，选择已安装的钱包，邀请码会自动填入。</p>
+        <p class="muted" data-zh="选择钱包即可打开；尚未安装时会引导至官方下载页。安装后请重新打开原邀请链接，邀请码自动带入。" data-en="Choose a wallet to open it or go to its official download page. After installation, reopen your original invitation link to fill the code automatically.">选择钱包即可打开；尚未安装时会引导至官方下载页。安装后请重新打开原邀请链接，邀请码自动带入。</p>
         <div class="reg-wallet-links">
           <a data-open-wallet="MetaMask" rel="noreferrer">MetaMask</a>
           <a data-open-wallet="Trust Wallet" rel="noreferrer">Trust Wallet</a>
           <a data-open-wallet="TokenPocket" rel="noreferrer">TokenPocket</a>
           <a data-open-wallet="Bitget Wallet" rel="noreferrer">Bitget Wallet</a>
         </div>
-        <section class="reg-wallet-downloads" id="reg-wallet-downloads" aria-labelledby="reg-wallet-download-heading">
-          <h4 id="reg-wallet-download-heading" data-zh="尚未安装钱包？" data-en="Don't have a wallet yet?">尚未安装钱包？</h4>
-          <p class="muted" data-zh="如果点击上方钱包没有打开，请选择下方官方入口下载安装。" data-en="If your selected wallet does not open, use an official download link below.">如果点击上方钱包没有打开，请选择下方官方入口下载安装。</p>
-          <div class="reg-wallet-links">
-            <a href="https://metamask.com/download" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-zh="下载 MetaMask" data-en="Download MetaMask">下载 MetaMask</a>
-            <a href="https://trustwallet.com/download" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-zh="下载 Trust Wallet" data-en="Download Trust Wallet">下载 Trust Wallet</a>
-            <a href="https://download.tokenpocket.pro/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-zh="下载 TokenPocket" data-en="Download TokenPocket">下载 TokenPocket</a>
-            <a href="https://web3.bitget.com/wallet-download" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" data-zh="下载 Bitget Wallet" data-en="Download Bitget Wallet">下载 Bitget Wallet</a>
-          </div>
-          <p class="muted" data-zh="安装并完成钱包设置后，重新打开原邀请链接，再选择已安装的钱包。邀请码会自动填入，无需手动填写。请勿向任何人透露助记词或私钥。" data-en="After installing and setting up your wallet, reopen the original invitation link and choose the installed wallet. The code will fill automatically. Never share your recovery phrase or private key.">安装并完成钱包设置后，重新打开原邀请链接，再选择已安装的钱包。邀请码会自动填入，无需手动填写。请勿向任何人透露助记词或私钥。</p>
-        </section>
-      </section>
+              </section>
       <p class="wallet-info" id="reg-wallet-note" role="status" aria-live="polite"></p>
       <button class="btn" id="reg-wallet-retry" type="button" hidden>重试邀请码</button>
       <div id="reg-wallet-form">

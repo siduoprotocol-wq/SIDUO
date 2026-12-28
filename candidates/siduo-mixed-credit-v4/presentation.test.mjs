@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {formatSO,memberQuoteView,orderView} from './presentation.mjs';
+const raw=n=>(BigInt(n)*10n**18n).toString(),t={grossRaw:raw(888),creditRaw:raw(10),walletRaw:raw(878),feeRaw:'0',walletNetRaw:raw(878),creditNetRaw:raw(10),sellerNetRaw:raw(888)},o={asset:'SO',buyer:'buyer',seller:'seller',state:'credit_due',terms:t};
+test('buyer quote has no seller fee and no active payment',()=>{const v=memberQuoteView({asset:'SO',...t});assert.deepEqual(v.rows,[['商品原价','888 SO'],['消费额度抵扣','10 SO'],['实际钱包应付','878 SO']]);assert.equal(v.enabled,false)});
+test('buyer order does not expose seller fee',()=>{const v=orderView(o,'buyer','buyer');assert.ok(!v.rows.some(x=>x[0].includes('手续费')));assert.equal(v.action,null)});
+test('seller sees 878 + 10, pending subsidy',()=>{const v=orderView(o,'seller','seller');assert.ok(v.rows.some(x=>x[0]==='商家约定实收'&&x[1]==='888 SO'));assert.ok(v.rows.some(x=>x[0]==='平台补贴待付'&&x[1]==='10 SO'));assert.equal(v.action,null)});
+test('admin sees explicit disabled action only after wallet settlement',()=>{assert.equal(orderView(o,'admin','admin').action.enabled,false);assert.equal(orderView({...o,state:'paid'},'admin','admin').action,null)});
+test('settled gets paid label only when both legs complete',()=>{assert.equal(orderView({...o,state:'settled'},'seller','seller').stateLabel,'已结算');assert.ok(orderView({...o,state:'settled'},'seller','seller').rows.some(x=>x[0]==='平台补贴已付'))});
+test('refund only actual 878 and restores 10',()=>{const v=orderView({...o,state:'refunded'},'buyer','buyer');assert.ok(v.rows.some(x=>x[0]==='退回原付款'&&x[1]==='878 SO'));assert.ok(v.rows.some(x=>x[0]==='恢复消费额度'&&x[1]==='10 SO'))});
+test('actors and invalid quotes rejected',()=>{assert.throws(()=>orderView(o,'seller','buyer'));assert.throws(()=>memberQuoteView({asset:'USDT',...t}));assert.throws(()=>memberQuoteView({asset:'SO',...t,walletRaw:raw(1)}))});
+test('raw format avoids floats',()=>{assert.equal(formatSO('1'),'0.000000000000000001 SO');assert.equal(formatSO('44400000000000000000'),'44.4 SO')});

@@ -1,5 +1,6 @@
 {
   "dependencies": {
-    "@electric-sql/pglite": "0.6.4"
+    "@electric-sql/pglite": "0.6.4",
+    "viem": "2.58.15"
   }
 }

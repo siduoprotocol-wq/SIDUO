@@ -4173,6 +4173,19 @@ function mountDualPilotPage({ host, getSession, provider, publishableKey, storag
   const assets = [...new Set(allowed.map((o) => o.asset))];
   host.replaceChildren(el("h2", assets.join(" / ") + " \xB7 \u5355\u6B21\u4E13\u9879\u7EC8\u9A8C"), el("p", "\u6BCF\u79CD\u5E01\u4EC5\u4E00\u7B14 0.1\uFF1B\u672C\u9875\u4E0D\u662F\u666E\u901A\u5546\u57CE\u3002"));
   host.append(el("p", "SO 已完成；本轮仅原 USDT、USDC 两笔各 0.1，通道由系统核验。"));
+  if(session.role==="admin"&&session.address==="0x6d9b70a001ea401a804d815cdd0aa2eb90775152"){
+    const panel=el("section"),msg=el("p","正在核对已完成 SO 通道…"),b=el("button","关闭已完成的 SO 验收通道");b.type="button";b.disabled=true;panel.append(el("h3","唯一管理操作"),msg,b);host.append(panel);
+    const route=routes.SO,key="SIDUO:MALL:R7:CLOSESO:20261228";
+    async function readSO(){
+      if(!current()||closed||Date.now()>=pilot.until*1000)throw Error("登录或验收已过期");
+      const [chain,accounts,code]=await Promise.all([provider.request({method:"eth_chainId"}),provider.request({method:"eth_accounts"}),provider.request({method:"eth_getCode",params:[route.registry,"latest"]})]);
+      if(chain!=="0x38"||String(accounts?.[0]).toLowerCase()!==session.address||route.reviewer!==session.address||route.registry!=="0x5f39e24f5be26f9f953c5e0828fe040d3663428f"||keccak256(code)!==route.registryCodeHash)throw Error("钱包或合约不匹配");
+      const call=fn=>provider.request({method:"eth_call",params:[{to:route.registry,data:encodeFunctionData({abi:ABI,functionName:fn})},"latest"]}).then(data=>decodeFunctionResult({abi:ABI,functionName:fn,data}));return Promise.all([call("intakeActive"),call("settlementActive")]);
+    }
+    async function syncSO(){try{const [intake,settlement]=await readSO();if(!intake&&!settlement){b.textContent="SO 已关闭";b.disabled=true;msg.textContent="已完成 SO 通道安全关闭；USDT、USDC 保持原状。";}else if(storage.getItem(key)){b.disabled=true;msg.textContent="原关闭操作正在核验，请勿重复。";}else{b.disabled=false;msg.textContent="仅关闭已结算 SO 通道，不转账，不影响剩余两币种。";}}catch(e){b.disabled=true;msg.textContent=String(e?.message??"暂时无法核验");}}
+    b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{const state=await readSO();if(!state.some(Boolean))return;if(storage.getItem(key))throw Error("原关闭操作待核验");if(!window.confirm("仅关闭已经完成验收的 SO 通道，不转账。确认继续？"))return;storage.setItem(key,"pending_without_hash");try{const h=await provider.request({method:"eth_sendTransaction",params:[{from:session.address,to:route.registry,value:"0x0",data:encodeFunctionData({abi:ABI,functionName:"setGates",args:[false,false]})}]});if(!/^0x[0-9a-fA-F]{64}$/.test(h??""))throw Error("原操作状态待核验");storage.setItem(key,h);msg.textContent="已提交关闭交易，请勿重复。";}catch(e){if(e?.code===4001)storage.removeItem(key);throw e;}}catch(e){msg.textContent=String(e?.message??"关闭操作待核验");}finally{await syncSO();}};
+    void syncSO();
+  }
   const orders = el("section");
   host.append(orders);
   const stopOrders = mountMallPilot({ host: orders, getSession: current, provider, publishableKey, storage, pilot });

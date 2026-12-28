@@ -3841,7 +3841,7 @@ __name(manifestDigest, "manifestDigest");
 
 // member-wallet-adapter.mjs
 var E = parseAbi(["function balanceOf(address) view returns(uint256)", "function allowance(address,address) view returns(uint256)", "function approve(address,uint256)"]);
-var V = parseAbi(["function status() view returns(uint8)", "function pay()", "function cancelUnpaid()", "function acceptDelivery(bytes32)", "function requestRefund()"]);
+var V = parseAbi(["function status() view returns(uint8)", "function refundRequested() view returns(bool)","function buyerDelivery() view returns(bytes32)","function pay()", "function cancelUnpaid()", "function acceptDelivery(bytes32)", "function requestRefund()"]);
 var R = parseAbi(["function intakeActive() view returns(bool)", "function invoices(bytes32) view returns(address)"]);
 var H = /^0x[0-9a-f]{64}$/;
 var U = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -3864,9 +3864,9 @@ function createWalletCheckout({ provider, memberApi, routePins, storage, actor, 
     const [chain, accounts] = await Promise.all([provider.request({ method: "eth_chainId" }), provider.request({ method: "eth_accounts" })]);
     must2(chain === "0x38" && lower(accounts?.[0]) === actor, "\u8BF7\u5207\u6362\u5230\u7ED1\u5B9A\u7684 BNB Chain \u94B1\u5305");
     for (const [k, pin] of [["token", m.tokenCodeHash], ["registry", m.registryCodeHash], ["vault", m.vaultCodeHash]]) must2(keccak256(await provider.request({ method: "eth_getCode", params: [m[k], "latest"] })) === pin, "\u94B1\u5305\u8282\u70B9\u5408\u7EA6\u4E0D\u5339\u914D");
-    const [vault, status, intake, bal, allow] = await Promise.all([call(m.registry, R, "invoices", [m.orderKey]), call(m.vault, V, "status"), call(m.registry, R, "intakeActive"), call(m.token, E, "balanceOf", [actor]), call(m.token, E, "allowance", [actor, m.vault])]);
+    const [vault, status, intake, bal, allow,refundRequested,buyerDelivery] = await Promise.all([call(m.registry, R, "invoices", [m.orderKey]), call(m.vault, V, "status"), call(m.registry, R, "intakeActive"), call(m.token, E, "balanceOf", [actor]), call(m.token, E, "allowance", [actor, m.vault]),call(m.vault,V,"refundRequested"),call(m.vault,V,"buyerDelivery")]);
     must2(lower(vault) === m.vault, "\u8BA2\u5355\u5408\u7EA6\u5F52\u5C5E\u5F02\u5E38");
-    return { m, v, status: Number(status), intake: !!intake, balance: bal, allowance: allow };
+    return { m, v, status: Number(status), intake: !!intake, balance: bal, allowance: allow,refundRequested:refundRequested===true,buyerAccepted:buyerDelivery!==("0x"+"0".repeat(64)) };
   }, "readiness");
   const assertPayment = /* @__PURE__ */ __name(({ m, v, status, intake, balance, allowance }) => {
     must2(v.paymentAllowed === true && v.verifiedState?.verified === true && v.verifiedState.status === "Unpaid" && v.verifiedState.intakeActive === true && v.verifiedState.observedAt <= clock() && clock() - v.verifiedState.observedAt <= 120 && status === 0 && intake && BigInt(m.payUntil) > BigInt(clock()), "\u5F53\u524D\u8BA2\u5355\u6682\u4E0D\u53EF\u4ED8\u6B3E");
@@ -3895,7 +3895,7 @@ function createWalletCheckout({ provider, memberApi, routePins, storage, actor, 
   return {
     async state(id) {
       const x = await readiness(id);
-      return { status: x.status, token: x.m.token, vault: x.m.vault, balanceRaw: String(x.balance), allowanceRaw: String(x.allowance), paymentAllowed: x.v.paymentAllowed === true, records: { approve: get(id, "approve"), pay: get(id, "pay") } };
+      return { status: x.status, token: x.m.token, vault: x.m.vault, balanceRaw: String(x.balance), allowanceRaw: String(x.allowance), paymentAllowed: x.v.paymentAllowed === true,refundRequested:x.refundRequested,buyerAccepted:x.buyerAccepted, records: { approve: get(id, "approve"), pay: get(id, "pay"),refund:get(id,"refund"),accept:get(id,"accept") } };
     },
     // Call only from a real explicit button click in the member's wallet browser.
     async act(id, action) {
@@ -3915,11 +3915,11 @@ function createWalletCheckout({ provider, memberApi, routePins, storage, actor, 
         return send(id, action, { to: m.vault, data: encodeFunctionData({ abi: V, functionName: "cancelUnpaid" }) }, "cancelled");
       }
       if (action === "accept") {
-        must2(x.status === 1 && H.test(x.v.deliveryDigest ?? ""), "\u5546\u5BB6\u5C1A\u672A\u767B\u8BB0\u5B9E\u9645\u4EA4\u4ED8");
+        must2(x.status === 1&&!x.refundRequested&&!x.buyerAccepted&&!get(id,"refund") && H.test(x.v.deliveryDigest ?? ""), "\u5546\u5BB6\u5C1A\u672A\u767B\u8BB0\u5B9E\u9645\u4EA4\u4ED8");
         return send(id, action, { to: m.vault, data: encodeFunctionData({ abi: V, functionName: "acceptDelivery", args: [x.v.deliveryDigest] }) }, "delivery_accepted");
       }
       if (action === "refund") {
-        must2(x.status === 1, "\u8BA2\u5355\u4E0D\u53EF\u7533\u8BF7\u552E\u540E");
+        must2(x.status===1&&!x.refundRequested&&!x.buyerAccepted&&!get(id,"accept"),"订单当前不可申请退款");
         return send(id, action, { to: m.vault, data: encodeFunctionData({ abi: V, functionName: "requestRefund" }) }, "refund_requested");
       }
       throw Error("\u65E0\u6548\u64CD\u4F5C");
@@ -3950,7 +3950,7 @@ function createReviewerWallet({ provider, reviewerApi, routePins, actor, storage
   return async (order, kind) => {
     must3(U2.test(order) && Object.hasOwn(method, kind), "\u5BA1\u6838\u8BA2\u5355\u65E0\u6548");
     const k = "SIDUO:MALL:REVIEW:" + actor + ":" + order + ":" + kind;
-    must3(!storage.getItem(k), "\u539F\u5BA1\u6838\u5DF2\u63D0\u4EA4\uFF0C\u8BF7\u6838\u9A8C");
+    const previousHash=storage.getItem(k);if(H2.test(previousHash??"")){await reviewerApi({op:"receipt",order,kind,tx_hash:previousHash});return {hash:previousHash,status:"submitted"};}must3(!previousHash, "原审核状态未确认，请核验原交易");
     const result = await reviewerApi({ op: "prepare", order, kind }), p = result?.plan, r = routePins[p?.asset];
     must3(result.status === "review_prepared" && p.orderId === order && p.chainId === 56 && p.from === actor && p.from === r?.reviewer && p.to === r.registry && p.value === "0" && p.executionAllowed === false && r.verified === true && p.method === method[kind] && keccak256(p.data) === p.dataHash, "\u5BA1\u6838\u51ED\u8BC1\u4E0D\u5339\u914D");
     const decoded = decodeFunctionData({ abi, data: p.data });
@@ -4039,7 +4039,7 @@ function mountGeneralOrders({host,getSession,provider,publishableKey,fetcher=fet
   const add=(card,label,fn)=>card.append(generalControl(doc,label,async()=>{await fn();await refresh()},status,busy));
   for(const o of list){if(!U2.test(o.id??"")||!routes[o.asset]||!/^[0-9]+$/.test(o.grossRaw??""))continue;const c=doc.createElement("section");c.className="card";c.append(generalText(doc,"h4",o.asset+" · "+o.id.slice(0,8)),generalText(doc,"p",states[o.state]??"待核验"),generalText(doc,"p","订单金额 "+fmt(o.grossRaw)+" "+o.asset));
    if(o.state==="settled"&&/^[0-9]+$/.test(o.feeRaw??""))c.append(generalText(doc,"p","手续费 "+fmt(o.feeRaw)+" "+o.asset+" · 商家实收 "+fmt(String(BigInt(o.grossRaw)-BigInt(o.feeRaw)))+" "+o.asset));
-   if(active&&admin&&o.state==="received"){try{const plan=await api({op:"prepare",order:o.id,kind:"delivery_review"});if(plan?.status==="review_prepared")add(c,"确认本次审核",()=>review(o.id,"delivery_review"))}catch{}}
+   if(active&&admin){const kind=o.state==="received"?"delivery_review":o.state==="refund_requested"?"refund_review":o.state==="awaiting_payment"&&Number(o.payUntil)<=Math.floor(Date.now()/1000)?"cancel_unpaid":null;if(kind){const saved=storage.getItem("SIDUO:MALL:REVIEW:"+s.address+":"+o.id+":"+kind);if(H2.test(saved??""))add(c,"核验已提交的原审核（不重复签名）",()=>review(o.id,kind));else if(saved)c.append(generalText(doc,"p","原审核状态不明，请联系管理员核验原交易"));else try{const plan=await api({op:"prepare",order:o.id,kind});if(plan?.status==="review_prepared"){const label=kind==="refund_review"?"核准原币原额退款":kind==="cancel_unpaid"?"关闭已过期未付款订单":"确认本次审核";add(c,label,async()=>{if(window.confirm(kind==="refund_review"?"确认本单售后退款？审核后仅向原付款会员退回本单原币原额。":kind==="cancel_unpaid"?"确认关闭已过期且链上未付款的订单？":"确认实际交付审核？"))await review(o.id,kind)})}else if(kind==="refund_review")c.append(generalText(doc,"p","正在核验原付款和会员退款申请"))}catch{}}}
    if(active&&!admin&&o.buyer===s.address&&o.state==="quoted"&&g.intakeAllowed===true&&Number(o.payUntil)>Math.floor(Date.now()/1000)&&U2.test(o.listingId??"")&&U2.test(o.requestId??"")){
      add(c,"恢复原订单凭证（不付款）",async()=>{const p=await api({op:"preview",listing:o.listingId,request:o.requestId,asset:o.asset,units:o.units});const q=p.quote;await api({op:"reserve",listing:o.listingId,request:o.requestId,asset:o.asset,units:o.units,listing_revision:q.listing_revision,currency_revision:q.currency_revision,unit_raw:q.unit_raw,fee_bps:q.fee_bps})});
    }
@@ -4058,8 +4058,9 @@ function mountGeneralOrders({host,getSession,provider,publishableKey,fetcher=fet
      if(o.fulfillment==="digital")add(c,"登记实际服务交付",async()=>{if(window.confirm("确认线上服务已经实际交付？"))await api({op:"deliver",order:o.id,tracking:null})});
      else{const input=doc.createElement("input");input.placeholder="物流单号";c.append(input);add(c,"登记发货",async()=>{if(!input.value.trim())throw Error("请填写真实物流单号");if(window.confirm("确认已实际发货？"))await api({op:"deliver",order:o.id,tracking:input.value.trim()})})}
    }
-   if(active&&!admin&&o.buyer===s.address&&o.state==="delivered")add(c,"确认实际收到商品或服务",async()=>{if(window.confirm("确认实际收到商品或服务？"))await wallet.act(o.id,"accept")});
-   if(active&&!admin&&o.buyer===s.address&&["awaiting_payment","delivered","paid"].includes(o.state)){const more=doc.createElement("details"),sum=generalText(doc,"summary","原交易异常处理"),input=doc.createElement("input"),select=doc.createElement("select");input.placeholder="0x… 原交易哈希";for(const [act,label] of [["pay","原付款"],["accept","原收货"],["cancel","原取消"]]){const opt=doc.createElement("option");opt.value=act;opt.textContent=label;select.append(opt)}more.append(sum,select,input);add(more,"核验原交易",()=>wallet.recover(o.id,select.value,input.value.trim().toLowerCase()));c.append(more);}
+   if(active&&!admin&&o.buyer===s.address&&["paid","delivered"].includes(o.state)){let x;try{x=await wallet.state(o.id)}catch{}if(x?.records?.refund||x?.refundRequested)c.append(generalText(doc,"p","退款申请已提交，正在核验，勿重复操作"));else if(x?.status===1&&!x.buyerAccepted&&!x.records?.accept)add(c,"申请原单退款",async()=>{if(window.confirm("确认申请本单退款？不会立即转账，待平台核验和审核后按原币原额退回。"))await wallet.act(o.id,"refund")});if(o.state==="delivered"&&x?.status===1&&!x.refundRequested&&!x.buyerAccepted&&!x.records?.refund&&!x.records?.accept)add(c,"确认实际收到商品或服务",async()=>{if(window.confirm("确认实际收到商品或服务？"))await wallet.act(o.id,"accept")});}
+   
+   if(active&&!admin&&o.buyer===s.address&&["awaiting_payment","delivered","paid","refund_requested"].includes(o.state)){const more=doc.createElement("details"),sum=generalText(doc,"summary","原交易异常处理"),input=doc.createElement("input"),select=doc.createElement("select");input.placeholder="0x… 原交易哈希";for(const [act,label] of [["pay","原付款"],["accept","原收货"],["cancel","原取消"],["refund","原退款申请"]]){const opt=doc.createElement("option");opt.value=act;opt.textContent=label;select.append(opt)}more.append(sum,select,input);add(more,"核验原交易",()=>wallet.recover(o.id,select.value,input.value.trim().toLowerCase()));c.append(more);}
    host.append(c);
   }
  }catch(e){status.textContent=String(e?.message??"读取订单失败，请刷新")}finally{refreshing=false}

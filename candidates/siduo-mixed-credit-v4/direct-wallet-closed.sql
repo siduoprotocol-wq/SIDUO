@@ -10,7 +10,8 @@ CREATE TABLE siduo_mixed_credit_candidate_v4.direct_wallet_policy(
  token_code_hash text NOT NULL CHECK(token_code_hash ~ '^0x[0-9a-f]{64}$'),
  reviewer text NOT NULL CHECK(reviewer ~ '^0x[0-9a-f]{40}$' AND reviewer NOT IN(wallet,token)),
  per_order_raw numeric(39,0) NOT NULL CHECK(per_order_raw>0),
- per_day_raw numeric(39,0) NOT NULL CHECK(per_day_raw>=per_order_raw)
+ per_day_raw numeric(39,0) NOT NULL CHECK(per_day_raw>=per_order_raw),
+ reserve_cap_raw numeric(39,0) NOT NULL CHECK(reserve_cap_raw>=per_order_raw)
 );
 -- No seed inserted. Policy must pin the real separate reward wallet and caps only after owner approval.
 CREATE TABLE siduo_mixed_credit_candidate_v4.direct_wallet_balance_proof(

@@ -85,5 +85,9 @@ await assert.rejects(()=>exec('UPDATE siduo_mall_orders.inventory SET available=
 await assert.rejects(()=>exec('DELETE FROM siduo_mall_orders.inventory'),/MULTI_ASSET_HOLD_ACTIVE/);
 await exec(`BEGIN;INSERT INTO siduo_multi_asset_invoice_closed.stock_mutation VALUES('${li}',txid_current(),1,0);UPDATE siduo_mall_orders.inventory SET available=0;DELETE FROM siduo_multi_asset_invoice_closed.stock_mutation WHERE listing_id='${li}';COMMIT;`);
 assert.equal((await one('SELECT available FROM siduo_mall_orders.inventory')).available,0);
+await exec(readFileSync(new URL('./direct-wallet-closed.sql',import.meta.url),'utf8'));
+assert.equal((await one(`SELECT count(*)::int n FROM ${n}.direct_wallet_policy`)).n,0);
+assert.equal((await one(`SELECT has_table_privilege('anon','${n}.direct_wallet_intent','SELECT') allowed`)).allowed,false);
+await assert.rejects(()=>exec(`INSERT INTO ${n}.direct_wallet_policy VALUES(true,true,1,56,'${owner}','${token}','0x'||repeat('a',64),'0x'||repeat('7',40),10,20)`));
 console.log('PASS: hard-closed gate, ACL, exact SQL reservation, credit reuse/stock/quote guards (local PGlite mock only)');
 await db.close();

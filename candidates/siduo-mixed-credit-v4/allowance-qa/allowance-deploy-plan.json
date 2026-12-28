@@ -1,0 +1,39 @@
+{
+  "chainId": 56,
+  "route": {
+    "registry": "0x5f39e24f5be26f9f953c5e0828fe040d3663428f",
+    "token": "0x0cd87a7812ea5e9b87a4b9fb7aa516d509673e3f",
+    "reviewer": "0x6d9b70a001ea401a804d815cdd0aa2eb90775152",
+    "operator": "0x47cd4b0cec0cda3e1581f87900d9091e2f9720ad",
+    "revision": 1,
+    "max_order_raw": "1000000000000000000000",
+    "source": "0xf46a2d1fc31d72607b1bb8463e2d6ca7da3d7fb0"
+  },
+  "finalizedBlock": "142075192",
+  "blockHash": "0x32b3eae8d6a866a8f0056628b835974561e9361819026019c968e7821ce9f8a9",
+  "registryCodeHash": "0x8218cb90ac5263df615b43b714bf0cc612dc810d593c6538372160948ccafef4",
+  "tokenCodeHash": "0xf12ce2ecc4ab4b3ac120d46feca6529c95c7a6671391e5b3e2e9acafe37cadbf",
+  "walletSO": "0",
+  "walletBNB": "0",
+  "sourceEOA": true,
+  "adminBNB": "19602729265684284",
+  "maxOrderSO": "100",
+  "maxDaySO": "500",
+  "maxBudgetSO": "1000",
+  "initialCaps": "0",
+  "initialPaused": true,
+  "initDataHash": "0x421ef4929a6094432d087e34c81fa3848aad72e0c15af64a8d9d0bd0641a9e37",
+  "initByteCount": 7342,
+  "estimated": [
+    {
+      "node": "bsc-dataseed.bnbchain.org",
+      "gas": "1373357",
+      "price": "50000000"
+    },
+    {
+      "node": "bnb-mainnet.g.alchemy.com",
+      "gas": "1373357",
+      "price": "50000000"
+    }
+  ]
+}

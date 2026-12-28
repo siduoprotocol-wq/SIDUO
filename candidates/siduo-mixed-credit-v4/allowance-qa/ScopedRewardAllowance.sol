@@ -31,8 +31,10 @@ contract ScopedRewardAllowance {
     address public immutable reviewer;
     bytes32 public immutable tokenCodeHash;
     bytes32 public immutable registryCodeHash;
-    uint256 public immutable perOrderCap;
-    uint256 public immutable perDayCap;
+    uint256 public immutable maxOrderCap;
+    uint256 public perOrderCap;
+    uint256 public immutable maxDayCap;
+    uint256 public perDayCap;
     uint256 public immutable maxBudgetCap;
     uint256 public remainingBudget;
     bool public paused=true;
@@ -42,15 +44,22 @@ contract ScopedRewardAllowance {
     mapping(bytes32=>bool) public paid;
     event PauseChanged(bool paused);
     event BudgetChanged(uint256 remainingBudget);
+    event LimitsChanged(uint256 perOrder,uint256 perDay,uint256 remainingBudget,bool paused);
     event SubsidyPaid(bytes32 indexed orderKey,bytes32 indexed snapshotHash,address indexed seller,uint256 amount,bytes32 reviewDigest);
     error Invalid();
     constructor(address source_,address token_,address registry_,address reviewer_,bytes32 tokenHash_,bytes32 registryHash_,uint256 orderCap_,uint256 dayCap_,uint256 totalCap_) {
         if(block.chainid!=56||source_==address(0)||token_==address(0)||registry_==address(0)||reviewer_==address(0)||source_==token_||source_==registry_||source_==reviewer_||token_==registry_||reviewer_==registry_||reviewer_==token_||token_.code.length==0||registry_.code.length==0||token_.codehash!=tokenHash_||registry_.codehash!=registryHash_||IMallRegistry(registry_).token()!=token_||IMallRegistry(registry_).reviewer()!=reviewer_||orderCap_==0||dayCap_<orderCap_||totalCap_<dayCap_) revert Invalid();
-        source=source_;token=token_;registry=registry_;reviewer=reviewer_;tokenCodeHash=tokenHash_;registryCodeHash=registryHash_;perOrderCap=orderCap_;perDayCap=dayCap_;maxBudgetCap=totalCap_;remainingBudget=totalCap_;
+        source=source_;token=token_;registry=registry_;reviewer=reviewer_;tokenCodeHash=tokenHash_;registryCodeHash=registryHash_;maxOrderCap=orderCap_;maxDayCap=dayCap_;maxBudgetCap=totalCap_;
+        // Deployment alone reserves and spends nothing; owner configures exact working caps later.
+        perOrderCap=0;perDayCap=0;remainingBudget=0;
     }
     function setPaused(bool value) external {
-        if(msg.sender!=source)revert Invalid();
+        if(msg.sender!=source||(!value&&(perOrderCap==0||perDayCap==0||remainingBudget==0)))revert Invalid();
         paused=value;emit PauseChanged(value);
+    }
+    function configureLimits(uint256 orderCap,uint256 dayCap,uint256 budget,bool pause_) external {
+        if(msg.sender!=source||orderCap==0||dayCap<orderCap||orderCap>maxOrderCap||dayCap>maxDayCap||budget>maxBudgetCap||(!pause_&&budget==0))revert Invalid();
+        perOrderCap=orderCap;perDayCap=dayCap;remainingBudget=budget;paused=pause_;emit LimitsChanged(orderCap,dayCap,budget,pause_);
     }
     // Long term: refill the bounded budget without a contract redeployment.
     function setBudget(uint256 value) external {

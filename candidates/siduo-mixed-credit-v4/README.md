@@ -20,3 +20,5 @@ For a SO-listed product with original gross G, applied non-transferable credit C
 6. Server adapter, SQL and UI integration need isolated regression tests and real independent funding verification. Current model is a pure local simulation: the receipt verification dependency in tests is a stub, not a real chain verifier. Actual wallet signing and real payment verification are not tested by this branch.
 
 Run `node --test accounting.test.mjs` with Node 24+.
+
+`permit.mjs` adds a versioned mixed permit encoder using the same EVM codec and ordinary canonical validator; it binds the full product snapshot plus split and reserve/consent revisions to a new snapshot hash, sets the invoice gross to the actual wallet due, and computes the existing registry's EIP-712 commitment with no signing. `permit.integration.mjs` accepts the existing runtime codec, validator, and independent commitment encoder as dependencies and checks tampering, version separation, and equality with the current registry commitment calculation. It passed 27 assertions against the current production-bundled codec in a local isolated runner. Not a live payment, verifier, or production routing test.

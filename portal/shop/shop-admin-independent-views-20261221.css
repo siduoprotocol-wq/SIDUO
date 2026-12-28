@@ -110,3 +110,21 @@
 #unified-admin-areas[hidden],#unified-admin-areas [hidden],#mall-admin-tabs [hidden]{display:none!important}
 
 #member-orders[hidden]{display:none!important}
+
+/* Unified admin currency/fee control; payment logic unchanged. */
+.fee-config-panel{padding:18px;margin:12px 0 22px;border-color:#526783;background:linear-gradient(145deg,#17263e,#111d30)}
+.fee-config-panel>h2{margin:0 0 8px;color:var(--accent)}
+.fee-config-panel>p{font-size:14px;margin:0 0 16px}
+.fee-config-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:12px}
+.fee-config-group{display:grid;gap:10px;min-width:0;padding:14px;margin:0;border:1px solid #425671;border-radius:12px;background:#111d2e}
+.fee-config-group h3{color:#f7de94;font-size:17px;line-height:1.35;margin:0}
+.fee-config-group p{font-size:13px;line-height:1.55;margin:0;color:#bbcbe3}
+.fee-config-group label{display:grid;gap:4px;font-size:14px}
+.fee-config-group input{min-width:0}
+.fee-config-group button{min-height:44px;white-space:normal;margin:0;color:#f2df9e;border-color:#76633c;background:#302a20}
+.fee-config-currencies{display:flex;flex-wrap:wrap;column-gap:12px;row-gap:6px;border:1px solid #425671;border-radius:8px;margin:0;padding:8px;min-width:0}
+.fee-config-currencies legend{font-size:13px;color:#bbcbe3;padding:0 4px}
+.fee-config-currencies label{display:inline-flex;align-items:center;gap:5px;min-height:32px;white-space:nowrap}
+.fee-config-feedback{grid-column:1/-1;color:var(--accent);margin:0}
+.fee-config-feedback:empty{display:none}
+@media(max-width:920px){.fee-config-grid{grid-template-columns:1fr}.fee-config-panel{padding:14px}}

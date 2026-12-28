@@ -34,5 +34,25 @@ export function verifyDirectReceipt(plan,observations,codec){
  };
  const first=canonical(observations[0]),second=canonical(observations[1]);
  must(JSON.stringify(first)===JSON.stringify(second),'node disagreement');
- return Object.freeze({...first,evidenceDigest:codec.keccak256(codec.toHex(JSON.stringify(['SIDUO:MIXED:DIRECT-CREDIT-RECEIPT:4',first,plan.snapshotHash,plan.payer,plan.token,plan.tokenCodeHash])))});
+ return Object.freeze({...first,chain:56,dualFinalized:true,payer:plan.payer,token:plan.token,snapshotHash:plan.snapshotHash,evidenceDigest:codec.keccak256(codec.toHex(JSON.stringify(['SIDUO:MIXED:DIRECT-CREDIT-RECEIPT:4',first,plan.snapshotHash,plan.payer,plan.token,plan.tokenCodeHash])))});
+}
+
+// Read-only finalized observations. Each node is the already configured independently operated
+// chain-56 RPC client. No arbitrary URL from request, no wallet signature, no transaction send.
+export async function collectDirectReceipt(plan,txHash,nodes,codec){
+ must(bytes32(txHash)&&nodes?.length===2&&nodes[0].provider!==nodes[1].provider,'read only node scope');
+ const records=await Promise.all(nodes.map(async node=>{
+  const [chainId,transaction,receipt,finalized]=await Promise.all([
+    node.request('eth_chainId',[]),node.request('eth_getTransactionByHash',[txHash]),node.request('eth_getTransactionReceipt',[txHash]),node.request('eth_getBlockByNumber',['finalized',false])
+  ]);
+  must(transaction?.hash===txHash&&receipt?.transactionHash===txHash&&transaction.blockNumber&&finalized?.number&&BigInt(finalized.number)>=BigInt(transaction.blockNumber),'payment not finalized');
+  const block=await node.request('eth_getBlockByNumber',[transaction.blockNumber,false]);
+  must(block?.hash===transaction.blockHash&&block.number===transaction.blockNumber&&receipt.blockHash===block.hash,'canonical pre');
+  const code=await node.request('eth_getCode',[plan.token,transaction.blockNumber]);
+  must(typeof code==='string'&&/^0x[0-9a-f]+$/.test(code),'token code');
+  const after=await node.request('eth_getBlockByNumber',[block.number,false]);
+  must(after?.hash===block.hash&&after.timestamp===block.timestamp,'canonical post');
+  return {provider:node.provider,chainId,transaction,receipt,finalized,block,tokenCodeHash:codec.keccak256(code),canonicalBefore:block.hash,canonicalAfter:after.hash};
+ }));
+ return verifyDirectReceipt(plan,records,codec);
 }

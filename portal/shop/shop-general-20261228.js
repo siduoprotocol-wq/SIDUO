@@ -857,7 +857,7 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
   const active=shopSession,selected=wallets?.current(),host=el("formal-order-list"),status=el("formal-order-status");if(!active||!selected||!dashboardKey||storeRoute)return;
   const identity=active.role+":"+active.address;if(!force&&identity===generalOrderIdentity&&generalOrderStop)return;
   const serial=++formalSerial;generalOrderIdentity=identity;generalOrderStop?.();generalOrderStop=undefined;host.replaceChildren();status.textContent="正在读取订单…";
-  try{const mod=await import("./shop-general-wallet-20261228.mjs?v=seller-fees-20261228");if(serial!==formalSerial||shopSession!==active||wallets.current()!==selected)return;
+  try{const mod=await import("./shop-general-wallet-20261228.mjs?v=preorder-balance-20261228");if(serial!==formalSerial||shopSession!==active||wallets.current()!==selected)return;
    const orders=node("div"),legacy=node("details"),legacyBody=node("div");legacy.append(node("summary","历史旧版订单（仅查询）"),legacyBody);host.replaceChildren(orders,legacy);status.textContent="";
    generalOrderStop=mod.mountGeneralOrders({host:orders,getSession:()=>serial===formalSerial&&wallets.current()===selected?shopSession:null,provider:selected,publishableKey:config.publishableKey});
    try{const r=await formalCall(active.role==="admin"?"admin_list":"member_list",{},active.role);if(serial!==formalSerial||shopSession!==active)return;legacyBody.replaceChildren(...(Array.isArray(r.orders)&&r.orders.length?r.orders.map(o=>{const c=node("section");c.className="card";c.append(node("h4","历史订单 "+String(o.id??"").slice(0,8)),node("p",formalStates[o.state]??"待核验"));return c}) : [node("p","暂无历史旧版订单。")]));}catch{legacyBody.textContent="历史订单暂未读取；原记录保留。";}
@@ -865,7 +865,7 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
  }
  function attachOffer(card,item){
    const host=node("div"),active=shopSession,selected=wallets?.current();const open=button("查看购买报价",async()=>{
-    try{if(!active||shopSession!==active||!selected||wallets.current()!==selected||!card.isConnected)return;const mod=await import("./shop-general-wallet-20261228.mjs?v=seller-fees-20261228");
+    try{if(!active||shopSession!==active||!selected||wallets.current()!==selected||!card.isConnected)return;const mod=await import("./shop-general-wallet-20261228.mjs?v=preorder-balance-20261228");
      await mod.mountGeneralOffer({host,getSession:()=>shopSession===active&&wallets.current()===selected&&card.isConnected?shopSession:null,item,provider:selected,publishableKey:config.publishableKey,onCreated:async()=>{if(shopSession!==active)return;memberView="orders";showCurrentView();note("订单已创建，请核对订单信息。");await refreshFormalOrders(true);el("formal-order-heading").scrollIntoView({block:"start"});}});
     }catch(e){host.textContent=String(e?.message??"报价暂不可用。");}
    });card.append(open,host);

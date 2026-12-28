@@ -471,8 +471,26 @@ function sellerDraftPriceText(item,format){
  const p=sellerDraftPolicy(item?.currency_policy),assets=p?.allowed??(item?.so_checkout_enabled===false?SELLER_DRAFT_ASSETS:['USDT','USDC']);
  return assets.filter(a=>exactRaw(item?.[PRICE_KEYS[a]])).map(a=>format(item[PRICE_KEYS[a]])+' '+a).join(' / ')||'卖家尚未设置售价';
 }
+function sellerFeeBps(policy,asset){
+ const value=policy?.fee_bps?.[asset];
+ return Number.isSafeInteger(value)&&value>=0&&value<10000?value:null;
+}
+function sellerFeeRateText(policy,asset){
+ const bps=sellerFeeBps(policy,asset);
+ return bps===null?"费率暂未核验":String(bps/100)+"%"+(bps===0?"（免平台手续费）":"");
+}
+function sellerFeeOverview(policy){
+ return ["SO","USDT","USDC"].map(a=>a+" "+sellerFeeRateText(policy,a)+(Array.isArray(policy?.allowed)&&!policy.allowed.includes(a)?"（未启用）":"")).join(" · ");
+}
+function sellerFeeBreakdown(policy,asset,raw,format){
+ const bps=sellerFeeBps(policy,asset),rate=sellerFeeRateText(policy,asset);
+ if(bps===null)return asset+" · "+rate+"；以实际订单报价为准。";
+ if(!exactRaw(raw))return asset+" · 平台费率 "+rate+"；填写售价后显示预计实收。";
+ const gross=BigInt(raw),fee=gross*BigInt(bps)/10000n;
+ return asset+" · 售价 "+format(raw)+" · 平台费 "+rate+" / "+format(String(fee))+" · 预计实收 "+format(String(gross-fee))+" "+asset;
+}
 function mountSellerDraftPrice({document,section,item,policy,format,parse}){
- const p=sellerDraftPolicy(policy),allowed=p?.allowed??['USDT','USDC'],inputs={},clears={};
+ const p=sellerDraftPolicy(policy),allowed=p?.allowed??['USDT','USDC'],inputs={},clears={},feeRows={};let feePolicy=policy;
  const make=(tag,t)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;return n};
  for(const a of SELLER_DRAFT_ASSETS){
   if(a==='SO'&&!p)continue;
@@ -486,9 +504,13 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
    continue;
   }
   const input=make('input');input.type='text';input.inputMode='decimal';input.maxLength=26;input.id='seller-price-'+a+(item?.id?'-'+item.id:'');label.htmlFor=input.id;
-  input.placeholder='例如 10.50；暂不接受可留空';input.value=old?format(item[PRICE_KEYS[a]]):'';section.append(label,input);inputs[a]=input;
+  input.placeholder='例如 10.50；暂不接受可留空';input.value=old?format(item[PRICE_KEYS[a]]):'';const fee=make('p');fee.className='seller-fee-preview';fee.setAttribute('aria-live','polite');section.append(label,input,fee);inputs[a]=input;feeRows[a]=fee;
+  input.addEventListener('input',()=>refreshFee(a));
  }
- section.append(make('p',p?'仅允许管理员配置的币种；价格由卖家填写。实际支付以商城报价及订单核验状态为准。':'至少填写一种币种的单件售价。管理员审核商品；平台手续费从卖家成交款扣除。'));
+ function refreshFee(a){let raw=null;try{raw=inputs[a].value.trim()?parse(inputs[a].value.trim()):null}catch{}feeRows[a].textContent=sellerFeeBreakdown(feePolicy,a,raw,format)}
+ function updateFeePolicy(next){feePolicy=next;for(const a of Object.keys(feeRows))refreshFee(a)}
+ updateFeePolicy(policy);
+ section.append(make('p',p?'平台手续费从卖家成交款扣除，链上 Gas 由钱包另行显示。价格由卖家填写；费率只影响新订单，已有订单维持原约定。':'至少填写一种币种的单件售价。管理员审核商品；平台手续费从卖家成交款扣除。'));
  const read=()=>{
   const values={USDT:null,USDC:null};
   for(const [a,box] of Object.entries(clears))if(!box.checked)throw Error('请确认清除停用币种的旧售价：'+a);
@@ -496,7 +518,7 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
   if(!Object.entries(values).some(([a,v])=>allowed.includes(a)&&exactRaw(v)))throw Error('请填写至少一种当前允许币种的大于0单价。');
   return values;
  };
- return {read,inputs,clears};
+ return {read,inputs,clears,updateFeePolicy};
 }
 
  function sellerPriceText(item){return sellerDraftPriceText(item,rawFmt); }
@@ -565,7 +587,7 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
   const stock=node("input");stock.type="number";stock.min="0";stock.max="100000";stock.step="1";stock.inputMode="numeric";stock.required=!item;stock.id="seller-initial-stock";
   if(!item){const label=node("label","初始可售库存（件／份）");label.htmlFor=stock.id;form.append(label,stock,node("p","库存由你填写；线上服务也可填写可售份数。商品审核后可独立调整库存，不必重新送审。"));}
   const priceSection=node("fieldset");priceSection.className="listing-seller-prices";priceSection.append(node("legend","商品售价（会员自主定价）"));
-  const sellerFields=mountSellerDraftPrice({document,section:priceSection,item,policy:item?.currency_policy??globalCurrencyPolicy,format:rawFmt,parse:configRaw});form.append(priceSection);
+  const sellerFields=mountSellerDraftPrice({document,section:priceSection,item,policy:item?.currency_policy??globalCurrencyPolicy,format:rawFmt,parse:configRaw});form.updateSellerFeePolicy=sellerFields.updateFeePolicy;form.append(priceSection);
   const photos=node("input"),photoLabel=node("label","商品照片（最多 3 张，每张原图 30 MB）");
   photos.type="file";photos.multiple=true;photos.accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif,.jpg,.jpeg,.png,.webp,.heic,.heif,.avif";
   photos.id="listing-photos"+(item?"-"+item.id:"");photoLabel.htmlFor=photos.id;
@@ -679,17 +701,20 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
   const gate=data.gate;
   const configured=gate&&typeof gate.minimum==="string";
   el("listing-hint").textContent=(configured?"最低余额："+gate.minimum+" SO（提交及批准上架时核验）。":"管理员尚未设置 SO 门槛，暂不上架。")+
-    (adm?" 最多显示 50 件待审商品。":" 已通过审核的商品仅在会员商城展示。");
+    (adm?" 最多显示 50 件待审商品。":" 已通过审核的商品仅在会员商城展示。 当前商城手续费："+sellerFeeOverview(data.currency_policy)+"。平台费从卖家成交款扣除，Gas 另计。");
   const host=el(adm?"listing-gate-editor":"listing-form");
   if(adm&&Number.isInteger(gate?.revision)&&host.gateRevision!==gate.revision){host.replaceChildren(gateForm(gate));host.gateRevision=gate.revision;}
   if(adm&&!Number.isInteger(gate?.revision)){host.replaceChildren(node("p","暂时无法读取上架门槛，请先刷新商城管理。"));host.gateRevision=undefined;}
   if(!adm&&configured&&!host.querySelector("form"))host.append(listingForm(undefined,data.currency_policy));
+  if(!adm&&configured)host.querySelector("form")?.updateSellerFeePolicy?.(data.currency_policy);
   if(!adm&&!configured)host.replaceChildren();
   reconcile(el("listing-rows"),listingRows,rows,"id",configured?(adm?"admin-enabled":"member-enabled"):(adm?"admin-paused":"member-paused"),item=>{
    const c=node("article");c.className="card listing-details";c.append(node("h3",item.title),node("p",sellerPriceText(item)),node("p",sellerDeliveryText(item)),node("p",Number.isInteger(item.seller_stock)?"卖家可售库存："+item.seller_stock:"卖家尚未设置库存"),node("p",item.description),node("p",listingStates[item.status]??"未知状态"),photoGallery(item,adm));
    if(adm){
     for(const [state,label] of [["approved","审核通过"],["rejected","不予通过"]])c.append(button(label,()=>{if(window.confirm(label+"这件会员商品？"))return act("listing_review",[item.id,item.revision,state]);},state==="approved"&&(!configured||!sellerDraftHasPrice(item)||!["digital","physical"].includes(item.seller_fulfillment)||!Number.isInteger(item.seller_stock)),"listing:"+item.id));
    }else{
+    const perPolicy=item.currency_policy??data.currency_policy;
+    for(const a of ["SO","USDT","USDC"])if((perPolicy?.allowed??[]).includes(a)&&exactRaw(item[PRICE_KEYS[a]]))c.append(node("p",sellerFeeBreakdown(perPolicy,a,item[PRICE_KEYS[a]],rawFmt)));
     const details=node("details");if(configured){details.append(node("summary","编辑商品"),listingForm(item,data.currency_policy));c.append(details);}
     if(item.status!=="withdrawn")c.append(sellerStockForm(item));
     if(item.status!=="withdrawn")c.append(button("下架／撤回",()=>{if(window.confirm("确定撤回这件商品？"))return act("listing_withdraw",[item.id,item.revision]);},false,"listing:"+item.id));
@@ -832,7 +857,7 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
   const active=shopSession,selected=wallets?.current(),host=el("formal-order-list"),status=el("formal-order-status");if(!active||!selected||!dashboardKey||storeRoute)return;
   const identity=active.role+":"+active.address;if(!force&&identity===generalOrderIdentity&&generalOrderStop)return;
   const serial=++formalSerial;generalOrderIdentity=identity;generalOrderStop?.();generalOrderStop=undefined;host.replaceChildren();status.textContent="正在读取订单…";
-  try{const mod=await import("./shop-general-wallet-20261228.mjs?v=fee-reminder-20261228");if(serial!==formalSerial||shopSession!==active||wallets.current()!==selected)return;
+  try{const mod=await import("./shop-general-wallet-20261228.mjs?v=seller-fees-20261228");if(serial!==formalSerial||shopSession!==active||wallets.current()!==selected)return;
    const orders=node("div"),legacy=node("details"),legacyBody=node("div");legacy.append(node("summary","历史旧版订单（仅查询）"),legacyBody);host.replaceChildren(orders,legacy);status.textContent="";
    generalOrderStop=mod.mountGeneralOrders({host:orders,getSession:()=>serial===formalSerial&&wallets.current()===selected?shopSession:null,provider:selected,publishableKey:config.publishableKey});
    try{const r=await formalCall(active.role==="admin"?"admin_list":"member_list",{},active.role);if(serial!==formalSerial||shopSession!==active)return;legacyBody.replaceChildren(...(Array.isArray(r.orders)&&r.orders.length?r.orders.map(o=>{const c=node("section");c.className="card";c.append(node("h4","历史订单 "+String(o.id??"").slice(0,8)),node("p",formalStates[o.state]??"待核验"));return c}) : [node("p","暂无历史旧版订单。")]));}catch{legacyBody.textContent="历史订单暂未读取；原记录保留。";}
@@ -840,7 +865,7 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
  }
  function attachOffer(card,item){
    const host=node("div"),active=shopSession,selected=wallets?.current();const open=button("查看购买报价",async()=>{
-    try{if(!active||shopSession!==active||!selected||wallets.current()!==selected||!card.isConnected)return;const mod=await import("./shop-general-wallet-20261228.mjs?v=fee-reminder-20261228");
+    try{if(!active||shopSession!==active||!selected||wallets.current()!==selected||!card.isConnected)return;const mod=await import("./shop-general-wallet-20261228.mjs?v=seller-fees-20261228");
      await mod.mountGeneralOffer({host,getSession:()=>shopSession===active&&wallets.current()===selected&&card.isConnected?shopSession:null,item,provider:selected,publishableKey:config.publishableKey,onCreated:async()=>{if(shopSession!==active)return;memberView="orders";showCurrentView();note("订单已创建，请核对订单信息。");await refreshFormalOrders(true);el("formal-order-heading").scrollIntoView({block:"start"});}});
     }catch(e){host.textContent=String(e?.message??"报价暂不可用。");}
    });card.append(open,host);

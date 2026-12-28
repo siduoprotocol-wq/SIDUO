@@ -22,8 +22,8 @@ export function orderView(o,role,actor){
   else rows.push(['预计钱包结算',formatSO(t.walletNetRaw)],['预计平台补贴',formatSO(t.creditNetRaw)]);
  }
  if(o.state==='refunded')rows.push(['退回原付款',formatSO(t.walletRaw)],['恢复消费额度',formatSO(t.creditRaw)]);
- return {stateLabel:label[o.state],rows,action:role==='admin'&&o.state==='credit_due'?{label:'核验并准备本单奖励补贴',enabled:false}:null,
-  hint:o.state==='credit_due'&&role!=='buyer'?'等待专用奖励钱包付款凭证；未核验前不会标记为全部结算。':null};
+ return {stateLabel:label[o.state],rows,action:role==='admin'&&o.state==='received'?{label:'审核本单（钱包款及平台补贴）',enabled:false}:null,
+  hint:o.state==='credit_due'&&role!=='buyer'?'原审核已通过，等待专用奖励钱包限额自动付款；无需再次审核。未核验前不会标记为全部结算。':null};
 }
 export function renderView(host,view){
  host.replaceChildren();

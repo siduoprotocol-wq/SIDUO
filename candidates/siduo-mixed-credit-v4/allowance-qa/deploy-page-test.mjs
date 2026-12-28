@@ -1,0 +1,15 @@
+import vm from 'node:vm';import fs from 'node:fs';import assert from 'node:assert/strict';import {keccak256} from 'viem';
+const source=fs.readFileSync('reward-allowance-closed-20261229.html','utf8').match(/<script>([\s\S]*)<\/script>/)[1],p=JSON.parse(fs.readFileSync('allowance-deploy-plan.json','utf8'));
+const hash='0x'+'1'.repeat(64);
+function setup({actor=p.route.reviewer,chain='0x38',estimate='0x14f43d',price='0x2faf080',reject=false,existing=null}={}){
+ const elements=Object.fromEntries(['state','connect','deploy','original','verify'].map(x=>[x,{disabled:x==='deploy',textContent:'',value:'',className:''}]));
+ let sends=0,tx,called=[],map=new Map(),key='siduo:reward-allowance:closed:'+p.initDataHash;if(existing)map.set(key,JSON.stringify(existing));
+ const context={window:{ethereum:{isMetaMask:true,request:async({method,params})=>{called.push(method);if(method==='eth_requestAccounts'||method==='eth_accounts')return [actor];if(method==='eth_chainId')return chain;if(method==='eth_estimateGas')return estimate;if(method==='eth_gasPrice')return price;if(method==='eth_sendTransaction'){sends++;tx=params[0];if(reject)throw Object.assign(Error('reject'),{code:4001});return hash;}}}},document:{getElementById:id=>elements[id]},localStorage:{getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)},fetch:async()=>{throw Error('no network mock')},AbortSignal,Date:class extends Date{static now(){return Date.parse('2026-12-29T00:00:00Z')}},console};
+ vm.createContext(context);vm.runInContext(source,context);return {elements,called,sends:()=>sends,tx:()=>tx,map};
+}
+let f=setup();assert.equal(f.called.length,0);assert.equal(f.sends(),0);await f.elements.connect.onclick();assert.equal(f.elements.deploy.disabled,false);await f.elements.deploy.onclick();assert.equal(f.sends(),1);assert.equal(f.tx().value,'0x0');assert.equal(keccak256(f.tx().data),p.initDataHash);assert.ok(BigInt(f.tx().gas)*BigInt(f.tx().gasPrice)<=200000000000000n);await f.elements.deploy.onclick();assert.equal(f.sends(),1);console.log('PASS exact payload and one send, no auto wallet operation');
+f=setup({actor:'0x'+'2'.repeat(40)});await f.elements.connect.onclick();await f.elements.deploy.onclick();assert.equal(f.sends(),0);console.log('PASS wrong wallet denied');
+f=setup({chain:'0x61'});await f.elements.connect.onclick();await f.elements.deploy.onclick();assert.equal(f.sends(),0);console.log('PASS wrong chain denied');
+f=setup({price:'0x10000000000'});await f.elements.connect.onclick();await f.elements.deploy.onclick();assert.equal(f.sends(),0);console.log('PASS excessive Gas denied');
+f=setup({existing:{status:'unknown'}});await f.elements.connect.onclick();await f.elements.deploy.onclick();assert.equal(f.sends(),0);console.log('PASS uncertain prior submission blocks repeat');
+f=setup({reject:true});await f.elements.connect.onclick();await f.elements.deploy.onclick();assert.equal(f.sends(),1);assert.equal(f.map.size,0);console.log('PASS explicit wallet rejection permits safe reconnect');

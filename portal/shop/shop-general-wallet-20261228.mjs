@@ -3984,7 +3984,7 @@ var fmt = /* @__PURE__ */ __name((s) => {
   const v = BigInt(s), f = (v % 10n ** 18n).toString().padStart(18, "0").replace(/0+$/, "");
   return (v / 10n ** 18n).toString() + (f ? "." + f : "");
 }, "fmt");
-var states = { quoted: "\u7B49\u5F85\u5EFA\u7ACB\u8BA2\u5355", registration_pending: "\u6B63\u5728\u5EFA\u7ACB\u4ED8\u6B3E\u5408\u7EA6", awaiting_payment: "\u5F85\u4ED8\u6B3E", paid: "\u7B49\u5F85\u5546\u5BB6\u4EA4\u4ED8", delivered: "\u7B49\u5F85\u786E\u8BA4\u6536\u8D27", received: "\u7B49\u5F85\u7BA1\u7406\u5BA1\u6838", settled: "\u5DF2\u7ED3\u7B97", cancelled: "\u5DF2\u53D6\u6D88", refund_requested: "\u7B49\u5F85\u552E\u540E\u5904\u7406", refunded: "\u5DF2\u9000\u6B3E" };
+var states = { expired_unpaid: "已过期关闭（未付款）", quoted: "\u7B49\u5F85\u5EFA\u7ACB\u8BA2\u5355", registration_pending: "\u6B63\u5728\u5EFA\u7ACB\u4ED8\u6B3E\u5408\u7EA6", awaiting_payment: "\u5F85\u4ED8\u6B3E", paid: "\u7B49\u5F85\u5546\u5BB6\u4EA4\u4ED8", delivered: "\u7B49\u5F85\u786E\u8BA4\u6536\u8D27", received: "\u7B49\u5F85\u7BA1\u7406\u5BA1\u6838", settled: "\u5DF2\u7ED3\u7B97", cancelled: "\u5DF2\u53D6\u6D88", refund_requested: "\u7B49\u5F85\u552E\u540E\u5904\u7406", refunded: "\u5DF2\u9000\u6B3E" };
 
 function generalApi(getSession,role,publishableKey,fetcher=fetch){
  return async body=>{
@@ -4026,7 +4026,7 @@ function mountDirectCheckout({host,pin,api,provider,getSession,storage,onOpenOrd
    if(!directOrderMatch(item,pin)){controls.replaceChildren();status.textContent="原订单暂未核验，请勿重复下单。";again();return}
    if(!directPendingStates.includes(item.state)){controls.replaceChildren();status.textContent=states[item.state]??"订单等待核验";return}
    const deadline=Number(item.payUntil);
-   if(!Number.isSafeInteger(deadline)||deadline<=Math.floor(clock()/1000)){controls.replaceChildren();status.textContent="付款期限已过，等待核验原订单；请勿付款或重复下单。";return}
+   if(!Number.isSafeInteger(deadline)||deadline<=Math.floor(clock()/1000)){controls.replaceChildren();status.textContent="付款期限已过，系统核验后自动免 Gas 关闭；请勿付款或重复下单。";return}
    if(item.state!=="awaiting_payment"){controls.replaceChildren();status.textContent=item.state==="quoted"?"正在准备原订单凭证，尚未付款。":"订单已创建，正在核验专属付款合约，请稍候。";
     if(item.state==="quoted"&&resumeOriginal)action("继续准备原订单（不付款）",async()=>{await resumeOriginal(pin);status.textContent="原订单正在核验，请稍候。";again(1500)});
     again();return;
@@ -4122,8 +4122,8 @@ function generalFrozenFeeText(o){
  if(!/^[1-9]\d*$/.test(o.grossRaw??"")||!/^\d+$/.test(o.feeRaw??""))return null;
  const gross=BigInt(o.grossRaw),fee=BigInt(o.feeRaw);if(fee>=gross)return null;
  const rawBps=fee*10000n,rate=rawBps%gross===0n&&rawBps/gross<10000n?String(Number(rawBps/gross)/100)+"%":null;
- const isSettled=o.state==="settled",isClosed=["cancelled","refunded"].includes(o.state);
- if(isClosed)return "原报价平台费 "+(rate?rate+" · ":"")+fmt(o.feeRaw)+" "+o.asset+"（订单已"+(o.state==="refunded"?"退款":"取消")+"，不代表实际扣费）";
+ const isSettled=o.state==="settled",isClosed=["cancelled","refunded","expired_unpaid"].includes(o.state);
+ if(isClosed)return "原报价平台费 "+(rate?rate+" · ":"")+fmt(o.feeRaw)+" "+o.asset+"（订单已"+(o.state==="refunded"?"退款":o.state==="expired_unpaid"?"过期关闭":"取消")+"，不代表实际扣费）";
  return "本单平台手续费 "+(rate?rate+" · ":"")+fmt(o.feeRaw)+" "+o.asset+" · 商家"+(isSettled?"实收":"预计实收")+" "+fmt(String(gross-fee))+" "+o.asset;
 }
 function mountGeneralOrders({host,getSession,provider,publishableKey,fetcher=fetch,storage=localStorage}){
@@ -4139,13 +4139,13 @@ function mountGeneralOrders({host,getSession,provider,publishableKey,fetcher=fet
   if(!list.length)host.append(generalText(doc,"p","暂无正式订单。"));
   const add=(card,label,fn)=>card.append(generalControl(doc,label,async()=>{if(!current()||!card.isConnected)return;await fn();await refresh()},status,busy));
   const rows=[];
-  for(const o of generalOrderNewest(list)){if(!U2.test(o.id??"")||!routes[o.asset]||!/^[0-9]+$/.test(o.grossRaw??""))continue;const c=doc.createElement("section");c.className="card";const deadline=Number(o.payUntil),expired=["quoted","registration_pending","awaiting_payment"].includes(o.state)&&Number.isSafeInteger(deadline)&&deadline>0&&deadline<=Math.floor(Date.now()/1000);c.append(generalText(doc,"h4",o.asset+" · "+o.id.slice(0,8)),generalText(doc,"p",generalOrderTimeText(o)),generalText(doc,"p",expired?"付款期限已过 · 等待核验原单":o.state==="registration_pending"?"订单已创建 · 正在核验付款合约":states[o.state]??"待核验"),generalText(doc,"p","订单金额 "+fmt(o.grossRaw)+" "+o.asset));if(expired)c.append(generalText(doc,"p","请勿手动付款或重复下单；原单核验完成后再继续。"));else if(o.state==="registration_pending")c.append(generalText(doc,"p","尚未付款，系统核验后才会显示钱包付款入口。"));
+  for(const o of generalOrderNewest(list)){if(!U2.test(o.id??"")||!routes[o.asset]||!/^[0-9]+$/.test(o.grossRaw??""))continue;const c=doc.createElement("section");c.className="card";const deadline=Number(o.payUntil),expired=["quoted","registration_pending","awaiting_payment"].includes(o.state)&&Number.isSafeInteger(deadline)&&deadline>0&&deadline<=Math.floor(Date.now()/1000);c.append(generalText(doc,"h4",o.asset+" · "+o.id.slice(0,8)),generalText(doc,"p",generalOrderTimeText(o)),generalText(doc,"p",expired?"付款期限已过 · 系统核验免 Gas 关闭":o.state==="registration_pending"?"订单已创建 · 正在核验付款合约":states[o.state]??"待核验"),generalText(doc,"p","订单金额 "+fmt(o.grossRaw)+" "+o.asset));if(expired)c.append(generalText(doc,"p","请勿手动付款或重复下单；确认未付款后自动关闭，不需钱包签名。"));else if(o.state==="registration_pending")c.append(generalText(doc,"p","尚未付款，系统核验后才会显示钱包付款入口。"));
    if(admin||o.seller===s.address){const feeLine=generalFrozenFeeText(o);if(feeLine)c.append(generalText(doc,"p",feeLine));}
    host.append(c);rows.push({o,c,expired});
   }
   // Paint transaction history first; hydrate only the original permitted action controls.
   for(const {o,c,expired} of rows){if(!current()||!c.isConnected)return;
-   if(active&&admin){const kind=o.state==="received"?"delivery_review":o.state==="refund_requested"?"refund_review":o.state==="awaiting_payment"&&Number(o.payUntil)<=Math.floor(Date.now()/1000)?"cancel_unpaid":null;if(kind){const saved=storage.getItem("SIDUO:MALL:REVIEW:"+s.address+":"+o.id+":"+kind);if(H2.test(saved??""))add(c,"核验已提交的原审核（不重复签名）",()=>review(o.id,kind));else if(saved)c.append(generalText(doc,"p","原审核状态不明，请联系管理员核验原交易"));else try{const plan=await api({op:"prepare",order:o.id,kind});if(plan?.status==="review_prepared"){const label=kind==="refund_review"?"核准原币原额退款":kind==="cancel_unpaid"?"关闭已过期未付款订单":"确认本次审核";add(c,label,async()=>{if(window.confirm(kind==="refund_review"?"确认本单售后退款？审核后仅向原付款会员退回本单原币原额。":kind==="cancel_unpaid"?"确认关闭已过期且链上未付款的订单？":"确认实际交付审核？"))await review(o.id,kind)})}else if(kind==="refund_review")c.append(generalText(doc,"p","正在核验原付款和会员退款申请"))}catch{}}}
+   if(active&&admin){const kind=o.state==="received"?"delivery_review":o.state==="refund_requested"?"refund_review":o.state==="awaiting_payment"&&Number(o.payUntil)<=Math.floor(Date.now()/1000)?"cancel_unpaid":null;if(kind){const saved=storage.getItem("SIDUO:MALL:REVIEW:"+s.address+":"+o.id+":"+kind);if(H2.test(saved??""))add(c,"核验已提交的原审核（不重复签名）",()=>review(o.id,kind));else if(saved)c.append(generalText(doc,"p","原审核状态不明，请联系管理员核验原交易"));else if(kind==="cancel_unpaid")c.append(generalText(doc,"p","系统将核验链上未付款状态，无需管理员支付 Gas。"));else try{const plan=await api({op:"prepare",order:o.id,kind});if(plan?.status==="review_prepared"){const label=kind==="refund_review"?"核准原币原额退款":kind==="cancel_unpaid"?"关闭已过期未付款订单":"确认本次审核";add(c,label,async()=>{if(window.confirm(kind==="refund_review"?"确认本单售后退款？审核后仅向原付款会员退回本单原币原额。":kind==="cancel_unpaid"?"确认关闭已过期且链上未付款的订单？":"确认实际交付审核？"))await review(o.id,kind)})}else if(kind==="refund_review")c.append(generalText(doc,"p","正在核验原付款和会员退款申请"))}catch{}}}
    if(active&&!admin&&o.buyer===s.address&&o.state==="quoted"&&g.intakeAllowed===true&&Number(o.payUntil)>Math.floor(Date.now()/1000)&&U2.test(o.listingId??"")&&U2.test(o.requestId??"")){
      add(c,"恢复原订单凭证（不付款）",async()=>{const p=await api({op:"preview",listing:o.listingId,request:o.requestId,asset:o.asset,units:o.units});const q=p.quote;await api({op:"reserve",listing:o.listingId,request:o.requestId,asset:o.asset,units:o.units,listing_revision:q.listing_revision,currency_revision:q.currency_revision,unit_raw:q.unit_raw,fee_bps:q.fee_bps})});
    }

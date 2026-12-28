@@ -10,7 +10,7 @@ await exec(`
 CREATE ROLE anon;CREATE ROLE authenticated;
 CREATE SCHEMA siduo_reward_credits;CREATE SCHEMA siduo_mall_orders;CREATE SCHEMA siduo_multi_asset_invoice_closed;CREATE SCHEMA siduo_currency_draft;CREATE SCHEMA siduo_funding_draft;CREATE SCHEMA siduo_receipt_registry_draft;CREATE SCHEMA siduo_shop_private;
 CREATE TABLE public.registrations(id uuid PRIMARY KEY,wallet_address text,chain_id int,status text);INSERT INTO public.registrations VALUES('${bid}','${a}',56,'approved'),('${sid}','${s}',56,'approved');
-CREATE TABLE siduo_reward_credits.policy(singleton boolean);INSERT INTO siduo_reward_credits.policy VALUES(true);
+CREATE TABLE siduo_reward_credits.policy(singleton boolean,enabled boolean);INSERT INTO siduo_reward_credits.policy VALUES(true,true);
 CREATE TABLE siduo_reward_credits.spend_policy(singleton boolean,enabled boolean,reserve_ceiling_raw numeric);INSERT INTO siduo_reward_credits.spend_policy VALUES(true,true,${raw(20)});
 CREATE TABLE siduo_reward_credits.batch_vault(singleton boolean,enabled boolean,revision bigint,owner text,vault text,token text);INSERT INTO siduo_reward_credits.batch_vault VALUES(true,true,1,'${owner}','${vault}','${token}');
 CREATE TABLE siduo_reward_credits.merchant_vault(enabled boolean);
@@ -77,7 +77,9 @@ await exec(`ALTER TABLE siduo_multi_asset_invoice_closed.stock_hold ADD COLUMN i
 CREATE TABLE siduo_multi_asset_invoice_closed.terminal_order(order_id uuid);CREATE TABLE siduo_multi_asset_invoice_closed.unregistered_release(order_id uuid);
 ALTER TABLE siduo_reward_credits.credit_orders ADD COLUMN listing_id uuid;
 `);
+await exec("ALTER TABLE siduo_reward_credits.grants ADD COLUMN kind text DEFAULT 'registration', ADD COLUMN granted_at timestamptz DEFAULT clock_timestamp(), ADD COLUMN source_id uuid DEFAULT gen_random_uuid()");
 await exec(readFileSync(new URL('./integration-guards.sql',import.meta.url),'utf8'));
+assert.equal((await one('SELECT public.siduo_reward_credit_balance($1) b',[a])).b.available_raw,'0');
 await exec('CREATE TRIGGER shared_guard BEFORE UPDATE OR DELETE ON siduo_mall_orders.inventory FOR EACH ROW EXECUTE FUNCTION siduo_multi_asset_invoice_closed.guard_stock()');
 await assert.rejects(()=>exec('UPDATE siduo_mall_orders.inventory SET available=5'),/MULTI_ASSET_HOLD_ACTIVE/);
 await assert.rejects(()=>exec('DELETE FROM siduo_mall_orders.inventory'),/MULTI_ASSET_HOLD_ACTIVE/);

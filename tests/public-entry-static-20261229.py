@@ -23,6 +23,13 @@ for k in ('index','zh'):
  ck(len(p.xpath('//details[@class="mobile-menu"]/nav/a'))>=5,k+' mobile nav')
  ck('/portal/member/' in hrefs and '/portal/shop/' in hrefs,k+' direct member/store')
  ck('mailto:siduoprotocol@gmail.com' in hrefs,k+' confirmed email')
+ social=['https://t.me/SIDUO_Official','https://www.tiktok.com/@yenjie07/video/7724722151546211606','https://www.youtube.com/@SIDUOProtocol','https://www.facebook.com/profile.php?id=61598078197668']
+ anchors=p.xpath('//*[@id="community"]//a')
+ ck([a.get('href') for a in anchors]==social,k+' exact four verified social destinations')
+ ck(all(a.get('target')=='_blank' and {'noopener','noreferrer'}<=set(a.get('rel','').split()) for a in anchors),k+' external social links protected')
+ organization=json.loads(p.xpath('//script[@type="application/ld+json"]')[0].text)['@graph'][0]
+ ck(organization['sameAs']==[social[0],social[2],social[3]],k+' official organization profile metadata')
+ ck(not any('instagram.com' in h or 'x.com/' in h or 'twitter.com/' in h for h in hrefs),k+' no unrelated social destinations')
  ck(not any('admin' in h or '#invite=' in h or 'handoff=' in h for h in hrefs),k+' no admin/raw invitation link')
  ck('USDT' in s and 'USDC' in s and 'SO' in s,k+' scope')
  ck('收益承诺' in s if k=='zh' else 'promise of returns' in s,k+' risk footer')

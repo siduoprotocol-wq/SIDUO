@@ -13,3 +13,7 @@ test('buyer order does not display fee',async()=>{let x=fixture({op:'order',orde
 test('forged actor/amount extra fields rejected',async()=>{let x=fixture({...q,actor:seller});assert.equal((await run(x)).status,400);assert.equal(x.calls.length,0)});
 
 test('lost response reuses stable derived request order, no new preview or reserve',async()=>{let x=fixture(q);const old=x.options.rpc;x.options.rpc=async(name,args)=>name==='member_order_context_v4'?{...x.preview,orderId:args[1],buyer:a,seller,state:'awaiting_payment',listingId:q.listing,requestId:q.request,units:'1'}:old(name,args);const r=await run(x);assert.equal(r.status,200);const j=await r.json();assert.equal(j.status,'existing');assert.equal(j.orderState,'awaiting_payment');assert.equal(x.calls.length,1);assert.equal(x.wakes.length,0)});
+
+test('wallet action only reads exact buyer context; no client-supplied amount',async()=>{const x=fixture({op:'wallet',order:oid,action:'pay'}),old=x.options.rpc;x.options.rpc=async(name,args)=>name==='member_wallet_context_v4'?{buyer:a,orderId:oid}:old(name,args);x.options.walletAction=async({actor,action})=>({orderId:oid,action,executionAllowed:false,status:'approve_exact',walletPlan:{from:actor}});const r=await run(x);assert.equal(r.status,200);assert.equal((await r.json()).walletPlan.from,a)});
+
+test('wallet action does not allow caller-supplied amount',async()=>{const x=fixture({op:'wallet',order:oid,action:'pay',amount:'99'});assert.equal((await run(x)).status,400);assert.equal(x.calls.length,0)});

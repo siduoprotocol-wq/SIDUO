@@ -15,7 +15,7 @@ async function v4read(req,role,secret,clock=()=>Math.floor(Date.now()/1000)){
  if(req.method!=='POST'||req.headers.has('origin')||req.headers.get('content-type')?.split(';')[0]!=='application/json'||new URL(req.url).pathname!=='/mixed-v4')return null;
  const t=req.headers.get('x-siduo-time')??'',n=req.headers.get('x-siduo-nonce')??'',s=req.headers.get('x-siduo-auth')??'';
  if(req.headers.get('x-siduo-role')!==role||!/^\d{10}$/.test(t)||Math.abs(clock()-Number(t))>30||!v4uuid.test(n)||!/^[0-9a-f]{64}$/.test(s))return null;
- const r=req.body?.getReader();if(!r)return null;const d=new TextDecoder('utf-8',{fatal:true});let body='',len=0;
+ const r=req.body?.getReader();if(!r)return null;const d=new TextDecoder('utf-8',{fatal:true,ignoreBOM:false});let body='',len=0;
  try{while(true){const b=await r.read();if(b.done)break;len+=b.value.length;if(len>15000){await r.cancel();return null}body+=d.decode(b.value,{stream:true})}body+=d.decode();
  if(!await crypto.subtle.verify('HMAC',await v4key(secret,'verify'),Uint8Array.from(s.match(/../g),x=>parseInt(x,16)),v4enc.encode(v4canon('SIDUO:MALL:MIXED:WORKER:4',role,Number(t),n,await v4digest(body)))))return null;
  const j=JSON.parse(body);if(!v4uuid.test(j.orderId)||!Object.hasOwn(v4spec,j.kind)||v4spec[j.kind][0]!==role||!['execute','reconcile','recover'].includes(j.op)||Object.keys(j).sort().join(',')!==(j.op==='execute'?'kind,op,orderId,plan':'kind,op,orderId'))return null;return j;
@@ -35,7 +35,7 @@ export function v4workerDispatch({getSecret,fetcher=fetch,clock=()=>Math.floor(D
   if(!r.ok||out?.orderId!==orderId||out.executionAllowed!==false||out.paymentAllowed!==false)throw Error('mixed worker pending');return out;
  }
 }
-export function v4makeHttp({active=false,role,secret,identity,roleAllowed,callObject,clock}){
+export function v4makeHttp({active=false,role,secret,identity,roleAllowed,callObject,clock=()=>Math.floor(Date.now()/1000)}){
  return async req=>{
   const reply=(s,data)=>Response.json({...data,paymentAllowed:false,executionAllowed:false},{status:s,headers:{'cache-control':'no-store'}});
   if(req.headers.has('origin'))return reply(403,{status:'denied'});
@@ -52,7 +52,7 @@ async function v4signedExact(p,raw,expectedHash,identity){
  const parsed=parseTransaction(raw),sender=(await recoverTransactionAddress({serializedTransaction:raw})).toLowerCase();
  return keccak256(raw)===expectedHash&&sender===identity&&parsed.type==='legacy'&&parsed.to?.toLowerCase()===p.to&&parsed.chainId===56&&parsed.nonce===Number(p.nonce)&&(parsed.value??0n)===0n&&parsed.data===p.data&&parsed.gas===BigInt(p.gas)&&parsed.gasPrice===BigInt(p.gasPrice);
 }
-export async function v4runInSharedJournal({active=false,job,role,identity,outbox,gate,openExistingAccount,relay,reconcile,canRelayOriginal=async()=>false}){
+export async function v4runInSharedJournal({active=false,job,role,identity,outbox,gate,openExistingAccount,relay,reconcile,canRelayOriginal=async(_p,_hash)=>false}){
  if(!active)return {state:'closed',txHash:null};
  v4must(v4uuid.test(job.orderId)&&v4spec[job.kind]?.[0]===role&&v4addr.test(identity));
  const [,method]=v4spec[job.kind],base={orderId:job.orderId,kind:job.kind};

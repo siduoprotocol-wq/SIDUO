@@ -24,7 +24,7 @@ once('var MallExecutionJournal = class extends DurableObject {', prefix+module+'
 once('  async reconcile({ role, job }) {','''  async mixedProcess({role,job}) {
     const env=this.env;
     if(!v4workerActive(role,env))return {state:"closed",txHash:null};
-    const nodes=fixedReadNodes(fetch,{role,secret:env.MALL_V3_TRANSPORT});
+    const nodes=fixedReadNodes();
     return v4runInSharedJournal({active:true,job,role,identity:identities[role],outbox:this.outbox,
       gate:body=>v4callGate({secret:env.MALL_V3_TRANSPORT,role,body}),
       openExistingAccount:async()=>{const key2=env.IDENTITY_KEY;if(!/^0x[0-9a-f]{64}$/.test(key2??""))throw Error("closed");return privateKeyToAccount(key2)},

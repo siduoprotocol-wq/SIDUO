@@ -110,10 +110,11 @@ export function createMixedAdminWalletClient({provider,getSession,reviewerApi,st
 }
 const text=(doc,tag,v)=>{const e=doc.createElement(tag);e.textContent=v;return e};
 const splitRows=(doc,p)=>{let e=doc.createElement('div');for(const [k,v] of [['商品原价',p.grossRaw],['消费额度抵扣',p.creditRaw],['实际钱包应付',p.walletRaw]])e.append(text(doc,'p',k+' '+formatAmount(v)+' SO'));return e};
-export async function attachMixedCreditOption({host,assetSelector,qtyInput,item,getSession,api,provider,storage=localStorage,confirmUser=window.confirm}){
+export async function attachMixedCreditOption({host,assetSelector,qtyInput,item,getSession,api,provider,storage=localStorage,confirmUser=window.confirm,checkBalance=async()=>({enough:true}),statusOverride}){
  const ctl=createMixedOfferController({getSession,item,api,storage}),doc=host.ownerDocument;
- let status;try{status=await ctl.status()}catch{return null}
- if(status?.status!=='available'||status.intakeAvailable!==true||BigInt(status.creditAvailableRaw??'0')<=0n)return null; // ordinary checkout is unchanged while closed
+ let status;try{status=statusOverride??await ctl.status()}catch{return null}
+ if(!host.isConnected)return null;
+ if(status?.status!=='available'||status.intakeAvailable!==true||!raw.test(status.creditAvailableRaw??'')||BigInt(status.creditAvailableRaw)<=0n)return null; // ordinary checkout is unchanged while closed
  const block=doc.createElement('div'),check=doc.createElement('input'),amount=doc.createElement('input'),label=doc.createElement('label'),note=text(doc,'p',''),preview=doc.createElement('div');
  check.type='checkbox';amount.type='text';amount.inputMode='decimal';amount.value=formatAmount(status.creditAvailableRaw);label.append(check,text(doc,'span','使用消费额度'));block.append(label,text(doc,'p','可用额度 '+formatAmount(status.creditAvailableRaw)+' SO'),amount,note,preview);host.append(block);
  const update=()=>{block.hidden=assetSelector.value!=='SO';amount.hidden=!check.checked;preview.replaceChildren();note.textContent=check.checked?'下单前核对实际应付金额。':'';};assetSelector.addEventListener('change',update);check.onchange=update;update();
@@ -121,7 +122,7 @@ export async function attachMixedCreditOption({host,assetSelector,qtyInput,item,
   if(!this.selected())return null;
   try{const old=ctl.resume();if(old?.submitted){const resume=await ctl.reserve();return resume;}
    const units=Number(qtyInput.value),creditRaw=amountRaw(amount.value);must(BigInt(creditRaw)<=BigInt(status.creditAvailableRaw)&&BigInt(creditRaw)>0n,'抵扣额度超出可用额度');
-   const q=await ctl.quote({units,creditRaw});preview.replaceChildren(splitRows(doc,q));
+   const q=await ctl.quote({units,creditRaw});preview.replaceChildren(splitRows(doc,q));const b=await checkBalance(q.walletRaw);if(!b?.enough){note.textContent='钱包余额不足，尚未创建订单。';return null}
    if(!await confirmUser('商品原价 '+formatAmount(q.grossRaw)+' SO，抵扣 '+formatAmount(q.creditRaw)+'，钱包实际支付 '+formatAmount(q.walletRaw)+' SO。确认下单？'))return null;
    return ctl.reserve();
   }catch(e){note.textContent=String(e?.message??'原订单待核验');throw e}
@@ -172,4 +173,12 @@ export function mountMixedDirectCheckout({host,created,api,provider,getSession,s
   }catch{if(alive()){status.textContent='原订单状态待核验，请勿重复下单或手动转账。';later()}}finally{reading=false}
  };
  void refresh();return()=>{closed=true;};
+}
+export function createMixedBrowserApi({getSession,role,publishableKey,fetcher=fetch}){
+ const endpoint='https://iboscmmfdiqrmahbeeqg.supabase.co/functions/v1/'+(role==='admin'?'wallet-mall-v4-reviewer-closed':'wallet-mall-v4-reward-closed');
+ return async body=>{
+  const s=getSession();must(s&&s.role===role&&typeof s.token==='string'&&A.test(norm(s.address))&&(!s.expiresAt||s.expiresAt>Date.now()),'请重新登录');
+  const r=await fetcher(endpoint,{method:'POST',headers:{'Content-Type':'application/json',apikey:publishableKey,'x-siduo-shop-session':s.token},body:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(body.op==='status'?4500:15000)});
+  const j=await r.json();must(getSession()?.token===s.token&&norm(getSession()?.address)===norm(s.address),'钱包登录已变化');if(!r.ok)throw Error(j.error??'原订单待核验');return j;
+ };
 }

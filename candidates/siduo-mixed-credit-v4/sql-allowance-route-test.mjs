@@ -101,7 +101,7 @@ CREATE FUNCTION siduo_receipt_registry_draft.claim_verified(h text,c int,d text,
 await exec(readFileSync(new URL('./direct-intent-functions.sql',import.meta.url),'utf8'));
 
 await exec(`CREATE FUNCTION siduo_multi_asset_invoice_closed.global_hash_free(h text) RETURNS boolean LANGUAGE sql AS $$SELECT NOT EXISTS(SELECT 1 FROM siduo_receipt_registry_draft.claim WHERE tx_hash=h)$$;`);
-const regSQL=readFileSync('/tmp/siduo-reward-allowance-qa/allowance-registration.sql','utf8').split('DO $gate$')[0];
+const regSQL=readFileSync(new URL('./allowance-qa/allowance-registration.sql',import.meta.url),'utf8').split('DO $gate$')[0];
 await exec(regSQL);
 const contract='0x'+'a'.repeat(40),registry='0x'+'8'.repeat(40);
 await exec(`INSERT INTO ${n}.allowance_contract_v4 VALUES(true,false,56,'${owner}','${token}','${registry}','${reviewer}','${contract}','${hh('a')}','${hh('b')}','${hh('c')}','${hh('d')}',100,'${hh('e')}',101,'${hh('f')}',${raw(100)},${raw(500)},${raw(1000)},true,0,0,0,1)`);

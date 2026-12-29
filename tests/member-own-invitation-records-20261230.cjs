@@ -15,12 +15,10 @@ const yesterday="2026-12-29T04:04:04Z";
 (async()=>{
  const db=new PGlite();
  await db.exec(`
- CREATE SCHEMA siduo_member_internal; CREATE SCHEMA siduo_reward_credits;
+ CREATE SCHEMA siduo_member_internal;
  CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
  CREATE TABLE public.registrations (id uuid primary key,wallet_address text,chain_id integer,status text,created_at timestamptz,invite_id uuid);
  CREATE TABLE siduo_member_internal.referral_issues(registration_id uuid,invite_id uuid unique);
- CREATE TABLE siduo_member_internal.reward_campaign_entries(id uuid primary key,kind text,registration_id uuid,qualifier_wallet text,recipient text,amount numeric(26,18),reported_at timestamptz, UNIQUE (kind,qualifier_wallet));
- CREATE TABLE siduo_reward_credits.grants(kind text,source_id uuid,registration_id uuid,beneficiary uuid,amount_raw numeric(78,0), UNIQUE(kind,registration_id), PRIMARY KEY(kind,source_id));
  `);
  await db.exec(rollback);
  await db.exec(`CREATE FUNCTION public.member_own_invitation_history(p_wallet text) RETURNS jsonb LANGUAGE sql STABLE SET search_path TO 'pg_catalog' AS $f$ select siduo_member_internal.read_own_invitation_applications(p_wallet); $f$;
@@ -39,29 +37,22 @@ const yesterday="2026-12-29T04:04:04Z";
  [14,"approved",101,56,"2026-12-29T06:00:00Z"],[15,"approved",101,56,"2026-12-29T05:00:00Z"],
  [16,"approved",102],[17,"approved",101,1],[18,"approved",999],[19,"approved",101,56,"2026-12-29T03:00:00Z"]
  ])await registration(n,status,invite,chain,timestamp);
- await db.query('INSERT INTO siduo_member_internal.referral_issues VALUES ($1,$2),($3,$4)',[id(1),id(101),id(2),id(102)]);
- const entry=async(n,recipient=1,reported=null,amount="1.00")=>db.query('INSERT INTO siduo_member_internal.reward_campaign_entries VALUES($1,$2,$3,$4,$5,$6,$7)',[id(n+200),"invite",id(n),wallet(n),wallet(recipient),amount,reported]);
- const grant=async(n,beneficiary=1,amount="1000000000000000000")=>db.query('INSERT INTO siduo_reward_credits.grants VALUES($1,$2,$3,$4,$5)',["invite",id(n+200),id(n),id(beneficiary),amount]);
- await entry(10);await grant(10);
- await entry(12,1,null,"0.25");
- await entry(14,1,yesterday);
- await entry(15,1);await grant(15,2); // beneficiary mismatch must not count
- await entry(16,2);await grant(16,2);
- await entry(19,1);await grant(19,1,"2000000000000000000"); // amount mismatch must not count
+ // An invitee owns the second-level invitation 103; it must not leak to 1.
+ await registration(20,"approved",103);
+ await db.query('INSERT INTO siduo_member_internal.referral_issues VALUES ($1,$2),($3,$4),($5,$6)',[id(1),id(101),id(2),id(102),id(10),id(103)]);
  const rpc=async n=>(await db.query('SELECT public.member_own_invitation_history($1) AS rows',[wallet(n)])).rows[0].rows;
  // Exercise the actual public wrapper as the service role, and no other role.
  await db.exec('SET ROLE service_role');
  const rows=await rpc(1);
  assert.equal(rows.length,7);
  assert.deepEqual(rows.map(r=>r.wallet_mask),[10,11,12,13,14,15,19].map(n=>wallet(n).slice(0,6)+"…"+wallet(n).slice(-4)));
- assert.deepEqual(rows.map(r=>r.reward_state),["granted_credit_only","awaiting_review","awaiting_record","not_granted","historical_record_only","awaiting_record","awaiting_record"]);
- assert.equal(rows[0].reward_granted_raw,"1000000000000000000");
- assert.equal(rows[2].reward_expected_raw,"250000000000000000");
- assert.equal(rows[5].reward_granted_raw,null);
- assert.equal(rows[6].reward_granted_raw,null);
- assert.deepEqual(Object.keys(rows[0]).sort(),["application_at","status","wallet_mask","reward_state","reward_granted_raw","reward_expected_raw"].sort());
+ assert.deepEqual(rows.map(r=>r.status),["approved","pending","approved","rejected","approved","approved","approved"]);
+ assert.deepEqual(Object.keys(rows[0]).sort(),["application_at","status","wallet_mask"].sort());
+ assert(!rows.some(r=>r.wallet_mask.endsWith("0014")));
+ assert(!JSON.stringify(rows).includes("reward"));
  assert(!JSON.stringify(rows).includes(wallet(10)));
  assert((await rpc(2)).every(r=>r.wallet_mask.endsWith("0010")));
+ assert((await rpc(10)).every(r=>r.wallet_mask.endsWith("0014")));
  await assert.rejects(rpc(3),/MEMBER_REQUIRED/);
  await assert.rejects(rpc(999),/MEMBER_REQUIRED/);
  await assert.rejects(db.query("SELECT public.member_own_invitation_history('bad')"),/INVALID_MEMBER/);
@@ -77,7 +68,7 @@ const yesterday="2026-12-29T04:04:04Z";
  await db.exec('RESET ROLE');
  // Actual frontend read function, mounted against the entry page's required IDs.
  for(const htmlId of ["invite-history","invite-history-list","invite-history-state","invite-history-refresh","memberPaneInvites"])assert(page.includes('id="'+htmlId+'"'));
- assert(page.includes('member-trade-rewards-20261222.js?v=own-invitations-20261230'));
+ assert(page.includes('member-trade-rewards-20261222.js?v=direct-invitations-20261230'));
  class Element{
    constructor(tag){this.tagName=tag;this.children=[];this.textContent="";this.disabled=false;}
    replaceChildren(...nodes){this.children=nodes;}
@@ -97,13 +88,11 @@ const yesterday="2026-12-29T04:04:04Z";
  assert.equal(elements["invite-history-list"].children.length,7);
  let card=elements["invite-history-list"].children[0];
  assert.equal(card.children[0].textContent,"0x0000…000a");
- assert.equal(card.children[1].textContent,"注册审核：已通过");
- assert.equal(card.children[2].textContent,"邀请奖励：已记账 · 1 SO 消费额度");
- assert.match(card.children[3].textContent,/2026\/12\/29 18:00:00（北京时间）/);
+ assert.equal(card.children.length,3);
+ assert.equal(card.children[2].textContent,"注册审核：已通过");
+ assert.match(card.children[1].textContent,/2026\/12\/29 18:00:00（北京时间）/);
  assert.match(elements["invite-history-state"].textContent,/已通过 5 笔 · 待审核 1 笔/);
  assert.throws(()=>get.parseOwnInvitations([{...rows[0],wallet_mask:wallet(10)}]),/history wallet/);
- assert.throws(()=>get.parseOwnInvitations([{...rows[0],reward_granted_raw:"-1"}]),/history reward/);
- assert.throws(()=>get.parseOwnInvitations([{...rows[0],reward_state:"awaiting_record"}]),/history reward/);
  assert.throws(()=>get.parseOwnInvitations(Array(51).fill(rows[0])),/history/);
  mode="old";await get.readInvitations();assert.match(elements["invite-history-list"].children[0].children[0].textContent,/身份暂未同步/);
  mode="400";await get.readInvitations();assert.match(elements["invite-history-state"].textContent,/暂时无法读取/);
@@ -118,5 +107,5 @@ const yesterday="2026-12-29T04:04:04Z";
  const original=await rpc(1);assert.deepEqual(Object.keys(original[0]).sort(),["application_at","status"]);
  await db.exec('RESET ROLE; SET ROLE anon');await assert.rejects(rpc(1),/permission denied/);
  await db.close();
- console.log("PASS: isolated PostgreSQL (PGlite) real SQL, identity scope, service role-only ACL, grant attribution, owner separation, 50-row limit, exact rollback; frontend actual read model, masked rows, status/amount, Beijing time, stale response, old API, failure, expired session, malformed data.");
+ console.log("PASS: isolated PostgreSQL (PGlite) real SQL, identity scope, service role-only ACL, direct owner separation, indirect referral exclusion, no reward tables or data, 50-row limit, exact rollback; frontend actual read model, masked rows, exact three fields, Beijing time, stale response, old API, failure, expired session, malformed data.");
 })().catch(e=>{console.error(e);process.exit(1)});

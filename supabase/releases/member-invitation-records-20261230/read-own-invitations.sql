@@ -18,23 +18,8 @@ begin
    select r.created_at as application_at,
      case when r.status in ('approved','paid') then 'approved' when r.status='pending' then 'pending' when r.status='rejected' then 'rejected' else 'unknown' end as status,
      case when lower(r.wallet_address)~'^0x[0-9a-f]{40}$'
-       then left(lower(r.wallet_address),6)||'…'||right(lower(r.wallet_address),4) else null end as wallet_mask,
-     case when g.source_id is not null then 'granted_credit_only'
-       when r.status='pending' then 'awaiting_review'
-       when r.status='rejected' then 'not_granted'
-       when r.status not in ('approved','paid') then 'unavailable'
-       when e.id is not null and e.reported_at is not null then 'historical_record_only'
-       when e.id is not null then 'awaiting_record'
-       else 'no_credit_record' end as reward_state,
-     g.amount_raw::text as reward_granted_raw,
-     case when g.source_id is null and e.id is not null and e.reported_at is null and r.status in ('approved','paid')
-       then trunc(e.amount*1e18)::text else null end as reward_expected_raw
+       then left(lower(r.wallet_address),6)||'…'||right(lower(r.wallet_address),4) else null end as wallet_mask
    from public.registrations r
-   left join siduo_member_internal.reward_campaign_entries e
-     on e.registration_id=r.id and e.kind='invite' and e.recipient=p_wallet and e.qualifier_wallet=r.wallet_address
-   left join siduo_reward_credits.grants g
-     on g.source_id=e.id and g.kind='invite' and g.registration_id=r.id and g.beneficiary=owner_id
-     and g.amount_raw=e.amount*1e18
    where r.chain_id=56 and r.id<>owner_id
      and exists(select 1 from siduo_member_internal.referral_issues f where f.registration_id=owner_id and f.invite_id=r.invite_id)
    order by r.created_at desc,r.id limit 50

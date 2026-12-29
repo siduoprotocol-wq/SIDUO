@@ -37,7 +37,7 @@ export async function mixedObserverRound({enabled=false,rpc,operatorRpc,config,r
  return {status:'checked_candidate',receipts,expiry,allowance,proposed,pending,executionAllowed:false};
 }
 
-async function prepareOriginalSubsidy({x,nodes,now}){
+export async function prepareOriginalSubsidy({x,nodes,now}){
  const plan=allowancePlan({order:x.order,config:x.config});
  const capacity=await collectAllowanceCapacity(x.config,nodes,now);
  const paidObservation=await collectPaidAtCapacity({nodes,plan,capacity});

@@ -82,3 +82,30 @@ export async function collectAllowanceReceipt(plan,txHash,nodes){
   return {provider:n.provider,chainId:'0x38',tx,r,b,finalized:state,blockBefore:b.hash,blockAfter:after.hash,contractCodeHash:keccak256(c),tokenCodeHash:keccak256(t),registryCodeHash:keccak256(g),paid};
  }));return verifyAllowanceReceipt(plan,txHash,observations);
 }
+const registryABI=parseAbi(['function invoices(bytes32 orderKey) view returns(address)','function token() view returns(address)','function reviewer() view returns(address)','function review(bytes32 k,bytes32 p,bytes32 d,bytes32 r)']);
+const invoiceABI=parseAbi(['function terms() view returns(bytes32,address,address,uint128,uint16,uint64,uint64,bytes32)','function registry() view returns(address)','function token() view returns(address)','function status() view returns(uint8)','function paymentProof() view returns(bytes32)','function buyerDelivery() view returns(bytes32)','function reviewProof() view returns(bytes32)','function refundRequested() view returns(bool)','function refundProof() view returns(bytes32)','function refundArmed() view returns(bool)']);
+const ZERO='0x'+'0'.repeat(64);
+export function buildAllowanceReviewPlan({plan,manifest,payment,delivery,observations}){
+ must(plan.executionAllowed===false&&manifest?.chain===56&&manifest.asset==='SO'&&manifest.orderId===plan.orderId&&manifest.orderKey===plan.orderKey&&manifest.snapshotHash===plan.snapshotHash&&manifest.registry===plan.registry&&manifest.token===plan.token&&manifest.reviewer===plan.reviewer&&manifest.seller===plan.recipient&&h.test(manifest.vaultCodeHash),'exact order manifest');
+ must(payment?.dualFinalized===true&&payment.kind==='order_payment'&&payment.orderId===plan.orderId&&payment.snapshotHash===plan.snapshotHash&&payment.orderKey===plan.orderKey&&h.test(payment.paymentProof)&&h.test(payment.claim)&&delivery?.dualFinalized===true&&delivery.kind==='delivery_accepted'&&delivery.orderId===plan.orderId&&delivery.snapshotHash===plan.snapshotHash&&delivery.orderKey===plan.orderKey&&delivery.paymentClaim===payment.claim&&h.test(delivery.deliveryDigest),'original payment and buyer acceptance');
+ must(observations?.length===2&&observations[0].provider!==observations[1].provider,'two nodes');
+ const clean=o=>{must(o.chain===56&&o.contractCodeHash===plan.contractCodeHash&&o.registryCodeHash===plan.registryCodeHash&&o.tokenCodeHash===plan.tokenCodeHash&&o.vaultCodeHash===manifest.vaultCodeHash&&o.registryVault===manifest.vault&&o.registry===plan.registry&&o.token===plan.token&&o.orderKey===plan.orderKey&&o.snapshotHash===plan.snapshotHash&&o.seller===plan.recipient&&o.buyer===manifest.buyer&&o.walletRaw===manifest.grossRaw&&o.status===1&&o.paymentProof===payment.paymentProof&&o.deliveryDigest===delivery.deliveryDigest&&o.reviewProof===ZERO&&o.refundProof===ZERO&&o.refundRequested===false&&o.refundArmed===false&&o.blockBefore===o.blockAfter&&h.test(o.blockBefore),'review prerequisites');
+  const {provider,...rest}=o;return rest;};
+ must(JSON.stringify(clean(observations[0]))===JSON.stringify(clean(observations[1])),'independent review disagreement');
+ const data=encodeFunctionData({abi:registryABI,functionName:'review',args:[plan.orderKey,payment.paymentProof,delivery.deliveryDigest,plan.reviewDigest]});
+ return {...plan,reviewTx:{from:plan.reviewer,to:plan.registry,data,value:'0x0'},reviewDataHash:keccak256(data),secondReviewRequired:false};
+}
+export async function collectAllowanceReviewState({plan,manifest,payment,delivery,nodes}){
+ const b=await commonFinalized(nodes),bn=b.number;
+ const observations=await Promise.all(nodes.map(async n=>{
+  const c=async(address,abi,name,args=[])=>call(n,address,abi,name,args,bn);
+  const registryVault=lower(await c(plan.registry,registryABI,'invoices',[plan.orderKey]));must(registryVault===manifest.vault,'registry vault');
+  const terms=await c(manifest.vault,invoiceABI,'terms');
+  const codeHash=async a=>keccak256(await n.request('eth_getCode',[a,bn]));
+  const contractCodeHash=await codeHash(plan.contract),registryCodeHash=await codeHash(plan.registry),tokenCodeHash=await codeHash(plan.token),vaultCodeHash=await codeHash(manifest.vault);
+  const registry=lower(await c(manifest.vault,invoiceABI,'registry')),token=lower(await c(manifest.vault,invoiceABI,'token')),status=Number(await c(manifest.vault,invoiceABI,'status'));
+  const paymentProof=await c(manifest.vault,invoiceABI,'paymentProof'),deliveryDigest=await c(manifest.vault,invoiceABI,'buyerDelivery'),reviewProof=await c(manifest.vault,invoiceABI,'reviewProof'),refundProof=await c(manifest.vault,invoiceABI,'refundProof'),refundRequested=await c(manifest.vault,invoiceABI,'refundRequested'),refundArmed=await c(manifest.vault,invoiceABI,'refundArmed');
+  const after=await n.request('eth_getBlockByNumber',[bn,false]);
+  return {provider:n.provider,chain:56,contractCodeHash,registryCodeHash,tokenCodeHash,vaultCodeHash,registryVault,registry,token,orderKey:terms[0],buyer:lower(terms[1]),seller:lower(terms[2]),walletRaw:String(terms[3]),snapshotHash:terms[7],status,paymentProof,deliveryDigest,reviewProof,refundProof,refundRequested,refundArmed,blockBefore:b.hash,blockAfter:after.hash};
+ }));return buildAllowanceReviewPlan({plan,manifest,payment,delivery,observations});
+}

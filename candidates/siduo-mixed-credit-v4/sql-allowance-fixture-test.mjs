@@ -171,7 +171,7 @@ assert.equal(await event(ev('settled',{reviewClaim:review.claim,sellerRaw:raw(88
 const settle=ev('settled',{reviewClaim:review.claim,sellerRaw:raw(878),feeRaw:'0'});assert.equal(await event(settle),'recorded_candidate');
 assert.equal((await one(`SELECT state FROM ${n}.orders`)).state,'credit_due');
 
-const regSQL=readFileSync('/tmp/siduo-reward-allowance-qa/allowance-registration.sql','utf8').split('DO $gate$')[0];
+const regSQL=readFileSync(new URL('./allowance-qa/allowance-registration.sql',import.meta.url),'utf8').split('DO $gate$')[0];
 await exec(regSQL);
 const contract='0x'+'a'.repeat(40);
 await exec(`INSERT INTO ${n}.allowance_contract_v4 VALUES(true,false,56,'${owner}','${token}','${vm.registry}','${reviewer}','${contract}','${hh('a')}','${hh('b')}','${hh('c')}','${hh('d')}',100,'${hh('e')}',101,'${hh('f')}',${raw(100)},${raw(500)},${raw(1000)},true,0,0,0,1)`);

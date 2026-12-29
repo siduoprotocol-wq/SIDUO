@@ -1,6 +1,7 @@
 import postgres from 'npm:postgres@3.4.7';
 import {setupV4Rpc,endpoint,SO_ROUTE,readNodes} from './edge-v4-runtime.mjs';
 import {v3Codec,ordinaryValidate,manifestDigest,compiledVerify,compiledVault,verifyLifecycle,preflight,authorizeObserver,runUnderSharedObserverLease} from './existing-observer-v47-core.mjs';
+import {v4workerDispatch} from './mixed-worker-runtime-v4.mjs';
 import {mixedObserverRound} from './mixed-observer-round-v4.mjs';
 const ACTIVE=false;
 const response=(status,value)=>Response.json({...value,paymentAllowed:false,executionAllowed:false},{status,headers:{'Cache-Control':'no-store'}});
@@ -15,8 +16,8 @@ async function boot(){
   const getEnv=(n)=>Deno.env.get(n);
   const rpc=setupV4Rpc({role:'observer',getEnv,postgres}),operatorRpc=setupV4Rpc({role:'operator',getEnv,postgres});
   const route={...SO_ROUTE,enabled:ACTIVE};
-  // No dispatch route until the worker's durable shared journal is integrated.
-  const dispatch=async()=>{throw Error('shared journal integration pending')};
+  // Uses the prior service-specific role transport; gate remains hard closed until explicit activation.
+  const dispatch=v4workerDispatch({getSecret:role=>getEnv('SIDUO_MALL_V3_'+role.toUpperCase()+'_TRANSPORT_41D56A9744FA8801F300DA11F03DC3E2')});
   return runUnderSharedObserverLease(async()=>response(200,await mixedObserverRound({enabled:ACTIVE,rpc,operatorRpc,config,route,nodes:readNodes(),codec:v3Codec,ordinaryValidate,manifestDigest,verifyLifecycle,compiledVerify,compiledVault,preflight,dispatch})));
  };
 }

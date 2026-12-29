@@ -188,6 +188,11 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
 }
 
 #manual-exchange .so-recharge-quote-check{height:2.8em;line-height:1.4;overflow:auto;margin:0 0 7px;font-size:12px;color:#aebfd1}
+.invite-record-list{list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
+.invite-record-list li{border:1px solid #344660;border-radius:12px;padding:12px;overflow-wrap:anywhere;display:grid;gap:6px}
+.invite-record-list li strong{font-size:1rem;color:#f4d68a}
+.invite-record-list li span{display:block;line-height:1.45}
+.invite-record-list li time{font-size:.86rem;color:#aabbd3}
 </style>
 </head>
 <body>
@@ -295,9 +300,9 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
         </section>
         <section id="invite-history" hidden aria-label="我的邀请记录">
           <h3>我的邀请记录</h3>
-          <p class="note">只显示通过你的个人邀请提交的注册申请，不包含 SO 奖励。</p>
+          <p class="note">仅显示通过你的个人邀请提交的最近 50 笔注册申请。钱包仅显示部分字符；邀请奖励为你自己的消费奖励额度，不是链上 SO。</p>
           <p id="invite-history-state" role="status" aria-live="polite"></p>
-          <ul id="invite-history-list"></ul>
+          <ul id="invite-history-list" class="invite-record-list"></ul>
           <button id="invite-history-refresh" class="provider-choice" type="button">刷新记录</button>
         </section></section>
         <section class="member-panel" id="memberPaneRights" aria-labelledby="memberTabRights" hidden><h2>会员权益</h2><p id="rightsStatus"></p><section aria-label="选择会员等级"><h3>选择会员等级</h3><p>邀请注册审核通过后默认为普通会员。可按自己的情况申请其他等级，审核通过后才会变更。</p><p id="tier-member-state" role="status"></p><div id="tier-member-options"></div><div id="tier-member-history"></div><button id="tier-member-refresh" class="provider-choice" type="button">刷新等级</button></section><p id="rightsAccess"></p><h3>推广奖励</h3><div id="campaign-benefits" aria-live="polite"></div><p class="note">活动期间通过审核且符合活动规则才计入奖励。每个浏览器或钱包 App 注册环境最多享受两次注册奖励，邀请奖励不受此限制。由管理员手动发放，不会自动到账。</p><p class="note">开店和上架资格以商城页面为准。</p></section>
@@ -309,7 +314,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
   </section>
   <footer>SIDUO Member Center · BNB Smart Chain</footer>
 </main>
-<script src="../r2-general-wallet-ui.js?v=permanent-v3"></script><script src="../r2-general-panels.js?v=guided-pay-20261227"></script><script src="../r2-pilot-wallet-ui-20261226.js?v=r2-pilot"></script><script src="../r2-pilot-panels-20261226.js?v=r2-pilot"></script><script src="../exchange-member-custom-amount-20261221.js?v=recharge-status-20261229" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./member-trade-rewards-20261222.js?v=invite-credit-copy-20261227" defer></script>
+<script src="../r2-general-wallet-ui.js?v=permanent-v3"></script><script src="../r2-general-panels.js?v=guided-pay-20261227"></script><script src="../r2-pilot-wallet-ui-20261226.js?v=r2-pilot"></script><script src="../r2-pilot-panels-20261226.js?v=r2-pilot"></script><script src="../exchange-member-custom-amount-20261221.js?v=recharge-status-20261229" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./member-trade-rewards-20261222.js?v=own-invitations-20261230" defer></script>
 <script src="./mobile-wallet-entry-20261221.js" defer></script>
 </body>
 </html>

@@ -8,7 +8,7 @@ const roles=Object.freeze({
  operator:['siduo_mall_operator_login_v3','siduo_mall_operator_gateway_v3']
 });
 const types=Object.freeze({
- member:{member_gate_v4:['text'],member_preview_v4:['text','uuid','uuid','integer','text','uuid','bigint'],member_reserve_v4:['text','uuid','uuid','integer','text','uuid','bigint','jsonb','bigint','bigint','bigint'],member_order_context_v4:['text','uuid'],member_delivery_v4:['text','uuid','text'],member_receipt_hint_v4:['text','uuid','text','text']},
+ member:{member_gate_v4:['text'],member_preview_v4:['text','uuid','uuid','integer','text','uuid','bigint'],member_reserve_v4:['text','uuid','uuid','integer','text','uuid','bigint','jsonb','bigint','bigint','bigint'],member_order_context_v4:['text','uuid'],member_wallet_context_v4:['text','uuid','text'],member_delivery_v4:['text','uuid','text'],member_receipt_hint_v4:['text','uuid','text','text']},
  quote:{quote_context_v4:['uuid'],quote_freeze_v4:['uuid','text','text','text','text','text'],quote_attempt_read_v4:['uuid','text'],quote_begin_v4:['uuid','uuid','text'],quote_commit_v4:['uuid','uuid','text','text']},
  reviewer:{reviewer_context_v4:['text','uuid'],reviewer_authorize_v4:['text','uuid','text'],reviewer_receipt_hint_v4:['text','uuid','text','text']},
  observer:{observer_context_v4:['uuid'],observer_record_v4:['uuid','jsonb','jsonb'],observer_reward_receipt_v4:['uuid','jsonb'],observer_allowance_capacity_v4:['jsonb'],observer_allowance_worklist_v4:[],observer_allowance_context_v4:['uuid'],observer_prepare_allowance_v4:['uuid','text','text'],observer_receipt_hint_v4:['uuid','text','text'],observer_receipt_queue_v4:[]},

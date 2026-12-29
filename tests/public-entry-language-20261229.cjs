@@ -1,0 +1,33 @@
+'use strict';
+const REG_HTML = require('node:fs').readFileSync(require('node:path').join(__dirname,'..','register.html'),'utf8');
+const assert=require('node:assert/strict');const vm=require('node:vm');
+const source = REG_HTML.match(/<script>\s*(document\.addEventListener\("DOMContentLoaded"[\s\S]*?)<\/script>/)[1];
+let cases=0;
+function test(search,hash,expectedLanguage,expectedHelp) {
+ let startup=null, clicks=0;const links={regHomeLink:{},regFooterHome:{}};
+ for(const x of Object.values(links)) x.setAttribute=function(k,v){this[k]=v};
+ const doc={documentElement:{lang:'zh-CN'},addEventListener(n,f){assert.equal(n,'DOMContentLoaded');startup=f}};
+ const callbacks=[];
+ const langButton={click(){clicks++;doc.documentElement.lang=doc.documentElement.lang==='zh-CN'?'en':'zh-CN';for(const f of callbacks)f()},addEventListener(type,f){assert.equal(type,'click');callbacks.push(f)}};
+ const help={};
+ const before={search,hash};
+ const location={search,hash};
+ doc.getElementById=id=>id==='langBtn'?langButton:id==='inviteHelp'?help:links[id]||null;
+ vm.runInNewContext(source,{document:doc,location,URLSearchParams});
+ assert.equal(typeof startup,'function');startup();
+ assert.equal(doc.documentElement.lang,expectedLanguage);assert.equal(help.open,expectedHelp);
+ for(const link of Object.values(links)) assert.equal(link.href,expectedLanguage==='en'?'/':'/zh/');
+ assert.deepEqual(location,before);
+ assert.equal(clicks,expectedLanguage==='en'?1:0);
+ langButton.click();for(const link of Object.values(links))assert.equal(link.href,expectedLanguage==='en'?'/zh/':'/');
+ cases++;
+}
+test('','','zh-CN',true);
+test('?lang=en','','en',true);
+test('?lang=en','#invite='+'a'.repeat(64),'en',false);
+test('','#invite='+'b'.repeat(64),'zh-CN',false);
+test('?lang=en&handoff=12345678-1234-4abc-8abc-123456789abc','','en',false);
+test('?handoff=not-an-id','','zh-CN',true);
+test('','#invite=bad','zh-CN',true);
+test('?lang=invalid','','zh-CN',true);
+console.log('PASSED',cases,'synthetic presentation flows; invitation, wallet and network modules not modified or executed.');

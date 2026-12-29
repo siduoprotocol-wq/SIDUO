@@ -5,7 +5,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="Apply to join SIDUO by invitation.">
+<meta name="description" content="Learn how invitation-based SIDUO membership applications work.">
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="https://siduoprotocol.com/register.html">
 <title>SIDUO — Member Registration</title>
 
 <script src="./register-wallet-picker-20261222.js?v=1" defer></script>
@@ -84,13 +86,24 @@ footer{border-top:1px solid var(--line);padding:25px 0 38px;color:var(--muted);f
   .card{padding:21px}
   .nav{height:64px}
 }
+
+/* Public onboarding guidance only; does not enable invitation or wallet controls. */
+.invite-help{margin:16px 0;border:1px solid #645332;background:#151d2b;padding:13px;border-radius:12px;color:var(--muted)}
+.invite-help summary{cursor:pointer;color:var(--gold2);font-weight:750;min-height:44px;display:flex;align-items:center;gap:6px;list-style:none}
+.invite-help summary::-webkit-details-marker{display:none}
+.invite-help summary::before{content:"+";font-size:18px;line-height:1}.invite-help[open] summary::before{content:"–"}
+.invite-help summary:focus-visible,.invite-help-actions a:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
+.invite-help p{font-size:14px;margin:7px 0 10px;overflow-wrap:anywhere}.invite-help p.helper{font-size:12px;margin-bottom:0}
+.invite-help-actions{display:flex;gap:8px;flex-wrap:wrap}.invite-help-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;border:1px solid #645332;border-radius:10px;font-weight:700;text-align:center;flex:1 1 auto}
+.layout{grid-template-columns:.95fr 1.05fr}.registration-card{min-width:0}.registration-card select{width:100%;min-height:44px;color:var(--text);background:#0c0e13;border:1px solid var(--line);border-radius:11px;font:inherit}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.registration-card{order:-1}.hero{padding:24px 0 12px}.hero .lead{margin:8px auto}.card{padding:18px}.reg-return{margin-top:9px}.reg-return a{min-height:44px}.invite-help{margin:12px 0;padding:10px}.invite-help-actions a{padding-inline:8px}}
 </style>
 </head>
 
 <body>
 <header>
   <div class="wrap nav">
-    <a class="brand" href="./index.html">
+    <a class="brand" id="regHomeLink" href="/zh/">
       <span class="mark">SO</span><span>SIDUO</span>
     </a>
     <button class="lang" id="langBtn" type="button">English</button>
@@ -101,7 +114,8 @@ footer{border-top:1px solid var(--line);padding:25px 0 38px;color:var(--muted);f
   <nav class="reg-return" aria-label="返回"><a href="./portal/member/" data-en="← Back to Member Center" data-zh="← 返回会员中心">← 返回会员中心</a></nav>
   <section class="hero">
     <div class="eyebrow" data-en="SIDUO MEMBERSHIP" data-zh="SIDUO 会员注册">SIDUO 会员注册</div>
-    <h1>JOIN SIDUO</h1>
+    <h1 data-en="JOIN SIDUO" data-zh="加入 SIDUO">加入 SIDUO</h1>
+    <p class="lead" data-en="Membership by invitation. Applying does not require a token transfer." data-zh="通过邀请申请会员；注册申请无需转账。">通过邀请申请会员；注册申请无需转账。</p>
   </section>
 
   <section class="layout">
@@ -120,7 +134,7 @@ footer{border-top:1px solid var(--line);padding:25px 0 38px;color:var(--muted);f
       </ol>
     </div>
 
-    <div class="card">
+    <div class="card registration-card">
       <h2 data-en="Registration" data-zh="注册登记">注册登记</h2>
 
       <p class="muted"
@@ -129,6 +143,13 @@ footer{border-top:1px solid var(--line);padding:25px 0 38px;color:var(--muted);f
         会员实行邀请制，审核通过后默认为普通会员。请使用 BSC 钱包和邀请码提交申请。
       </p>
 
+
+      <details class="invite-help" id="inviteHelp">
+        <summary data-en="No invitation yet? Start here" data-zh="还没有邀请链接？从这里开始">还没有邀请链接？从这里开始</summary>
+        <p data-en="Only the original invitation link shared with you can fill the invitation code. To ask about joining, contact the official SIDUO team. They will explain the application process; contacting them does not generate a code or guarantee approval." data-zh="邀请码只会通过邀请人分享的原始邀请链接自动填入。如需了解加入方式，请通过官方渠道咨询申请流程。咨询不会自动生成邀请码，也不保证审核通过。">邀请码只会通过邀请人分享的原始邀请链接自动填入。如需了解加入方式，请通过官方渠道咨询申请流程。咨询不会自动生成邀请码，也不保证审核通过。</p>
+        <div class="invite-help-actions"><a href="mailto:siduoprotocol@gmail.com" data-en="Ask by email" data-zh="咨询官方邮箱">咨询官方邮箱</a><a href="https://t.me/SIDUO_Official" target="_blank" rel="noopener noreferrer" data-en="Official Telegram" data-zh="官方 Telegram">官方 Telegram</a></div>
+        <p class="helper" data-en="Do not send a recovery phrase, private key or funds to apply." data-zh="咨询或申请时，请勿发送助记词、私钥或资金。">咨询或申请时，请勿发送助记词、私钥或资金。</p>
+      </details>
       <p class="muted" data-en="Signup promotion: a browser or wallet app registration environment is eligible for at most two signup rewards, subject to approval and campaign terms. A random local identifier is used only for this promotion; no hardware identifier or wallet secret is collected. This does not limit membership registration or invitations." data-zh="注册活动：同一浏览器或钱包 App 注册环境最多享受两次注册奖励，须经审核并符合活动规则。仅使用本地随机标记判断活动资格，不收集硬件标识或钱包密钥。不限制会员注册或邀请。">注册活动：同一浏览器或钱包 App 注册环境最多享受两次注册奖励，须经审核并符合活动规则。仅使用本地随机标记判断活动资格，不收集硬件标识或钱包密钥。不限制会员注册或邀请。</p>
       <section class="reg-wallet-apps" id="reg-wallet-apps" hidden aria-labelledby="reg-wallet-heading">
         <h3 id="reg-wallet-heading" data-zh="选择手机钱包" data-en="Choose a mobile wallet">选择手机钱包</h3>
@@ -201,7 +222,7 @@ footer{border-top:1px solid var(--line);padding:25px 0 38px;color:var(--muted);f
 <footer>
   <div class="wrap">
     <div>
-      <a href="./index.html" data-en="Back to SIDUO official website" data-zh="返回 SIDUO 官网">
+      <a href="/zh/" id="regFooterHome" data-en="Back to SIDUO official website" data-zh="返回 SIDUO 官网">
         返回 SIDUO 官网
       </a>
     </div>
@@ -213,5 +234,23 @@ footer{border-top:1px solid var(--line);padding:25px 0 38px;color:var(--muted);f
   </div>
 </footer>
 
+
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+  // Presentation only. The existing registration and wallet scripts remain solely responsible for validation, authorization and submission.
+  const langButton=document.getElementById("langBtn");
+  const params=new URLSearchParams(location.search);
+  if(params.get("lang")==="en" && document.documentElement.lang==="zh-CN" && langButton)langButton.click();
+  function syncHome(){
+    const target=document.documentElement.lang.startsWith("zh")?"/zh/":"/";
+    for(const id of ["regHomeLink","regFooterHome"]){const a=document.getElementById(id);if(a)a.setAttribute("href",target);}
+  }
+  syncHome();langButton?.addEventListener("click",syncHome);
+  const help=document.getElementById("inviteHelp");
+  const fragmentLooksLikeInvite=/^#invite=[a-f0-9]{64}$/.test(location.hash);
+  const handoffLooksLikeInvite=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(params.get("handoff")||"");
+  if(help)help.open=!(fragmentLooksLikeInvite||handoffLooksLikeInvite);
+},{once:true});
+</script>
 </body>
 </html>

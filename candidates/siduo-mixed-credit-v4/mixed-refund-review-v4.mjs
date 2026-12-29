@@ -12,5 +12,5 @@ export async function prepareMixedRefundReview({ctx,actor,route,nodes,now,codec,
  const s=await readState({ctx,actor:ctx.buyer,route,nodes,now});
  must(s.dualFinalized===true&&s.orderKey===m.orderKey&&s.snapshotHash===m.snapshotHash&&s.manifestDigest===m.digest&&s.status===1&&s.vaultBalanceRaw===ctx.walletRaw&&s.refundRequested===true&&s.refundArmed===false&&s.refundProof===proof.refundDigest&&s.reviewProof===z&&s.deliveryDigest===z&&s.settlementActive===true,'exact refundable invoice');
  const data=encodeFunctionData({abi,functionName:'armRefund',args:[m.orderKey,proof.refundDigest]});
- return {status:'review_prepared',orderId:ctx.orderId,refundRaw:ctx.walletRaw,restoredCreditRaw:ctx.creditRaw,secondReviewRequired:false,executionAllowed:false,plan:{chainId:56,from:actor,to:m.registry,value:'0x0',data,dataHash:keccak256(data)}};
+ return {status:'review_prepared',orderId:ctx.orderId,orderKey:m.orderKey,snapshotHash:m.snapshotHash,vault:m.vault,refundDigest:proof.refundDigest,refundRaw:ctx.walletRaw,restoredCreditRaw:ctx.creditRaw,secondReviewRequired:false,executionAllowed:false,plan:{chainId:56,from:actor,to:m.registry,value:'0x0',data,dataHash:keccak256(data)}};
 }

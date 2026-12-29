@@ -1,6 +1,6 @@
-import {renderPilotOrder} from "./mixed-pilot-ui-v4.mjs?v=closed-pilot-v4";
+import {renderPilotOrder} from "./mixed-pilot-ui-v4.mjs?v=fixed-pilot-8f17";
 import {createMixedBrowserApi,attachMixedCreditOption,mountMixedDirectCheckout,createMixedWalletClient,createMixedAdminWalletClient,renderMixedOrderCard} from "./mixed-member-wallet-ui-v4.mjs?v=closed-reward-v4";
-const MIXED_UI_READY=false; // separate controlled activation; normal V3 untouched
+const MIXED_UI_READY=true; // separate controlled activation; normal V3 untouched
 var __defProp = Object.defineProperty;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });

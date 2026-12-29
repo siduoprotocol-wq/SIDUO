@@ -60,8 +60,17 @@ main{width:min(1040px,calc(100% - 32px))}
 #admin-feed-list{margin:10px 0;padding:0;list-style:none}.admin-feed-row{padding:12px 0;border-bottom:1px solid #344660;display:grid;gap:4px}.admin-feed-row:last-child{border-bottom:0}.admin-feed-row p{margin:0;overflow-wrap:anywhere}.admin-feed-event{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.admin-feed-event strong{color:#edf4ff}.admin-feed-time{font-size:13px;color:#adc6e1}.admin-feed-pending{border:1px solid #ffcf58;color:#ffcf58;border-radius:20px;padding:0 9px;font-size:12px}.admin-feed-row button{justify-self:start;padding:5px 10px;font-size:13px}
 #admin-feed-status{margin:7px 0;font-size:13px}#admin-feed-more{font-size:14px;padding:8px 12px}
 #admin-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid #37465c}.unified-area{border:1px solid #37465c;border-radius:12px;padding:14px;background:#17263d}.unified-area h2{font-size:15px;color:#ffcf58;margin:0 0 8px}.unified-area .row{justify-content:flex-start;gap:8px}.unified-area .row button{padding:8px 12px}@media(max-width:600px){#admin-sections{grid-template-columns:1fr}}
+
+#admin-operations{margin:18px 0;padding:clamp(14px,3vw,24px);border:1px solid #3c5274;border-radius:16px;background:#16253a}
+#admin-operations h2,#admin-operations h3{color:#ffcf58;margin:6px 0 12px}
+.ops-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
+.ops-card{min-width:0;padding:14px;border:1px solid #415671;border-radius:12px;background:#101c30}
+.ops-card dt{font-size:14px}.ops-card dd{margin:4px 0;color:#ffcf58;font-size:clamp(19px,4vw,28px);font-weight:700;overflow-wrap:anywhere}
+.ops-links{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.ops-links a{display:inline-block;padding:10px 12px;border:1px solid #526683;border-radius:9px;color:#ffcf58;text-decoration:none}
+#ops-business-state,#ops-traffic-note{font-size:14px;color:#b8c8df}
 </style>
-<script src="../r2-general-wallet-ui.js?v=permanent-v3"></script><script src="../r2-general-panels.js?v=permanent-v3"></script><script src="../r2-pilot-wallet-ui-20261226.js?v=r2-pilot"></script><script src="../r2-pilot-panels-20261226.js?v=r2-pilot"></script><script src="../exchange-admin-continuous-rate-20261221.js?v=r2-single-pilot-20261226" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./admin-module-permissions-20261222.js?v=invite-credit-r1-20261226" defer></script>
+<script src="../r2-general-wallet-ui.js?v=permanent-v3"></script><script src="../r2-general-panels.js?v=permanent-v3"></script><script src="../r2-pilot-wallet-ui-20261226.js?v=r2-pilot"></script><script src="../r2-pilot-panels-20261226.js?v=r2-pilot"></script><script src="../exchange-admin-continuous-rate-20261221.js?v=r2-single-pilot-20261226" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./admin-module-permissions-20261222.js?v=ops-20261230" defer></script>
 </head>
 <body><main>
 <nav><strong>SIDUO　/　管理后台</strong><a href="../../">返回官网</a></nav>
@@ -81,7 +90,7 @@ main{width:min(1040px,calc(100% - 32px))}
 <ul id="admin-feed-list" aria-label="最近30天消息，最新在前"></ul>
 <button id="admin-feed-more" type="button" hidden>查看更多</button>
 </section>
-<nav id="admin-sections" aria-label="统一后台模块"><section class="unified-area" aria-label="会员管理"><h2>会员管理</h2><div class="row"><button id="admin-tab-members" type="button" aria-controls="admin-member-section" aria-pressed="true">会员管理</button><button id="admin-tab-tiers" type="button" aria-controls="admin-tiers" aria-pressed="false">会员等级</button></div></section><section class="unified-area" aria-label="商城管理"><h2>商城管理</h2><div class="row"><button type="button" id="admin-open-shop">进入商城管理</button></div></section><section class="unified-area" aria-label="资产与奖励"><h2>资产与奖励</h2><div class="row"><button id="admin-tab-payout" type="button" aria-controls="manual-exchange" aria-pressed="false">兑付管理</button><button id="admin-tab-funding" type="button" aria-controls="admin-funding" aria-pressed="false" hidden>SO 资金管理</button><button id="admin-tab-so-price" type="button" aria-controls="admin-so-price" aria-pressed="false">SO 算法参考价管理</button><button id="admin-tab-trade-rewards" type="button" aria-controls="admin-trade-rewards" aria-pressed="false">交易贡献奖励</button><button id="admin-tab-campaigns" type="button" aria-controls="admin-campaigns" aria-pressed="false">推广活动</button></div></section><section class="unified-area" aria-label="系统管理"><h2>系统管理</h2><div class="row"><button id="admin-tab-announcements" type="button" aria-controls="admin-announcements" aria-pressed="false">系统公告</button><button id="admin-tab-permissions" type="button" aria-controls="admin-permissions" aria-pressed="false">管理员权限</button><button id="admin-tab-wallet-stats" type="button" aria-controls="wallet-stats" aria-pressed="false">钱包绑定统计</button></div></section></nav>
+<nav id="admin-sections" aria-label="统一后台模块"><section class="unified-area" aria-label="会员管理"><h2>会员管理</h2><div class="row"><button id="admin-tab-members" type="button" aria-controls="admin-member-section" aria-pressed="true">会员管理</button><button id="admin-tab-tiers" type="button" aria-controls="admin-tiers" aria-pressed="false">会员等级</button></div></section><section class="unified-area" aria-label="商城管理"><h2>商城管理</h2><div class="row"><button type="button" id="admin-open-shop">进入商城管理</button></div></section><section class="unified-area" aria-label="资产与奖励"><h2>资产与奖励</h2><div class="row"><button id="admin-tab-payout" type="button" aria-controls="manual-exchange" aria-pressed="false">兑付管理</button><button id="admin-tab-funding" type="button" aria-controls="admin-funding" aria-pressed="false" hidden>SO 资金管理</button><button id="admin-tab-so-price" type="button" aria-controls="admin-so-price" aria-pressed="false">SO 算法参考价管理</button><button id="admin-tab-trade-rewards" type="button" aria-controls="admin-trade-rewards" aria-pressed="false">交易贡献奖励</button><button id="admin-tab-campaigns" type="button" aria-controls="admin-campaigns" aria-pressed="false">推广活动</button></div></section><section class="unified-area" aria-label="系统管理"><h2>系统管理</h2><div class="row"><button id="admin-tab-announcements" type="button" aria-controls="admin-announcements" aria-pressed="false">系统公告</button><button id="admin-tab-permissions" type="button" aria-controls="admin-permissions" aria-pressed="false">管理员权限</button><button id="admin-tab-wallet-stats" type="button" aria-controls="wallet-stats" aria-pressed="false">钱包绑定统计</button><button id="admin-tab-operations" type="button" aria-controls="admin-operations" aria-pressed="false" hidden>运营数据中心</button></div></section></nav>
 <section id="admin-permissions" hidden aria-label="管理员权限"><h2>管理员权限</h2>
 <p>仅超级管理员可添加、更新或停用普通管理员。会员和商城可独立授权；资产、奖励发放及系统权限仅超级管理员。</p>
 <form id="permission-form" class="payout-form">
@@ -102,6 +111,31 @@ main{width:min(1040px,calc(100% - 32px))}
 <section id="member-list" aria-label="已通过会员"></section>
 <section id="queue" aria-label="待审核申请"></section>
 <section id="invite-list" aria-label="邀请码台账"></section>
+</section>
+<section id="admin-operations" hidden aria-labelledby="ops-title">
+<header><h2 id="ops-title">运营数据中心</h2><button type="button" id="ops-refresh">刷新会员数据</button></header>
+<p>仅超级管理员可查看。访问统计与会员钱包绑定分开计算，测试站、爬虫及后台调用不等于真实新用户。</p>
+<h3>会员增长（北京时间）</h3>
+<dl class="ops-grid" id="ops-members">
+<div class="ops-card"><dt>今日新增绑定</dt><dd id="ops-today">—</dd></div>
+<div class="ops-card"><dt>累计绑定</dt><dd id="ops-total">—</dd></div>
+<div class="ops-card"><dt>审核通过</dt><dd id="ops-approved">—</dd></div>
+<div class="ops-card"><dt>待审核</dt><dd id="ops-pending">—</dd></div>
+</dl>
+<p id="ops-business-state" role="status">待刷新。</p>
+<h3>官网访问与推广</h3>
+<dl class="ops-grid">
+<div class="ops-card"><dt>页面浏览量（PV）</dt><dd>未同步</dd></div>
+<div class="ops-card"><dt>访问次数</dt><dd>未同步</dd></div>
+<div class="ops-card"><dt>渠道引流和地区</dt><dd>未同步</dd></div>
+<div class="ops-card"><dt>真实访问速度</dt><dd>未同步</dd></div>
+</dl>
+<p id="ops-traffic-note">正式域名已有 Cloudflare Web Analytics 配置，统计采集及后台自动同步需要单独核验。未同步不代表零访问。可通过以下入口查看来源数据和趋势（24小时、7天、30天）。</p>
+<div class="ops-links">
+<a href="https://dash.cloudflare.com/e95f88589ad3b51cf23db7d011a589f8/web-analytics/overview?siteTag~in=06e7e98de5054304a8cdaf8322a979fd&amp;excludeBots=Yes" target="_blank" rel="noopener noreferrer">查看正式网站访问分析 ↗</a>
+<button type="button" id="ops-orders">查看正式商城订单</button>
+</div>
+<p>访问至注册的转化率将在正式流量和统一时间口径均有可靠数据时显示；不以访问次数冒充独立访客人数，不把测试订单计作真实销售。</p>
 </section>
 <section id="wallet-stats" aria-labelledby="wallet-stat-title" hidden>
 <h2 id="wallet-stat-title">钱包绑定统计</h2>

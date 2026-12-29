@@ -19,16 +19,17 @@ export function makeRewardMemberV4Controller({origin,enabled=false,verifyMember,
    if(!s||!wallet.test(s.actor))return reply(401,{error:'SESSION_REQUIRED'});
    if(req.headers.get('content-type')?.split(';')[0]!=='application/json')return reply(400,{error:'INPUT'});
    const str=await req.text();if(str.length>2048)return reply(400,{error:'INPUT'});const b=JSON.parse(str);
-   if(!((b?.op==='status'&&exact(b,'op'))||
+   if(!((['status','orders'].includes(b?.op)&&exact(b,'op'))||
         (b?.op==='order'&&exact(b,'op,order')&&uuid.test(b.order))||
         (b?.op==='preview'&&exact(b,'credit_raw,listing,op,request,units')&&quoteArgs(b))||
         (b?.op==='reserve'&&exact(b,'credit_raw,expected_gross,expected_wallet,listing,op,request,units')&&quoteArgs(b)&&raw.test(b.expected_gross)&&raw.test(b.expected_wallet))||
         (b?.op==='delivery'&&exact(b,'op,order,tracking')&&uuid.test(b.order)&&(b.tracking===null||typeof b.tracking==='string'&&b.tracking.length<=128))||
         (b?.op==='wallet'&&exact(b,'action,op,order')&&uuid.test(b.order)&&['pay','accept','refund'].includes(b.action))||
         (b?.op==='receipt'&&exact(b,'kind,op,order,tx_hash')&&uuid.test(b.order)&&['order_payment','delivery_accepted','refund_requested','cancelled'].includes(b.kind)&&hash.test(b.tx_hash))))return reply(400,{error:'INPUT'});
+   if(b.op==='orders'){const orders=await rpc('member_orders_v4',[s.actor]);return Array.isArray(orders)?reply(200,{orders}):reply(403,{error:'READ_DENIED'});}
    const gate=await rpc('member_gate_v4',[s.actor]);if(!gate)return reply(403,{error:'NO_MEMBER_PERMISSION'});
    if(gate.status!=='available'||gate.enabled!==true||gate.executionAllowed!==false)return reply(b.op==='status'?200:410,{status:'closed',enabled:false});
-   if(b.op==='status')return reply(200,{status:'available',enabled:true});
+   if(b.op==='status')return reply(200,{status:'available',enabled:true,intakeAvailable:gate.intakeAvailable===true,creditAvailableRaw:/^(0|[1-9][0-9]{0,38})$/.test(gate.creditAvailableRaw??'')?gate.creditAvailableRaw:'0'});
    if(b.op==='order'){let q=await rpc('member_order_context_v4',[s.actor,b.order]);if(!q||q.orderId!==b.order||![q.buyer,q.seller].includes(s.actor))return reply(404,{error:'ORDER'});
     const isSeller=q.seller===s.actor;
     // Buyer sees actual payable amount, not the seller's estimated platform fee.
@@ -55,6 +56,7 @@ export function makeRewardMemberV4Controller({origin,enabled=false,verifyMember,
     return null;
    };
    if(b.op==='reserve'){const prior=await recover();if(prior)return prior;}
+   if(gate.intakeAvailable!==true)return reply(409,{error:'CREDIT_INTAKE_UNAVAILABLE'});
    const regular=await readOrdinaryGate(s.actor);if(!regular||regular.member!==s.actor||regular.intakeAllowed!==true||!uuid.test(regular.epoch)||!String(regular.revision).match(/^[1-9][0-9]*$/))return reply(410,{status:'closed',enabled:false});
    const p=[s.actor,b.listing,b.request,b.units,b.credit_raw,regular.epoch,String(regular.revision)];
    const preview=await rpc('member_preview_v4',p);

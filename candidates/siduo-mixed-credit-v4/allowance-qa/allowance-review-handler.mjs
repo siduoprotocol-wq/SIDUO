@@ -4,7 +4,7 @@
 import {allowancePlan,collectAllowanceReviewState} from './allowance-proof.mjs';
 const oid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const addr=/^0x[0-9a-f]{40}$/;const exact=(v,k)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===k;
-export function makeAllowanceReviewHandler({origin,enabled=false,verifySession,rpc,nodes,readReview=collectAllowanceReviewState,pins}){
+export function makeAllowanceReviewHandler({origin,enabled=false,verifySession,rpc,nodes,readReview=collectAllowanceReviewState,pins,prepareRefund}){
  const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'apikey, content-type, x-siduo-shop-session','Cache-Control':'no-store',Vary:'Origin'};
  const response=(code,value)=>Response.json({...value,paymentAllowed:false,executionAllowed:false},{status:code,headers});
  return async req=>{
@@ -17,6 +17,16 @@ export function makeAllowanceReviewHandler({origin,enabled=false,verifySession,r
    if(req.headers.get('content-type')?.split(';')[0]!=='application/json')return response(400,{error:'INPUT'});
    const raw=await req.text();if(raw.length>1024)return response(400,{error:'INPUT'});
    const b=JSON.parse(raw);
+   if(exact(b,'op')&&b.op==='list'){const orders=await rpc('reviewer_orders_v4',[session.actor]);return Array.isArray(orders)?response(200,{orders}):response(403,{error:'ORDER'});}
+   if(exact(b,'kind,op,order,tx_hash')&&b.op==='receipt'&&oid.test(b.order)&&['delivery_reviewed','refund_reviewed'].includes(b.kind)&&/^0x[0-9a-f]{64}$/.test(b.tx_hash)){const result=await rpc('reviewer_receipt_hint_v4',[session.actor,b.order,b.kind,b.tx_hash]);return ['queued','existing','verified'].includes(result)?response(200,{status:result}):response(409,{error:'RECEIPT_PENDING'});}
+   if(exact(b,'op,order')&&b.op==='prepare_refund'&&oid.test(b.order)){
+    if(typeof prepareRefund!=='function')return response(409,{error:'REFUND_NOT_READY'});
+    const ctx=await rpc('reviewer_refund_context_v4',[session.actor,b.order]);
+    if(!ctx||ctx.orderId!==b.order||ctx.manifest?.reviewer!==session.actor)return response(409,{error:'REFUND_NOT_READY'});
+    const plan=await prepareRefund({ctx,actor:session.actor,nodes});
+    if(!plan||plan.orderId!==b.order||plan.secondReviewRequired!==false||plan.executionAllowed!==false||plan.plan?.to!==pins.registry||plan.plan?.from!==pins.reviewer)return response(409,{error:'VERIFY_FIRST'});
+    return response(200,plan);
+   }
    if(!exact(b,'op,order')||b.op!=='prepare' || !oid.test(b.order))return response(400,{error:'INPUT'});
    const ctx=await rpc('reviewer_context_v4',[session.actor,b.order]);
    if(!ctx||ctx.orderId!==b.order||ctx.state!=='received'||ctx.asset!=='SO'||ctx.reviewer!==session.actor||ctx.executionAllowed!==false||ctx.rewardSourceDistinct!==true||ctx.originalDeliveryVerified!==true)return response(409,{error:'NOT_READY'});
@@ -26,7 +36,7 @@ export function makeAllowanceReviewHandler({origin,enabled=false,verifySession,r
    if(verified.reviewDigest!==plan.reviewDigest||verified.reviewTx?.from!==pins.reviewer||verified.reviewTx?.to!==pins.registry||verified.reviewTx?.value!=='0x0'||verified.secondReviewRequired!==false)return response(409,{error:'VERIFY_FIRST'});
    const result=await rpc('reviewer_authorize_v4',[session.actor,b.order,plan.reviewDigest]);
    if(!['approved_candidate','existing'].includes(result))return response(409,{error:'REVIEW_NOT_RECORDED'});
-   return response(200,{status:'review_prepared',orderId:b.order,reviewDigest:plan.reviewDigest,plan:verified.reviewTx,reviewDataHash:verified.reviewDataHash,secondReviewRequired:false});
+   return response(200,{status:'review_prepared',orderId:b.order,orderKey:ctx.orderKey,snapshotHash:ctx.snapshotHash,vault:ctx.manifest.vault,walletRaw:ctx.walletRaw,creditRaw:ctx.creditRaw,reviewDigest:plan.reviewDigest,plan:verified.reviewTx,reviewDataHash:verified.reviewDataHash,secondReviewRequired:false});
   }catch{return response(409,{error:'VERIFY_FIRST'});}
  };
 }

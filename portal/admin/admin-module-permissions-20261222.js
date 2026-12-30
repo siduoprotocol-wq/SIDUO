@@ -806,7 +806,7 @@
     el("trade-campaign-form").hidden=reviewOnly;el("trade-reconcile-form").hidden=reviewOnly||data.candidate_status==="closed";
     const cRows=data.campaigns.map(c=>{
       const row=document.createElement("article");
-      const state=c.paused_at?"已暂停":Date.parse(c.ends_at)<=Date.now()?"已结束":Date.parse(c.starts_at)>Date.now()?"待开始":"活动中";
+      const state=c.paused_at?"已暂停":Date.parse(c.ends_at)<=Date.now()?"已结束":data.candidate_status==="closed"?"已排期 · 暂未开放":Date.parse(c.starts_at)>Date.now()?"待开始":data.candidate_status==="ok"?"登记中 · SO未发放":"待核验 · 暂不确认开放";
       row.append(tradeText("strong","活动 "+state),tradeText("p","北京时间 "+tradeTime(c.starts_at)+" 至 "+tradeTime(c.ends_at)),
         tradeText("p","每 100 USDT/USDC：买家 "+tradeAmount(c.buyer_per_100)+" SO · 卖家 "+tradeAmount(c.seller_per_100)+" SO"),
         tradeText("p","钱包日上限 "+tradeAmount(c.wallet_day_cap)+" SO · 活动总上限 "+tradeAmount(c.total_cap)+" SO"),

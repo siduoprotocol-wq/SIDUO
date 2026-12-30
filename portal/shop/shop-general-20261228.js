@@ -859,7 +859,7 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
   const active=shopSession,selected=wallets?.current(),host=el("formal-order-list"),status=el("formal-order-status");if(!active||!selected||!dashboardKey||storeRoute)return;
   const identity=active.role+":"+active.address;if(!force&&identity===generalOrderIdentity&&generalOrderStop)return;
   const serial=++formalSerial;generalOrderIdentity=identity;generalOrderStop?.();generalOrderStop=undefined;host.replaceChildren();status.textContent="正在读取订单…";
-  try{const mod=await import("./shop-general-wallet-20261228.mjs?v=general-reward-closed-candidate");if(serial!==formalSerial||shopSession!==active||wallets.current()!==selected)return;
+  try{const mod=await import("./shop-general-wallet-20261228.mjs?v=deduction-ratio-candidate-20261230");if(serial!==formalSerial||shopSession!==active||wallets.current()!==selected)return;
    const orders=node("div"),legacy=node("details"),legacyBody=node("div");legacy.append(node("summary","历史旧版订单（仅查询）"),legacyBody);host.replaceChildren(orders,legacy);status.textContent="";
    generalOrderStop=mod.mountGeneralOrders({host:orders,getSession:()=>serial===formalSerial&&wallets.current()===selected?shopSession:null,provider:selected,publishableKey:config.publishableKey});
    try{const r=await formalCall(active.role==="admin"?"admin_list":"member_list",{},active.role);if(serial!==formalSerial||shopSession!==active)return;legacyBody.replaceChildren(...(Array.isArray(r.orders)&&r.orders.length?r.orders.map(o=>{const c=node("section");c.className="card";c.append(node("h4","历史订单 "+String(o.id??"").slice(0,8)),node("p",formalStates[o.state]??"待核验"));return c}) : [node("p","暂无历史旧版订单。")]));}catch{legacyBody.textContent="历史订单暂未读取；原记录保留。";}
@@ -867,7 +867,7 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
  }
  function attachOffer(card,item){
    const host=node("div"),active=shopSession,selected=wallets?.current();const open=button("查看购买报价",async()=>{
-    try{if(!active||shopSession!==active||!selected||wallets.current()!==selected||!card.isConnected)return;const mod=await import("./shop-general-wallet-20261228.mjs?v=general-reward-closed-candidate");
+    try{if(!active||shopSession!==active||!selected||wallets.current()!==selected||!card.isConnected)return;const mod=await import("./shop-general-wallet-20261228.mjs?v=deduction-ratio-candidate-20261230");
      await mod.mountGeneralOffer({host,getSession:()=>shopSession===active&&wallets.current()===selected&&card.isConnected?shopSession:null,item,provider:selected,publishableKey:config.publishableKey,onCreated:async()=>{if(shopSession!==active)return;memberView="orders";showCurrentView();note("订单已创建，请核对订单信息。");await refreshFormalOrders(true);el("formal-order-heading").scrollIntoView({block:"start"});}});
     }catch(e){host.textContent=String(e?.message??"报价暂不可用。");}
    });card.append(open,host);
@@ -1008,6 +1008,33 @@ async function mountCurrencyDraft({document,host,closed,allowed,call,confirm,uui
   };
   return form;
  }
+ // Independent reward ratio configuration; does not change payment or fee settings.
+ async function mountRatioPolicy({host,guard,call,confirm,uuid}){
+  const wrap=node("section");wrap.className="card listing-form";const info=node("p","正在读取消费积分抵扣规则…");wrap.append(node("h2","消费积分最高抵扣比例"),node("p","仅适用于选择 SO 支付且商家已同意的订单；积分余额、平台补贴资金和原订单不变。0% 代表新单不可抵扣；100% 仍须保留实际钱包付款。"),info);host.append(wrap);
+  const live=()=>guard()&&host.contains(wrap);
+  let state=null,request=null,key=null;
+  const read=async()=>{const r=(await call({op:"ratio_read"})).result;
+   if(!live())throw Error("STALE");
+   if(!Number.isSafeInteger(r?.revision)||r.revision<1||!(r.ratioBps===null||Number.isInteger(r.ratioBps)&&r.ratioBps>=0&&r.ratioBps<=10000))throw Error("UNAVAILABLE");
+   state=r;return r;
+  };
+  try{await read()}catch{info.textContent="比例设置暂未读取；其他配置不受影响。";return}
+  const form=node("form"),label=node("label","最高抵扣比例（%）"),input=node("input"),save=node("button","保存最高抵扣比例"),load=node("button","刷新本项");
+  input.inputMode="decimal";input.placeholder="例如 20";input.maxLength=6;input.required=true;save.type="submit";load.type="button";label.append(input);form.append(label,save,load);wrap.append(form);
+  const show=()=>{input.value=state.ratioBps===null?"":String(state.ratioBps/100);info.textContent=state.ratioBps===null?"尚未设置百分比，原有每笔100 SO、余额及预算上限保留。":"当前生效："+state.ratioBps/100+"%（仅新订单）";};show();
+  load.onclick=async()=>{if(!live())return;save.disabled=true;try{await read();request=key=null;show();save.shopBlocked=false;}catch{info.textContent="暂未核验最新比例。"}finally{save.disabled=Boolean(save.shopBlocked)}};
+  form.onsubmit=async ev=>{ev.preventDefault();if(!live()||save.disabled)return;
+   const value=input.value.trim();if(!/^(?:0|[1-9][0-9]?|100)(?:[.][0-9]{1,2})?$/.test(value)){info.textContent="请输入0至100的百分比（最多两位小数）。";return}
+   const [whole,frac=""]=value.split("."),bps=Number(whole)*100+Number(frac.padEnd(2,"0"));if(!Number.isInteger(bps)||bps<0||bps>10000){info.textContent="请输入0至100的百分比。";return}
+   if(!confirm("确认将新订单最高抵扣比例设为 "+bps/100+"%？已创建订单金额、资金预算和其他费率不变。"))return;
+   const id=JSON.stringify([state.revision,bps]);if(id!==key){key=id;request=uuid();}
+   save.disabled=load.disabled=input.disabled=true;info.textContent="正在保存本项…";let confirmed=false;
+   try{const r=await call({op:"ratio_save",request,expected:state.revision,ratio_bps:bps});if(!live())return;if(!["saved","already_recorded"].includes(r.state))throw Error("UNAVAILABLE");confirmed=true;
+    await read();if(state.ratioBps!==bps)throw Error("READBACK");request=key=null;show();info.textContent="本项已保存并核验："+bps/100+"%；已创建订单不变。";
+   }catch(e){info.textContent=confirmed?"保存已确认，请刷新本项核验。":e.message==="revision_changed"?"配置已变化，请刷新本项后重试。":"暂未确认保存，请刷新核对。";if(confirmed||e.message==="revision_changed")save.shopBlocked=true;}
+   finally{load.disabled=input.disabled=false;save.disabled=Boolean(save.shopBlocked);}
+  };
+ }
  async function refreshFormalConfig(){
   const s=shopSession,serial=++configSerial,host=el("formal-config-list"),status=el("formal-config-status");
   if(!s||s.role!=="admin"||!dashboardKey)return;
@@ -1021,7 +1048,8 @@ async function mountCurrencyDraft({document,host,closed,allowed,call,confirm,uui
    const rows=r.listings.map(item=>{
      const card=node("article");card.className="card listing-details";card.append(node("h2",item.title),node("p","已审核上架 · 卖家尾号 "+item.seller_tail+" · 商品版本 "+item.revision));
      card.append(node("p",sellerPriceText(item)),node("p",sellerDeliveryText(item)),node("p",Number.isInteger(item.seller_stock)?"卖家可售库存："+item.seller_stock:"等待卖家设置库存"),node("p",r.global_terms.revision>0?"默认继承统一平台配置":"等待超级管理员设置统一平台配置"));if(closed&&shopScope?.super_admin===true){const launch=node("button","设置本商品交易币种"),controls=node("div");launch.type="button";launch.onclick=async()=>{launch.disabled=true;const state=await mountCurrencyDraft({document,host:controls,closed,listingId:item.id,allowed:()=>serial===configSerial&&shopSession===s&&shopScope?.super_admin===true&&host.contains(card),call:body=>configCall(body),confirm:msg=>window.confirm(msg),uuid:()=>crypto.randomUUID(),refresh:refreshFormalConfig});if(state!=="loaded"){controls.replaceChildren();launch.disabled=false;launch.textContent="重新读取商品币种";}};card.append(launch,controls);}return card;
-   });const feePanel=node("section");feePanel.className="card fee-config-panel";feePanel.append(node("h2","交易币种与手续费"),node("p","新订单按已保存的费率执行；已有订单保持原约定。每项独立保存，仅更新本项；其他栏输入保持不变。链上网络费由钱包显示，另计。"));const feeHost=node("div"),stableForm=globalConfigForm(r.global_terms,closed);feeHost.append(stableForm);feePanel.append(feeHost);const productHeading=node("h2","商品配置");host.replaceChildren(feePanel,productHeading,...(rows.length?rows:[node("p","暂无已审核并符合开店条件的商品。")]));status.textContent="";
+   });const feePanel=node("section");feePanel.className="card fee-config-panel";feePanel.append(node("h2","交易币种与手续费"),node("p","新订单按已保存的费率执行；已有订单保持原约定。每项独立保存，仅更新本项；其他栏输入保持不变。链上网络费由钱包显示，另计。"));const feeHost=node("div"),stableForm=globalConfigForm(r.global_terms,closed);feeHost.append(stableForm);feePanel.append(feeHost);const ratioHost=node("div");const productHeading=node("h2","商品配置");host.replaceChildren(feePanel,ratioHost,productHeading,...(rows.length?rows:[node("p","暂无已审核并符合开店条件的商品。")]));status.textContent="";
+   if(shopScope?.super_admin===true)void mountRatioPolicy({host:ratioHost,guard:()=>serial===configSerial&&shopSession===s&&shopScope?.super_admin===true&&Boolean(dashboardKey),call:body=>configCall(body),confirm:msg=>window.confirm(msg),uuid:()=>crypto.randomUUID()});
    void mountCurrencyDraft({document,host:feeHost,globalTermsForm:stableForm,closed,allowed:()=>serial===configSerial&&shopSession===s&&shopScope?.super_admin===true&&Boolean(dashboardKey),call:body=>configCall(body),confirm:msg=>window.confirm(msg),uuid:()=>crypto.randomUUID(),refresh:refreshFormalConfig});
   }catch(e){if(serial===configSerial&&shopSession===s){host.replaceChildren();status.textContent=configError(e);}}
  }

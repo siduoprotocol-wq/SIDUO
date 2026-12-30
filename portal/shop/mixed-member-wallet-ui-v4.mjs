@@ -114,16 +114,45 @@ export async function attachMixedCreditOption({host,assetSelector,qtyInput,item,
  const ctl=createMixedOfferController({getSession,item,api,storage}),doc=host.ownerDocument;
  let status;try{status=statusOverride??await ctl.status()}catch{return null}
  if(!host.isConnected)return null;
- if(status?.status!=='available'||status.intakeAvailable!==true||!raw.test(status.creditAvailableRaw??'')||BigInt(status.creditAvailableRaw)<=0n)return null; // ordinary checkout is unchanged while closed
- const block=doc.createElement('div'),check=doc.createElement('input'),amount=doc.createElement('input'),label=doc.createElement('label'),note=text(doc,'p',''),preview=doc.createElement('div');
- check.type='checkbox';amount.type='text';amount.inputMode='decimal';amount.value=formatAmount(String([BigInt(status.creditAvailableRaw),100n*10n**18n,BigInt(item.price_so??status.creditAvailableRaw)-1n].reduce((a,b)=>a<b?a:b)));label.append(check,text(doc,'span','使用消费额度'));block.append(label,text(doc,'p','可用额度 '+formatAmount(status.creditAvailableRaw)+' SO'),amount,note,preview);host.append(block);
- const update=()=>{block.hidden=assetSelector.value!=='SO';amount.hidden=!check.checked;preview.replaceChildren();note.textContent=check.checked?'下单前核对实际应付金额。':'';};assetSelector.addEventListener('change',update);check.onchange=update;update();
+ if(status?.status!=='available'||status.intakeAvailable!==true||!raw.test(status.creditAvailableRaw??'')||BigInt(status.creditAvailableRaw)<=0n)return null;
+ const block=doc.createElement('div'),check=doc.createElement('input'),amount=doc.createElement('input'),label=doc.createElement('label'),limitText=text(doc,'p',''),note=text(doc,'p',''),preview=doc.createElement('div');
+ check.type='checkbox';amount.type='text';amount.inputMode='decimal';amount.value='';label.append(check,text(doc,'span','使用消费额度'));block.append(label,text(doc,'p','打开时积分余额 '+formatAmount(status.creditAvailableRaw)+' SO'),limitText,amount,note,preview,text(doc,'p','抵扣额度为实时核验结果，未锁定预算；最终以正式订单核验为准。'));host.append(block);
+ let latest=null,seq=0;
+ function renderEstimate(){
+  preview.replaceChildren();
+  if(block.hidden||!check.checked||!latest)return;
+  try{const creditRaw=amountRaw(amount.value);must(BigInt(creditRaw)>0n&&BigInt(creditRaw)<=BigInt(latest.maxCreditRaw),'超过当前订单最高可抵扣额度');
+   preview.append(splitRows(doc,{grossRaw:latest.grossRaw,creditRaw,walletRaw:String(BigInt(latest.grossRaw)-BigInt(creditRaw))}));note.textContent='下单前再次核对实际应付金额。';
+  }catch(e){note.textContent=String(e?.message??'请核对抵扣额度');}
+ }
+ async function refreshLimit(resetAmount){
+  const units=Number(qtyInput.value),ticket=++seq,actor=getSession()?.address;
+  latest=null;preview.replaceChildren();limitText.textContent='核对本单最高抵扣…';
+  if(!check.checked)check.disabled=true;
+  if(assetSelector.value!=='SO'||!Number.isInteger(units)||units<1||units>100){limitText.textContent='请选择 SO 和有效件数。';return null}
+  try{
+   const v=await api({op:'listing_credit',listing:item.id,units});
+   if(ticket!==seq||!host.isConnected||getSession()?.address!==actor||assetSelector.value!=='SO'||Number(qtyInput.value)!==units)return null;
+   if(v?.eligible!==true){limitText.textContent='本商品或数量暂不可抵扣。';note.textContent=check.checked?'请取消勾选才能按全额付款。':'';check.disabled=!check.checked;return null}
+   must(v.listingId===item.id&&v.units===units&&raw.test(v.grossRaw)&&raw.test(v.maxCreditRaw)&&raw.test(v.walletAtMaxRaw)&&BigInt(v.maxCreditRaw)>0n&&BigInt(v.walletAtMaxRaw)>0n&&BigInt(v.grossRaw)===BigInt(v.maxCreditRaw)+BigInt(v.walletAtMaxRaw),'最高抵扣额度待核验');
+   must((v.ratioBps===null||Number.isInteger(v.ratioBps)&&v.ratioBps>=0&&v.ratioBps<=10000)&&BigInt(v.maxCreditRaw)<=100n*10n**18n&&BigInt(v.grossRaw)<=1000n*10n**18n&&(v.ratioBps===null||BigInt(v.maxCreditRaw)<=BigInt(v.grossRaw)*BigInt(v.ratioBps)/10000n),'抵扣比例待核验');
+   latest=v;check.disabled=false;
+   limitText.textContent=(v.ratioBps===null?'按当前额度与预算上限':'单笔最高抵扣比例 '+v.ratioBps/100+'%')+'；本单最多抵扣 '+formatAmount(v.maxCreditRaw)+' SO';
+   if(resetAmount||!amount.value)amount.value=formatAmount(v.maxCreditRaw);renderEstimate();return v;
+  }catch(e){if(ticket===seq){limitText.textContent='本单抵扣额度暂未核验。';note.textContent=check.checked?'请稍后重试或取消勾选。':'';check.disabled=!check.checked;}return null}
+ }
+ const update=()=>{block.hidden=assetSelector.value!=='SO';amount.hidden=!check.checked;void refreshLimit(true)};
+ assetSelector.addEventListener('change',update);qtyInput.addEventListener('input',update);amount.addEventListener('input',renderEstimate);
+ check.onchange=()=>{amount.hidden=!check.checked;note.textContent='';renderEstimate();if(check.checked&&!latest)void refreshLimit(true)};
+ block.hidden=assetSelector.value!=='SO';amount.hidden=true;await refreshLimit(true);
  return {selected:()=>!block.hidden&&check.checked,async checkout(){
   if(!this.selected())return null;
-  try{const old=ctl.resume();if(old?.submitted){const resume=await ctl.reserve();return resume;}
-   const units=Number(qtyInput.value),creditRaw=amountRaw(amount.value);must(BigInt(creditRaw)<=BigInt(status.creditAvailableRaw)&&BigInt(creditRaw)<=100n*10n**18n&&BigInt(creditRaw)>0n,'抵扣额度超出可用额度');
-   const q=await ctl.quote({units,creditRaw});preview.replaceChildren(splitRows(doc,q));const b=await checkBalance(q.walletRaw);if(!b?.enough){note.textContent='钱包余额不足，尚未创建订单。';return null}
+  try{const old=ctl.resume();if(old?.submitted)return await ctl.reserve();
+   const units=Number(qtyInput.value),creditRaw=amountRaw(amount.value),fresh=await refreshLimit(false);
+   must(fresh&&this.selected()&&Number(qtyInput.value)===units&&BigInt(creditRaw)>0n&&BigInt(creditRaw)<=BigInt(fresh.maxCreditRaw),'抵扣额度或比例已变化，请重新核对');
+   const q=await ctl.quote({units,creditRaw});must(q.grossRaw===fresh.grossRaw&&Number(qtyInput.value)===units&&this.selected(),'报价或数量已变化，请重新核对');preview.replaceChildren(splitRows(doc,q));const b=await checkBalance(q.walletRaw);if(!b?.enough){note.textContent='钱包余额不足，尚未创建订单。';return null}
    if(!await confirmUser('商品原价 '+formatAmount(q.grossRaw)+' SO，抵扣 '+formatAmount(q.creditRaw)+'，钱包实际支付 '+formatAmount(q.walletRaw)+' SO。确认下单？'))return null;
+   must(Number(qtyInput.value)===units&&this.selected()&&amountRaw(amount.value)===creditRaw,'数量或抵扣额已变化，请重新核对');
    return ctl.reserve();
   }catch(e){note.textContent=String(e?.message??'原订单待核验');throw e}
  },controller:ctl};

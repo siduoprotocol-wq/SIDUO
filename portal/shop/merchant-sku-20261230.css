@@ -1,0 +1,8 @@
+.sku-group-title{display:block;font-size:1.15rem;color:var(--gold,#f4d698)}
+.sku-group details summary{cursor:pointer}
+.sku-group .sku-variant-slot{padding-top:.6rem;border-top:1px solid #465063;margin-top:.6rem;min-width:0}
+.sku-group .catalog-product{margin:.25rem 0;background:#101c2b}
+.sku-variant-draft{border:1px solid #465063;border-radius:.65rem;min-width:0;padding:.7rem;display:grid;gap:.4rem}
+.sku-variant-draft label{display:grid;gap:.2rem}
+.sku-editor .listing-form{display:grid;gap:.55rem;min-width:0}
+.sku-editor [hidden]{display:none!important}

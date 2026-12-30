@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /portal/
+Disallow: /register.html
+Sitemap: https://siduoprotocol.com/sitemap.xml

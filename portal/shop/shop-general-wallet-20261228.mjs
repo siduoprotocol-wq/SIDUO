@@ -1,5 +1,5 @@
 import {renderPilotOrder} from "./mixed-pilot-ui-v4.mjs?v=fixed-pilot-8f17";
-import {createMixedBrowserApi,attachMixedCreditOption,mountMixedDirectCheckout,createMixedWalletClient,createMixedAdminWalletClient,renderMixedOrderCard} from "./mixed-member-wallet-ui-v4.mjs?v=closed-reward-v4";
+import {createMixedBrowserApi,attachMixedCreditOption,mountMixedDirectCheckout,createMixedWalletClient,createMixedAdminWalletClient,renderMixedOrderCard} from "./mixed-member-wallet-ui-v4.mjs?v=general-reward-closed-candidate";
 const MIXED_UI_READY=true; // separate controlled activation; normal V3 untouched
 var __defProp = Object.defineProperty;
 var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -4077,7 +4077,7 @@ async function mountGeneralOffer({host,getSession,item,provider,publishableKey,o
  selector.onchange=qty.oninput=update;update();
  const mixedApi=createMixedBrowserApi({getSession,role:"member",publishableKey,fetcher});
  let mixedOption=null,mixedStatus=null;
- if(false&&MIXED_UI_READY&&supported.includes("SO"))void (async()=>{try{mixedStatus=await mixedApi({op:"status"});if(mixedStatus?.status==="available"&&host.isConnected)mixedOption=await attachMixedCreditOption({host,assetSelector:selector,qtyInput:qty,item,getSession,api:mixedApi,provider,storage,statusOverride:mixedStatus,checkBalance:raw=>generalPreOrderBalance(provider,getSession().address,"SO",raw)})}catch{}})();
+ if(MIXED_UI_READY&&supported.includes("SO"))void (async()=>{try{mixedStatus=await mixedApi({op:"status"});if(mixedStatus?.status==="available"&&mixedStatus.general===true&&mixedStatus.intakeAvailable===true&&host.isConnected&&(await mixedApi({op:"listing_credit",listing:item.id})).eligible===true&&host.isConnected)mixedOption=await attachMixedCreditOption({host,assetSelector:selector,qtyInput:qty,item,getSession,api:mixedApi,provider,storage,statusOverride:mixedStatus,checkBalance:raw=>generalPreOrderBalance(provider,getSession().address,"SO",raw)})}catch{}})();
  const mixedCheckout=order=>mountMixedDirectCheckout({host,created:order,api:mixedApi,provider,getSession,storage,onOpenOrder:onCreated});
  const resume=async pin=>{const p=await api({op:"preview",listing:pin.listingId,request:pin.request,asset:pin.asset,units:pin.units}),q=p.quote;if(!q||q.gross_raw!==pin.grossRaw)throw Error("原订单报价不一致，请核验");const r=await api({op:"reserve",listing:pin.listingId,request:pin.request,asset:pin.asset,units:pin.units,listing_revision:q.listing_revision,currency_revision:q.currency_revision,unit_raw:q.unit_raw,fee_bps:q.fee_bps});if(r.order?.id!==pin.id)throw Error("原订单状态待核验")};
  const checkout=pin=>mountDirectCheckout({host,pin,api,provider,getSession,storage,onOpenOrder:onCreated,resumeOriginal:resume});
@@ -4089,7 +4089,7 @@ async function mountGeneralOffer({host,getSession,item,provider,publishableKey,o
   const matches=existing.orders.filter(o=>o.buyer===s.address&&o.listingId===item.id&&o.asset===a&&Number(o.units)===n&&directPendingStates.includes(o.state));
   if(matches.length>1){status.textContent="已有多笔待核验的同类订单，请前往我的订单选择原单。";host.append(generalControl(doc,"查看我的订单",()=>onCreated?.(),status,busy));return}
   if(matches.length===1){const o=matches[0];if(!U2.test(o.id??"")||!U2.test(o.requestId??"")||!/^[1-9]\d*$/.test(o.grossRaw??""))throw Error("原订单状态待核验");checkout({id:o.id,actor:s.address,listingId:item.id,request:o.requestId,asset:a,units:n,grossRaw:o.grossRaw});return}
-  if(false&&MIXED_UI_READY&&a==="SO"&&(mixedStatus?.status==="available"||storage.getItem("siduo:mixed-request:v4:"+s.address+":"+item.id))){
+  if(MIXED_UI_READY&&a==="SO"&&((mixedStatus?.general===true&&!!mixedOption)||storage.getItem("siduo:mixed-request:v4:"+s.address+":"+item.id))){
    let originalMixed=null;try{const response=await mixedApi({op:"orders"});if(Array.isArray(response.orders))originalMixed=response.orders;}catch{}
    if((mixedOption||storage.getItem("siduo:mixed-request:v4:"+s.address+":"+item.id))&&!Array.isArray(originalMixed))throw Error("暂无法核对原奖励订单，请勿重复下单");
    if(originalMixed){

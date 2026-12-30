@@ -116,12 +116,12 @@ export async function attachMixedCreditOption({host,assetSelector,qtyInput,item,
  if(!host.isConnected)return null;
  if(status?.status!=='available'||status.intakeAvailable!==true||!raw.test(status.creditAvailableRaw??'')||BigInt(status.creditAvailableRaw)<=0n)return null; // ordinary checkout is unchanged while closed
  const block=doc.createElement('div'),check=doc.createElement('input'),amount=doc.createElement('input'),label=doc.createElement('label'),note=text(doc,'p',''),preview=doc.createElement('div');
- check.type='checkbox';amount.type='text';amount.inputMode='decimal';amount.value=formatAmount(status.creditAvailableRaw);label.append(check,text(doc,'span','使用消费额度'));block.append(label,text(doc,'p','可用额度 '+formatAmount(status.creditAvailableRaw)+' SO'),amount,note,preview);host.append(block);
+ check.type='checkbox';amount.type='text';amount.inputMode='decimal';amount.value=formatAmount(String([BigInt(status.creditAvailableRaw),100n*10n**18n,BigInt(item.price_so??status.creditAvailableRaw)-1n].reduce((a,b)=>a<b?a:b)));label.append(check,text(doc,'span','使用消费额度'));block.append(label,text(doc,'p','可用额度 '+formatAmount(status.creditAvailableRaw)+' SO'),amount,note,preview);host.append(block);
  const update=()=>{block.hidden=assetSelector.value!=='SO';amount.hidden=!check.checked;preview.replaceChildren();note.textContent=check.checked?'下单前核对实际应付金额。':'';};assetSelector.addEventListener('change',update);check.onchange=update;update();
  return {selected:()=>!block.hidden&&check.checked,async checkout(){
   if(!this.selected())return null;
   try{const old=ctl.resume();if(old?.submitted){const resume=await ctl.reserve();return resume;}
-   const units=Number(qtyInput.value),creditRaw=amountRaw(amount.value);must(BigInt(creditRaw)<=BigInt(status.creditAvailableRaw)&&BigInt(creditRaw)>0n,'抵扣额度超出可用额度');
+   const units=Number(qtyInput.value),creditRaw=amountRaw(amount.value);must(BigInt(creditRaw)<=BigInt(status.creditAvailableRaw)&&BigInt(creditRaw)<=100n*10n**18n&&BigInt(creditRaw)>0n,'抵扣额度超出可用额度');
    const q=await ctl.quote({units,creditRaw});preview.replaceChildren(splitRows(doc,q));const b=await checkBalance(q.walletRaw);if(!b?.enough){note.textContent='钱包余额不足，尚未创建订单。';return null}
    if(!await confirmUser('商品原价 '+formatAmount(q.grossRaw)+' SO，抵扣 '+formatAmount(q.creditRaw)+'，钱包实际支付 '+formatAmount(q.walletRaw)+' SO。确认下单？'))return null;
    return ctl.reserve();
@@ -181,4 +181,20 @@ export function createMixedBrowserApi({getSession,role,publishableKey,fetcher=fe
   const r=await fetcher(endpoint,{method:'POST',headers:{'Content-Type':'application/json',apikey:publishableKey,'x-siduo-shop-session':s.token},body:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(body.op==='status'?4500:15000)});
   const j=await r.json();must(getSession()?.token===s.token&&norm(getSession()?.address)===norm(s.address),'钱包登录已变化');if(!r.ok)throw Error(j.error??'原订单待核验');return j;
  };
+}
+
+export async function mountSellerCreditConsent({host,item,getSession,publishableKey,fetcher=fetch,confirmUser=window.confirm}){
+ const api=createMixedBrowserApi({getSession,role:'member',publishableKey,fetcher}),doc=host.ownerDocument;
+ let view;try{view=await api({op:'seller_credit_view',listing:item.id});}catch{return null;}
+ if(!host.isConnected||view.listingId!==item.id||view.executionAllowed!==false||typeof view.enabled!=='boolean')return null;
+ const panel=doc.createElement('section'),notice=text(doc,'p',''),input=doc.createElement('input'),label=doc.createElement('label'),save=text(doc,'button','保存消费额度抵扣设置');
+ input.type='checkbox';input.checked=view.enabled;label.append(input,text(doc,'span','允许该商品使用消费奖励额度抵扣（SO 支付）'));
+ panel.append(label,text(doc,'p','平台补贴与买家付款合计为商品成交额。仅影响新订单，已创建订单保留原约定。'),save,notice);host.append(panel);save.type='button';
+ save.onclick=async()=>{if(save.disabled)return;save.disabled=true;try{
+  if(!await confirmUser('确认'+(input.checked?'允许':'停止')+'此商品的新消费额度抵扣？'))return;
+  const v=await api({op:'seller_credit_set',listing:item.id,enabled:input.checked,revision:String(view.revision)});
+  must(['saved','existing'].includes(v.status)&&v.enabled===input.checked&&/^[0-9]+$/.test(v.revision),'设置待核验');
+  view={...view,...v};notice.textContent='设置已保存。';
+ }catch{notice.textContent='设置未确认，请刷新后再操作。'}finally{save.disabled=false}};
+ return panel;
 }

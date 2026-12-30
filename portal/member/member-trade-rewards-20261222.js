@@ -255,6 +255,19 @@
     el("memberTab"+btn.dataset.memberShortcut).focus();
   };
   pickPane("Profile");
+  // BEGIN OWN-INVITATION-READ MODEL (standalone and tested)
+  function parseOwnInvitations(rows){
+    const labels={pending:"待审核",approved:"已通过",rejected:"未通过",unknown:"状态待核对"};
+    if(!Array.isArray(rows)||rows.length>50)throw Error("history");
+    return rows.map(r=>{
+      if(!r||!Object.hasOwn(labels,r.status)||!Number.isFinite(Date.parse(r.application_at)))throw Error("history");
+      if(!Object.hasOwn(r,"wallet_mask"))return {wallet:"受邀用户（身份暂未同步）",review:labels[r.status],status:r.status,applicationAt:r.application_at};
+      if(r.wallet_mask!==null&&(typeof r.wallet_mask!=="string"||!/^0x[0-9a-f]{4}…[0-9a-f]{4}$/.test(r.wallet_mask)))throw Error("history wallet");
+      return {wallet:r.wallet_mask||"受邀用户（身份待核对）",review:labels[r.status],status:r.status,applicationAt:r.application_at};
+    }).sort((a,b)=>Date.parse(b.applicationAt)-Date.parse(a.applicationAt));
+  }
+  // END OWN-INVITATION-READ MODEL
+
   let inviteRead=0;
   async function readInvitations() {
     if(!session||!eligible||Date.now()>=deadline)return;
@@ -267,13 +280,17 @@
       await check(id);if(!current())return;
       const result=await post("wallet-member",{action:"member_invitation_history",session});
       await check(id);if(!current())return;
-      const labels={pending:"待审核",approved:"已通过",rejected:"未通过",unknown:"状态待核对"};
-      if(!Array.isArray(result.rows)||result.rows.length>50||result.rows.some(r=>!r||!Object.hasOwn(labels,r.status)||!Number.isFinite(Date.parse(r.application_at))))throw Error("history");
-      for(const row of result.rows){
-        const item=document.createElement("li");
-        item.textContent=date(row.application_at)+" · "+labels[row.status];list.append(item);
+      const rows=parseOwnInvitations(result.rows);
+      for(const row of rows){
+        const item=document.createElement("li"), wallet=document.createElement("strong"),
+          review=document.createElement("span"), time=document.createElement("time");
+        wallet.textContent=row.wallet;
+        review.textContent="注册审核："+row.review;
+        time.dateTime=new Date(row.applicationAt).toISOString();
+        time.textContent="注册时间："+new Intl.DateTimeFormat("zh-CN",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date(row.applicationAt))+"（北京时间）";
+        item.append(wallet,time,review);list.append(item);
       }
-      state.textContent=result.rows.length?"最近 "+result.rows.length+" 笔邀请注册申请":"暂无通过你的链接提交的注册申请。";
+      state.textContent=rows.length?"最近 "+rows.length+" 笔 · 已通过 "+rows.filter(r=>r.status==="approved").length+" 笔 · 待审核 "+rows.filter(r=>r.status==="pending").length+" 笔":"暂无通过你的链接提交的注册申请。";
     }catch(error){
       if(!current())return;
       if(error.message==="wallet")return changed();

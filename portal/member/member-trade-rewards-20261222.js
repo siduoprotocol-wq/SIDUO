@@ -195,14 +195,14 @@
       const result=(await post("wallet-trade-rewards",{op:"member_read",session:token})).result;
       await check(id);if(!active())return;
       if(!result||!Array.isArray(result.entries)||result.entries.length>100)throw Error("FORMAT");
-      const labels={pending:"待审核 · 奖励资格",approved:"审核通过 · 额度记账以独立账本为准",rejected:"未通过审核 · 不发放"};
+      const labels={pending:"待审核 · 奖励资格",approved:"审核通过 · SO 尚未发放",rejected:"未通过审核 · 不发放"};
       const rows=result.entries.map(x=>{
         if(!["buyer","seller"].includes(x.side)||!Object.hasOwn(labels,x.status)||typeof x.so_amount!=="string"||!/^[0-9]+(\.[0-9]+)?$/.test(x.so_amount)||!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x.order_id)||!Number.isFinite(Date.parse(x.created_at)))throw Error("FORMAT");
         const li=document.createElement("li");
         const amount=x.so_amount.replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,"");
-        li.textContent=(x.side==="buyer"?"买家":"卖家")+" · "+amount+" SO消费额度 · "+labels[x.status]+" · 订单 "+x.order_id+" · "+new Date(x.created_at).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai",hour12:false});return li;
+        li.textContent=(x.side==="buyer"?"买家":"卖家")+" · "+amount+(x.source==="v3"?" SO 代币奖励资格 · ":" SO 历史奖励记录 · ")+labels[x.status]+" · 订单 "+x.order_id+" · "+new Date(x.created_at).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai",hour12:false});return li;
       });
-      list.replaceChildren(...rows);status.textContent=rows.length?"已更新。实际消费额度以独立账本为准，不发入钱包。":"暂无交易贡献奖励记录。";
+      list.replaceChildren(...rows);status.textContent=rows.length?"已更新。奖励资格不是消费积分，也不代表 SO 已发入钱包；实际到账须链上核验。":"暂无交易贡献奖励记录。";
     }catch(e){if(active()){if(e.status===401){expired();return;}if(e.message==="wallet"){changed();return;}status.textContent="暂时无法查询交易贡献奖励。";}}
   }
   el("trade-member-refresh").onclick=()=>void loadOwnTradeRewards();

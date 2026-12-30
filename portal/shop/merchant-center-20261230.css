@@ -1,0 +1,18 @@
+.merchant-tabs,.merchant-actions,.merchant-filters{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin:.75rem 0}
+.merchant-tabs button[aria-pressed=true]{background:#f4d17c;color:#142036;border-color:#f4d17c}
+.merchant-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:.65rem;margin:.8rem 0}
+.merchant-metric{display:flex;flex-direction:column;gap:.35rem;background:#0d182a;border:1px solid #46566f;border-radius:12px;padding:.8rem;min-width:0;overflow-wrap:anywhere}
+.merchant-metric strong{font-size:clamp(1.12rem,3vw,1.65rem);color:#f8d98f}
+.merchant-metric small{font-size:.83rem;color:#b6c5db}
+.merchant-orders-summary{border:1px solid #506078;padding:1rem;border-radius:14px;margin-bottom:1rem}
+.merchant-filters label{display:flex;flex-direction:column;gap:.35rem;flex:1;min-width:140px}
+.merchant-filters input,.merchant-filters select{width:100%;box-sizing:border-box}
+.merchant-filters [role=status]{flex:0 0 100%;margin:0}
+@media(max-width:550px){.merchant-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.merchant-tabs button{flex:1 1 30%}.merchant-filters label{flex:1 1 100%}}
+
+#merchant-tabs[hidden],#merchant-products-summary[hidden],.merchant-sales-card[hidden]{display:none!important}
+.storefront-hero{display:grid;grid-template-columns:minmax(72px,112px) 1fr;gap:clamp(.8rem,3vw,1.6rem);align-items:center;padding:clamp(1rem,4vw,2.2rem);border:1px solid #7b663b;border-radius:18px;background:radial-gradient(ellipse at 0% 0%,#30445f 0%,#172841 45%,#111b2d 100%);margin:1rem 0;min-width:0;box-shadow:0 12px 30px #0b122680}
+.storefront-emblem{display:grid;place-items:center;aspect-ratio:1;border:1px solid #c4a768;border-radius:20%;background:linear-gradient(150deg,#f5d991,#b48b41);color:#15243b;font-size:clamp(1.65rem,4vw,2.7rem);font-weight:750;overflow:hidden}
+.storefront-hero h2{font-size:clamp(1.5rem,5vw,2.7rem);margin:.2em 0;color:#f8e1ab;overflow-wrap:anywhere}
+.storefront-item[hidden]{display:none!important}
+@media(max-width:390px){.storefront-hero{grid-template-columns:1fr}.storefront-emblem{width:64px}}

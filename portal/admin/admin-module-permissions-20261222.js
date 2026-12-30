@@ -286,6 +286,7 @@
     price?.clear();
     el("wallet-stat-values").replaceChildren();
     el("wallet-stat-status").textContent="";
+    clearOperations();
     showSection("members");
     exchange?.clear();
     sessionLabels(false);
@@ -555,6 +556,36 @@
     } catch (error) {if(active())status.textContent=error?.status===403?"当前钱包没有统计权限。":"暂时无法读取统计，请刷新重试。";}
   }
   el("wallet-stat-refresh").onclick=()=>void refreshWalletStats();
+  let operationsSerial=0;
+  const opsKeys=["today","total","approved","pending"];
+  function clearOperations(){
+    operationsSerial++;
+    for(const k of opsKeys)el("ops-"+k).textContent="—";
+    el("ops-business-state").textContent="待刷新。";
+    el("ops-refresh").disabled=false;
+  }
+  async function refreshOperations(){
+    if(!scopeCan("operations")||!adminSession||adminSession.expiresAt<=Date.now()||el("admin-operations").hidden||el("ops-refresh").disabled)return;
+    const id=++operationsSerial,oldEpoch=epoch,session=adminSession;
+    const active=()=>id===operationsSerial&&oldEpoch===epoch&&session===adminSession&&session.expiresAt>Date.now()&&scopeCan("operations")&&!el("admin-operations").hidden;
+    el("ops-refresh").disabled=true;
+    for(const k of opsKeys)el("ops-"+k).textContent="—";
+    el("ops-business-state").textContent="正在读取已授权的会员统计…";
+    try{
+      const counts=await dailyPriceRequest("read",{},"wallet_binding_stats");
+      if(!active())return;
+      if(!counts||opsKeys.some(k=>!Number.isSafeInteger(counts[k])||counts[k]<0||counts[k]>counts.total))throw Error("stats");
+      for(const k of opsKeys)el("ops-"+k).textContent=counts[k].toLocaleString("zh-CN");
+      el("ops-business-state").textContent="更新于 "+feedTime(new Date())+"（北京时间；钱包地址去重，不代表真实人数）。";
+    }catch(error){if(active())el("ops-business-state").textContent=error?.status===403?"当前管理员没有读取权限。":"暂时无法读取，点击刷新重试。";}
+    finally{if(id===operationsSerial)el("ops-refresh").disabled=false;}
+  }
+  el("ops-refresh").onclick=()=>void refreshOperations();
+  el("admin-tab-operations").onclick=()=>{
+    if(!scopeCan("operations")||!adminSession||adminSession.expiresAt<=Date.now())return;
+    showSection("operations");void refreshOperations();
+  };
+
   el("admin-tab-wallet-stats").onclick=()=>{
     if(!adminSession||adminSession.expiresAt<=Date.now())return;
     if(el("wallet-stats").hidden){showSection("wallet-stats");void refreshWalletStats();}
@@ -980,9 +1011,10 @@
     showSection("funding");void readFundingClosed();
   };
 
-  const sections={funding:"admin-funding",permissions:"admin-permissions","trade-rewards":"admin-trade-rewards",tiers:"admin-tiers",announcements:"admin-announcements",campaigns:"admin-campaigns",members:"admin-member-section",payout:"manual-exchange","so-price":"admin-so-price","wallet-stats":"wallet-stats"};
+  const sections={operations:"admin-operations",funding:"admin-funding",permissions:"admin-permissions","trade-rewards":"admin-trade-rewards",tiers:"admin-tiers",announcements:"admin-announcements",campaigns:"admin-campaigns",members:"admin-member-section",payout:"manual-exchange","so-price":"admin-so-price","wallet-stats":"wallet-stats"};
   function showSection(selected){
-    if(adminScope&&!scopeCan(selected))selected="none";
+    if((selected==="operations"||adminScope)&&!scopeCan(selected))selected="none";
+    if(selected!=="operations")clearOperations();
     if(selected!=="funding"){fundingSerial++;el("admin-funding").replaceChildren();}
     for(const [key,panel] of Object.entries(sections)){
       el(panel).hidden=key!==selected;
@@ -1005,6 +1037,7 @@
   const permissionHost=el("permission-list"),permissionStatus=el("permission-status"),permissionAudit=el("permission-audit");
   let permissionRows=[],permissionBusy=false,permissionVersion=0;
   function scopeCan(section){
+    if(section==="operations")return adminScope?.super_admin===true&&adminScope?.system===true&&adminScope?.members===true;
     if(section==="funding")return adminScope?.assets===true&&adminScope?.super_admin===true;
     if(!adminScope)return true;
     if(["members","tiers","wallet-stats"].includes(section))return adminScope.members;
@@ -1042,6 +1075,7 @@
     el("admin-scope-label").textContent="";
     for(const area of document.querySelectorAll(".unified-area"))area.hidden=false;
     for(const b of document.querySelectorAll(".unified-area button"))b.hidden=false;
+    el("admin-tab-operations").hidden=true;el("admin-operations").hidden=true;clearOperations();
     fundingSerial++;el("admin-tab-funding").hidden=true;el("admin-funding").hidden=true;el("admin-funding").replaceChildren();
   }
   function permissionNode(tag,text){const n=document.createElement(tag);n.textContent=text;return n;}

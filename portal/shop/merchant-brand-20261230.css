@@ -1,0 +1,11 @@
+.brand-ocean-blue{background:radial-gradient(ellipse at top left,#245f82,#06334f 56%,#0d223b);border-color:#61b7d5}
+.brand-ocean-blue .storefront-emblem{background:linear-gradient(145deg,#d1f4f8,#4fa8e5);color:#11395b;border-color:#74c6db}
+.brand-ocean-blue h2{color:#d3f7ff}
+.brand-light-minimal{background:linear-gradient(135deg,#fff,#e8edf0);border-color:#d1d8da;color:#22354c}
+.brand-light-minimal h2,.brand-light-minimal p,.brand-light-minimal .catalog-kicker{color:#203148}
+.brand-light-minimal .storefront-emblem{background:#203148;color:#fff;border-color:#203148}
+.brand-description{line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.brand-description[hidden]{display:none!important}
+.brand-editor label{display:flex;flex-direction:column;gap:.45rem}
+.brand-editor textarea{min-height:104px}
+.brand-preview .storefront-hero{margin-top:.35rem}

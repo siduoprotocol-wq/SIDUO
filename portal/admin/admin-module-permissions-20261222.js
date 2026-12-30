@@ -773,16 +773,16 @@
   el("admin-tab-tiers").onclick=()=>{if(adminSession?.expiresAt>Date.now()){showSection("tiers");void tierRead();}};
 
   // 交易贡献奖励：活动、登记、审核独立于商城结算和发放。
-  let tradeVersion=0,tradeBusy=false;
+  let tradeVersion=0,tradeBusy=false,tradeReviewerAllowed=false;
   const tradeStatus=el("trade-admin-status"),tradeCampaigns=el("trade-campaign-list"),tradeEntries=el("trade-entry-list");
   const tradeOrderSelect=el("trade-order-select"),tradeOrder=el("trade-order-id");
   const tradeText=(tag,text)=>{const n=document.createElement(tag);n.textContent=String(text);return n;};
   const tradeTime=t=>new Date(t).toLocaleString("zh-CN",{timeZone:"Asia/Shanghai",hour12:false});
   const tradeAmount=x=>String(x).replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,"");
   const tradeStates={pending:"待审核 · 尚未发放",approved:"审核通过 · 尚未发放",rejected:"未通过审核 · 不发放"};
-  const tradeResult={recorded:"奖励已登记，等待审核，未发放 SO。",already_processed:"该订单已处理，无需重复登记。",ineligible:"该订单不符合活动/结算条件。",no_campaign:"该订单不在有效活动范围内（历史订单不补发）。",pair_cap:"达到双方钱包交易频次上限。",zero_or_cap:"奖励为零或额度不足。",scheduled:"活动已按所设未来时间安排，未自动发放 SO。",paused:"活动已停止。",approved:"奖励审核通过，尚未发放。",rejected:"奖励未通过审核。"};
+  const tradeResult={closed:"正式订单奖励登记暂未开放；不会发放 SO。",independent_review_required:"必须由独立授权管理员核对双方身份及真实交易；不得审核自己或同一控制方的交易。",recorded:"奖励已登记，等待审核，未发放 SO。",already_processed:"该订单已处理，无需重复登记。",ineligible:"该订单不符合活动/结算条件。",no_campaign:"该订单不在有效活动范围内（历史订单不补发）。",pair_cap:"达到双方钱包交易频次上限。",zero_or_cap:"奖励为零或额度不足。",scheduled:"活动已按所设未来时间安排，未自动发放 SO。",paused:"活动已停止。",approved:"奖励审核通过，尚未发放。",rejected:"奖励未通过审核。"};
   function clearTradeAdmin(){
-    tradeVersion++;tradeBusy=false;tradeStatus.textContent="";tradeCampaigns.replaceChildren();tradeEntries.replaceChildren();
+    tradeVersion++;tradeBusy=false;tradeReviewerAllowed=false;el("trade-campaign-form").hidden=false;el("trade-reconcile-form").hidden=false;tradeStatus.textContent="";tradeCampaigns.replaceChildren();tradeEntries.replaceChildren();
     tradeOrderSelect.replaceChildren(tradeText("option","选择近期已结算订单"));tradeOrderSelect.firstChild.value="";
     tradeOrder.value="";el("trade-campaign-form").reset();el("trade-reconcile-form").reset();
   }
@@ -801,7 +801,9 @@
   }
   function tradeButton(text,fn){const b=tradeText("button",text);b.type="button";b.onclick=fn;return b;}
   function drawTradeAdmin(data){
-    if(!data||!Array.isArray(data.campaigns)||!Array.isArray(data.entries)||!Array.isArray(data.candidates))throw Error("FORMAT");
+    if(!data||!Array.isArray(data.campaigns)||!Array.isArray(data.entries)||!Array.isArray(data.candidates)||data.payout_enabled!==false)throw Error("FORMAT");
+    const reviewOnly=data.review_only===true;
+    el("trade-campaign-form").hidden=reviewOnly;el("trade-reconcile-form").hidden=reviewOnly||data.candidate_status==="closed";
     const cRows=data.campaigns.map(c=>{
       const row=document.createElement("article");
       const state=c.paused_at?"已暂停":Date.parse(c.ends_at)<=Date.now()?"已结束":Date.parse(c.starts_at)>Date.now()?"待开始":"活动中";
@@ -817,16 +819,26 @@
       const row=document.createElement("article");
       row.append(tradeText("strong",(x.side==="buyer"?"买家":"卖家")+" · "+tradeAmount(x.so_amount)+" SO · "+(tradeStates[x.status]||"未知状态")),
         tradeText("p","钱包："+x.wallet),tradeText("p","订单："+x.order_id),tradeText("p","北京时间 "+tradeTime(x.created_at)));
-      if(x.status==="pending"){
-        row.append(tradeButton("审核通过（不发币）",()=>{if(confirm("确认审核通过？此操作不会转账 SO。"))void tradeMutate("review",{order:x.order_id,side:x.side,decision:"approved"});}),
-                   tradeButton("不通过",()=>{if(confirm("确认该奖励不通过？"))void tradeMutate("review",{order:x.order_id,side:x.side,decision:"rejected"});}));
+      if(x.source==="v3"){
+        row.append(tradeText("p","真实结算："+tradeAmount(x.gross)+" "+x.asset));
+        for(const [label,hash] of [["链上付款凭证",x.deposit_tx],["链上结算凭证",x.settlement_tx]]){
+          if(typeof hash==="string"&&/^0x[a-f0-9]{64}$/.test(hash)){
+            const link=tradeText("a",label);link.href="https://bscscan.com/tx/"+hash;link.target="_blank";link.rel="noopener noreferrer";row.append(link,document.createElement("br"));
+          }
+        }
+      }
+      if(x.status==="pending"&&x.source==="v3"&&data.candidate_status!=="closed"){
+        row.append(tradeButton("核实后审核（不发币）",()=>{if(confirm("我已核实此订单实际成交、商品交付、买卖双方独立且非自交易/刷单，并且我与双方无共同控制关系。审核通过仅确认奖励资格，不会转账 SO。"))void tradeMutate("review",{order:x.order_id,side:x.side,decision:"approved",ownership_checked:true});}),
+                   tradeButton("不通过",()=>{if(confirm("确认该奖励不通过？"))void tradeMutate("review",{order:x.order_id,side:x.side,decision:"rejected",ownership_checked:false});}));
       }return row;
     });
     tradeEntries.replaceChildren(...(eRows.length?eRows:[tradeText("p","暂无奖励记录。")]));
     const placeholder=tradeText("option","选择近期已结算订单（仍须校验）");placeholder.value="";
     const options=data.candidates.map(x=>{const o=tradeText("option",x.id+" · "+x.asset);o.value=x.id;return o;});
     tradeOrderSelect.replaceChildren(placeholder,...options);
-    if(data.candidate_status!=="ok")tradeStatus.textContent="近期结算订单暂不可查询，仍可输入完整订单编号。";
+    if(data.candidate_status==="closed")tradeStatus.textContent="正式订单奖励登记暂未开放；本页不会发放 SO。";
+    else if(data.candidate_status==="review_only")tradeStatus.textContent="独立审核权限：仅可核查待审核的真实交易奖励，不可配置活动或发放。";
+    else if(data.candidate_status!=="ok")tradeStatus.textContent="暂无法核验近期结算订单，请稍后刷新。";
   }
   async function readTradeAdmin({preserveStatus=false}={}){
     const v=++tradeVersion,current=epoch;
@@ -1041,7 +1053,8 @@
     if(section==="funding")return adminScope?.assets===true&&adminScope?.super_admin===true;
     if(!adminScope)return true;
     if(["members","tiers","wallet-stats"].includes(section))return adminScope.members;
-    if(["payout","so-price","trade-rewards","campaigns"].includes(section))return adminScope.assets;
+    if(section==="trade-rewards")return adminScope.assets||tradeReviewerAllowed;
+    if(["payout","so-price","campaigns"].includes(section))return adminScope.assets;
     if(["announcements","permissions"].includes(section))return adminScope.system;
     return section==="none";
   }
@@ -1058,6 +1071,15 @@
     const p=me.result;
     if(!p||p.wallet!==actor||!["members","mall","assets","system","super_admin"].every(k=>typeof p[k]==="boolean")||!(p.members||p.mall||p.system))throw Error("SCOPE");
     adminScope=p;
+    tradeReviewerAllowed=false;
+    if(!p.assets){
+      try{
+        const r=await tradeAdminRequest("admin_read");
+        if(current!==epoch||actor!==owner||s!==adminSession)throw Error("wallet");
+        tradeReviewerAllowed=r?.result?.review_only===true&&r?.result?.payout_enabled===false;
+      }catch{tradeReviewerAllowed=false;}
+    }
+    if(current!==epoch||actor!==owner||s!==adminSession)throw Error("wallet");
     for(const panel of document.querySelectorAll(".member-public-assets")){
       panel.hidden=!p.assets||!p.super_admin;
       if(panel.hidden){const result=panel.querySelector("[role=status]");if(result)result.replaceChildren();}

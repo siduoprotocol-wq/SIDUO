@@ -70,7 +70,7 @@ main{width:min(1040px,calc(100% - 32px))}
 .ops-links a{display:inline-block;padding:10px 12px;border:1px solid #526683;border-radius:9px;color:#ffcf58;text-decoration:none}
 #ops-business-state,#ops-traffic-note{font-size:14px;color:#b8c8df}
 </style>
-<script src="../r2-general-wallet-ui.js?v=permanent-v3"></script><script src="../r2-general-panels.js?v=permanent-v3"></script><script src="../r2-pilot-wallet-ui-20261226.js?v=r2-pilot"></script><script src="../r2-pilot-panels-20261226.js?v=r2-pilot"></script><script src="../exchange-admin-continuous-rate-20261221.js?v=r2-single-pilot-20261226" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./admin-module-permissions-20261222.js?v=ops-readonly-20261230" defer></script>
+<script src="../r2-general-wallet-ui.js?v=permanent-v3"></script><script src="../r2-general-panels.js?v=permanent-v3"></script><script src="../r2-pilot-wallet-ui-20261226.js?v=r2-pilot"></script><script src="../r2-pilot-panels-20261226.js?v=r2-pilot"></script><script src="../exchange-admin-continuous-rate-20261221.js?v=r2-single-pilot-20261226" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./admin-module-permissions-20261222.js?v=trade-v3-closed-20261230" defer></script>
 </head>
 <body><main>
 <nav><strong>SIDUO　/　管理后台</strong><a href="../../">返回官网</a></nav>
@@ -143,7 +143,7 @@ main{width:min(1040px,calc(100% - 32px))}
 <p id="wallet-stat-status" role="status"></p><dl id="wallet-stat-values"></dl>
 </section>
 <section id="admin-trade-rewards" hidden aria-label="交易贡献奖励">
-<h2>交易贡献奖励</h2><p>仅对活动范围内、真实结算的订单登记奖励。每个奖励须审核；此模块不发放 SO。历史订单不补发。</p>
+<h2>交易贡献奖励</h2><p>仅核验正式商城真实结算的 USDT/USDC 新单；每笔奖励需独立管理员审核，不允许自交易或刷单。审核表示资格通过，不代表 SO 已发放；历史或验收订单不补发。</p>
 <button id="trade-admin-refresh" type="button">刷新奖励</button><p id="trade-admin-status" role="status" aria-live="polite"></p>
 <form id="trade-campaign-form"><fieldset><legend>安排未来活动（仅超级管理员）</legend>
 <label>开始时间（北京时间）<input id="trade-start" type="datetime-local" required></label>

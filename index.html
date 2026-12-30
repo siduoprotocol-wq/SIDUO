@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="SIDUO is building a global Web3 digital ecosystem connecting wallet-based membership, community participation and digital commerce.">
 <title>SIDUO — Global Web3 Digital Ecosystem</title>
+<link rel="canonical" href="https://siduoprotocol.com/">
 <style>
 :root{--bg:#090a0d;--panel:#12151b;--panel2:#171b23;--gold:#d6b66b;--gold2:#f0d99c;--text:#f5f3ee;--muted:#a8a9b0;--line:#2b3039;--blue:#8dbbff}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#292319 0%,#101116 36%,var(--bg) 72%);color:var(--text);font:16px/1.65 Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -19,6 +20,11 @@ section{padding:38px 0 54px}.section-head{margin-bottom:22px}.section-head small
   .resource .address{overflow-wrap:anywhere;word-break:break-all}
 footer{border-top:1px solid var(--line);padding:30px 0 46px;color:var(--muted);font-size:13px}.foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 [hidden]{display:none!important}
+
+/* Community links: stable account and video entry points, no tracking. */
+.community-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,188px),1fr));gap:12px;margin-top:18px}
+.community-links .btn{display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;white-space:normal;overflow-wrap:anywhere}
+.status-link{display:inline-block;margin-top:14px;font-weight:650}
 
 /* Responsive layout */
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -76,12 +82,12 @@ footer{border-top:1px solid var(--line);padding:30px 0 46px;color:var(--muted);f
 </div></section>
 
 <section id="status"><div class="wrap">
-  <div class="section-head"><small data-en="02 / Services" data-zh="02 / 生态服务">02 / Services</small><h2 data-en="Explore the SIDUO ecosystem" data-zh="探索 SIDUO 生态">Explore the SIDUO ecosystem</h2><p data-en="Available services and the next development milestone." data-zh="已开放的服务与下一阶段建设重点。">Available services and the next development milestone.</p></div>
+  <div class="section-head"><small data-en="02 / Services" data-zh="02 / 生态服务">02 / Services</small><h2 data-en="Explore the SIDUO ecosystem" data-zh="探索 SIDUO 生态">Explore the SIDUO ecosystem</h2><p data-en="Current service availability. Check the member center and marketplace for the payment options and terms of your order." data-zh="当前服务状态。具体订单的可用支付方式及交易条款，请以会员中心及商城显示为准。">Current service availability. Check the member center and marketplace for the payment options and terms of your order.</p></div>
   <div class="grid">
-    <article class="card"><span class="pill"><span data-en="Available" data-zh="已开放">Available</span></span><h3 data-en="Member center" data-zh="会员中心">Member center</h3><p data-en="Wallet login, invitations, membership applications, asset balance and official announcements." data-zh="钱包登录、会员邀请、等级申请、资产余额与官方公告。">Wallet login, invitations, membership applications, asset balance and official announcements.</p></article>
-    <article class="card"><span class="pill"><span data-en="Available" data-zh="已开放">Available</span></span><h3 data-en="SO exchange requests" data-zh="SO 兑换申请">SO exchange requests</h3><p data-en="View platform quotes, choose supported payment routes and submit exchange orders for administrator review and manual fulfillment." data-zh="查看平台报价，自选支持的付款网络与兑换数量，提交订单后由管理员核对并人工发放。">View platform quotes, choose supported payment routes and submit exchange orders for administrator review and manual fulfillment.</p></article>
-    <article class="card"><span class="pill"><span data-en="Available" data-zh="已开放">Available</span></span><h3 data-en="Member marketplace" data-zh="会员商城">Member marketplace</h3><p data-en="Browse approved products and explore member stores. Eligible members can apply to open their own store." data-zh="浏览已审核商品及会员店铺，符合条件的会员可申请开店。">Browse approved products and explore member stores. Eligible members can apply to open their own store.</p></article>
-    <article class="card"><span class="pill"><span data-en="In development" data-zh="建设中">In development</span></span><h3 data-en="Marketplace transactions" data-zh="商城交易服务">Marketplace transactions</h3><p data-en="Marketplace payments, fulfillment and after-sales services are not yet available." data-zh="商城正式支付、发货及售后服务尚未开放。">Marketplace payments, fulfillment and after-sales services are not yet available.</p></article>
+    <article class="card"><span class="pill"><span data-en="Available" data-zh="已开放">Available</span></span><h3 data-en="Member center" data-zh="会员中心">Member center</h3><p data-en="Wallet login, invitations, membership registration and review, asset balance and official announcements." data-zh="钱包登录、会员邀请、注册审核、资产余额与官方公告。">Wallet login, invitations, membership registration and review, asset balance and official announcements.</p><a class="status-link" href="./portal/member/" data-en="Open member center →" data-zh="进入会员中心 →">Open member center →</a></article>
+    <article class="card"><span class="pill"><span data-en="Limited route" data-zh="指定通道已开放">Limited route</span></span><h3 data-en="SO member recharge" data-zh="会员 SO 充值">SO member recharge</h3><p data-en="The current live recharge route is USDT on BNB Smart Chain. Submit an order, pay through the supported route, and receive SO automatically after payment verification and administrator approval. Other recharge routes are not yet open." data-zh="当前正式充值通道为 BNB Smart Chain 网络 USDT。会员提交订单并通过指定通道付款，经付款核验和管理员审核后自动发放 SO。其他充值通道尚未开放。">The current live recharge route is USDT on BNB Smart Chain. Submit an order, pay through the supported route, and receive SO automatically after payment verification and administrator approval. Other recharge routes are not yet open.</p><a class="status-link" href="./portal/member/" data-en="View current recharge options →" data-zh="查看当前充值方式 →">View current recharge options →</a></article>
+    <article class="card"><span class="pill"><span data-en="Available" data-zh="已开放">Available</span></span><h3 data-en="Member marketplace" data-zh="会员商城">Member marketplace</h3><p data-en="Browse approved products and explore member stores. Eligible members can apply to open their own store." data-zh="浏览已审核商品及会员店铺，符合条件的会员可申请开店。">Browse approved products and explore member stores. Eligible members can apply to open their own store.</p><a class="status-link" href="./portal/shop/" data-en="Visit member marketplace →" data-zh="进入会员商城 →">Visit member marketplace →</a></article>
+    <article class="card"><span class="pill"><span data-en="Payments available" data-zh="支付通道已开放">Payments available</span></span><h3 data-en="Marketplace transactions" data-zh="商城交易服务">Marketplace transactions</h3><p data-en="Eligible marketplace orders support SO, USDT and USDC on BNB Smart Chain. Small-value payment and settlement tests have been completed; live orders remain subject to product availability, payment verification, delivery and settlement checks. Follow the order status for service and support information." data-zh="符合条件的商城订单支持 BNB Smart Chain 网络 SO、USDT、USDC 支付，已完成小额支付与结算验收。正式订单仍须符合商品库存、付款核验、交付及结算条件，请在订单中查看进度及相关服务信息。">Eligible marketplace orders support SO, USDT and USDC on BNB Smart Chain. Small-value payment and settlement tests have been completed; live orders remain subject to product availability, payment verification, delivery and settlement checks. Follow the order status for service and support information.</p></article>
   </div>
 </div></section>
 
@@ -106,8 +112,14 @@ footer{border-top:1px solid var(--line);padding:30px 0 46px;color:var(--muted);f
 </div></section>
 
 <section id="community"><div class="wrap">
-  <div class="section-head"><small data-en="05 / Community" data-zh="05 / 社区入口">05 / Community</small><h2 data-en="Join the SIDUO community" data-zh="加入 SIDUO 社区">Join the SIDUO community</h2><p data-en="Follow official announcements and community updates through the official Telegram channel." data-zh="通过 SIDUO 官方 Telegram 获取项目公告与社区动态。">Follow official announcements and community updates through the official Telegram channel.</p></div>
-  <div class="card"><h3>SIDUO Official Telegram</h3><p><a href="https://t.me/SIDUO_Official" target="_blank" rel="noopener">https://t.me/SIDUO_Official ↗</a></p></div>
+  <div class="section-head"><small data-en="05 / Community" data-zh="05 / 社区入口">05 / Community</small><h2 data-en="Join the SIDUO community" data-zh="加入 SIDUO 社区">Join the SIDUO community</h2><p data-en="Follow SIDUO project updates, technology insights and community content on these channels." data-zh="通过以下渠道了解 SIDUO 项目动态、科技资讯与社区内容。">Follow SIDUO project updates, technology insights and community content on these channels.</p></div>
+  <div class="card"><h3 data-en="SIDUO channels" data-zh="SIDUO 内容渠道">SIDUO channels</h3><div class="community-links">
+    <a class="btn primary" href="https://t.me/SIDUO_Official" target="_blank" rel="noopener noreferrer" data-en="Telegram · Official channel ↗" data-zh="Telegram · 官方频道 ↗">Telegram · Official channel ↗</a>
+    <a class="btn secondary" href="https://www.youtube.com/@SIDUOProtocol" target="_blank" rel="noopener noreferrer" data-en="YouTube · SIDUO Protocol ↗" data-zh="YouTube · SIDUO 品牌频道 ↗">YouTube · SIDUO Protocol ↗</a>
+    <a class="btn secondary" href="https://www.facebook.com/reel/2327154368199061/" target="_blank" rel="noopener noreferrer" data-en="Facebook · Brand video ↗" data-zh="Facebook · 品牌视频 ↗">Facebook · Brand video ↗</a>
+    <a class="btn secondary" href="https://www.instagram.com/siduoprotocol/" target="_blank" rel="noopener noreferrer" data-en="Instagram · SIDUO Protocol ↗" data-zh="Instagram · SIDUO 品牌账号 ↗">Instagram · SIDUO Protocol ↗</a>
+    <a class="btn secondary" href="https://www.tiktok.com/@yenjie07" target="_blank" rel="noopener noreferrer" data-en="TikTok · SIDUO videos (@yenjie07) ↗" data-zh="TikTok · SIDUO 视频（@yenjie07）↗">TikTok · SIDUO videos (@yenjie07) ↗</a>
+  </div></div>
 </div></section>
 </main>
 <footer><div class="wrap foot"><div>© <span id="year"></span> SIDUO. <span data-en="Community-driven. Transparent by design." data-zh="社区驱动，透明为本。">Community-driven. Transparent by design.</span></div><div data-en="Project information and member services. No investment advice or promise of returns." data-zh="项目信息与会员服务。不构成投资建议或收益承诺。">Project information and member services. No investment advice or promise of returns.</div><div><span data-en="Official contact:" data-zh="官方联系邮箱：">Official contact:</span> <a href="mailto:siduoprotocol@gmail.com">siduoprotocol@gmail.com</a></div></div></footer>

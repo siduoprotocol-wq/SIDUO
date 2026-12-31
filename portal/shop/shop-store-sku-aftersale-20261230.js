@@ -714,7 +714,7 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
   const root=node("div");root.className="merchant-sku-root";host.append(root);
   const ctx=brandContext(root,active);
   void(async()=>{try{
-   const mod=await import("./merchant-sku-20261230.mjs?v=sku-variants-20261230");
+   const mod=await import("./merchant-sku-20261230.mjs?v=phone-recharge-only-20261231");
    if(ctx.alive())await mod.mountSkuEditor({host:root,api:mod.makeSkuApi(ctx),alive:ctx.alive,allowedAssets:Array.isArray(policy?.allowed)?policy.allowed:["SO","USDT","USDC"],onCreated:async()=>{if(ctx.alive()){host.skuKey=undefined;await act("member_dashboard",[],d=>renderDashboard(d,false));}}});
   }catch{if(ctx.alive())root.replaceChildren(node("p","多规格商品设置暂未读取；普通商品管理照常。"));}})();
  }
@@ -726,7 +726,7 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
    reconcile(host,listingCatalog,grouping,"id",false,row=>row.item?catalogProductCard(row.item,true):mod.renderSkuGroupCard({document,row,buildCard:(item,skuMeta)=>catalogProductCard(item,true,skuMeta),priceText:sellerPriceText}),"暂无已上架的会员商品。");
   };
   void(async()=>{try{
-   const mod=await import("./merchant-sku-20261230.mjs?v=sku-variants-20261230");if(!current())return;
+   const mod=await import("./merchant-sku-20261230.mjs?v=phone-recharge-only-20261231");if(!current())return;
    const meta=await mod.makeSkuApi(ctx)({op:"catalog",listingIds:rows.map(x=>x.id)});
    if(!current())return;render(mod.groupCatalogRows(rows,meta),mod);
   }catch{render(rows.map(item=>({id:"listing:"+item.id,item})),null);}})();
@@ -826,7 +826,7 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
   void(async()=>{
     const [showcaseResult,skuResult]=await Promise.allSettled([
       (async()=>{const mod=await import("./merchant-showcase-20261230.mjs?v=merchant-showcase-20261230");if(!current())throw Error("STALE");const p=await mod.loadShowcase({store:data.id,api:mod.makeShowcaseApi(ctx)});return {mod,p};})(),
-      (async()=>{const mod=await import("./merchant-sku-20261230.mjs?v=sku-variants-20261230");if(!current())throw Error("STALE");const meta=await mod.makeSkuApi(ctx)({op:"catalog",listingIds:products.map(x=>x.id)});return {mod,rows:mod.groupCatalogRows(products,meta)};})()
+      (async()=>{const mod=await import("./merchant-sku-20261230.mjs?v=phone-recharge-only-20261231");if(!current())throw Error("STALE");const meta=await mod.makeSkuApi(ctx)({op:"catalog",listingIds:products.map(x=>x.id)});return {mod,rows:mod.groupCatalogRows(products,meta)};})()
     ]);
     if(!current())return;
     let arranged={order:products.map(x=>x.id),pins:[],categoryById:{},categories:[]};

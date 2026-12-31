@@ -1,3 +1,4 @@
+import {validatePilotPin,validPilotQuote} from "./phone-pilot-ui.mjs?v=phone-pilot-closed-20261231";
 import {makePhoneRecipientApi,mountPhoneOffer,attachPhoneOrder} from "./phone-recipient-ui-20261231.mjs?v=recipient-closed-20261231";
 import {makeAfterSaleApi,mountAfterSale,mountAfterSaleQueue} from "./after-sale-20261230.mjs?v=aftersale-20261230";
 import {renderPilotOrder} from "./mixed-pilot-ui-v4.mjs?v=fixed-pilot-8f17";
@@ -4070,31 +4071,34 @@ async function mountGeneralOffer({host,getSession,item,provider,publishableKey,o
  const doc=host.ownerDocument,api=generalApi(getSession,"member",publishableKey,fetcher),status=generalText(doc,"p","正在核对付款状态…"),busy={value:false};host.replaceChildren(status);
  const g=await api({op:"status"});if(g.intakeAllowed!==true){status.textContent="正式商城支付尚未开放。";return}
  const supported=["SO","USDT","USDC"].filter(a=>(item.currency_policy?.allowed??["SO","USDT","USDC"]).includes(a)&&/^[1-9]\d*$/.test(item[{SO:"price_so",USDT:"price_usdt",USDC:"price_usdc"}[a]]??""));
+ const pilot=item.phonePilot??null;
+ if(pilot&&(supported.length!==1||!validatePilotPin(pilot,supported[0],1))) {status.textContent="单笔验收条件尚未核验。";return;}
  if(!supported.length){status.textContent="卖家尚未设置可用售价。";return}status.textContent="";
  const selector=doc.createElement("select"),qty=doc.createElement("input"),estimate=generalText(doc,"p","");qty.type="number";qty.min="1";qty.max="100";qty.value="1";qty.inputMode="numeric";
  for(const a of supported){const o=doc.createElement("option");o.value=a;o.textContent=a;selector.append(o)}
  host.append(generalText(doc,"label","选择付款币种"),selector,generalText(doc,"label","购买数量"),qty,estimate);
  let ticket=0;
  const update=()=>{ticket++;const a=selector.value,n=Number(qty.value),raw=item[{SO:"price_so",USDT:"price_usdt",USDC:"price_usdc"}[a]];estimate.textContent=supported.includes(a)&&Number.isSafeInteger(n)&&n>=1&&n<=100&&/^[1-9]\d*$/.test(raw??"")?"预计应付 "+fmt((BigInt(raw)*BigInt(n)).toString())+" "+a:"请输入有效购买数量";status.textContent=""};
- selector.onchange=qty.oninput=update;update();
+ selector.onchange=qty.oninput=update;update();if(pilot){qty.readOnly=true;qty.max="1";selector.disabled=true;}
  const phoneOnly=item.skuKind==="recharge";
  let phoneOffer=null;
  if(phoneOnly){phoneOffer=await mountPhoneOffer({host,item,qty,api:makePhoneRecipientApi({getSession,provider,publishableKey,fetcher}),alive:()=>host.isConnected&&!!getSession()});if(!phoneOffer)return;}
  const mixedApi=createMixedBrowserApi({getSession,role:"member",publishableKey,fetcher});
  let mixedOption=null,mixedStatus=null;
- if(MIXED_UI_READY&&supported.includes("SO"))void (async()=>{try{mixedStatus=await mixedApi({op:"status"});if(mixedStatus?.status==="available"&&mixedStatus.general===true&&mixedStatus.intakeAvailable===true&&host.isConnected)mixedOption=await attachMixedCreditOption({host,assetSelector:selector,qtyInput:qty,item,getSession,api:mixedApi,provider,storage,statusOverride:mixedStatus,beforeReserve:phoneOffer?async p=>phoneOffer.prepare({request:p.request,units:p.units,asset:"SO"}):undefined,checkBalance:raw=>generalPreOrderBalance(provider,getSession().address,"SO",raw)})}catch{}})();
+ if(!pilot&&MIXED_UI_READY&&supported.includes("SO"))void (async()=>{try{mixedStatus=await mixedApi({op:"status"});if(mixedStatus?.status==="available"&&mixedStatus.general===true&&mixedStatus.intakeAvailable===true&&host.isConnected)mixedOption=await attachMixedCreditOption({host,assetSelector:selector,qtyInput:qty,item,getSession,api:mixedApi,provider,storage,statusOverride:mixedStatus,beforeReserve:phoneOffer?async p=>phoneOffer.prepare({request:p.request,units:p.units,asset:"SO"}):undefined,checkBalance:raw=>generalPreOrderBalance(provider,getSession().address,"SO",raw)})}catch{}})();
  const mixedCheckout=order=>mountMixedDirectCheckout({host,created:order,api:mixedApi,provider,getSession,storage,onOpenOrder:onCreated});
  const resume=async pin=>{const p=await api({op:"preview",listing:pin.listingId,request:pin.request,asset:pin.asset,units:pin.units}),q=p.quote;if(!q||q.gross_raw!==pin.grossRaw)throw Error("原订单报价不一致，请核验");const r=await api({op:"reserve",listing:pin.listingId,request:pin.request,asset:pin.asset,units:pin.units,listing_revision:q.listing_revision,currency_revision:q.currency_revision,unit_raw:q.unit_raw,fee_bps:q.fee_bps});if(r.order?.id!==pin.id)throw Error("原订单状态待核验")};
  const checkout=pin=>mountDirectCheckout({host,pin,api,provider,getSession,storage,onOpenOrder:onCreated,resumeOriginal:resume});
  host.append(generalControl(doc,"下单并付款",async()=>{
   const a=selector.value,n=Number(qty.value),s=getSession(),version=++ticket;
-  if(!supported.includes(a)||!Number.isSafeInteger(n)||n<1||n>100||!s||!provider?.request)throw Error("请连接钱包并输入1至100的整数件数");
+  if(!supported.includes(a)||!Number.isSafeInteger(n)||n<1||n>100||!s||!provider?.request||pilot&&!validatePilotPin(pilot,a,n))throw Error("请连接钱包并输入1至100的整数件数");
   const existing=await api({op:"orders"});if(version!==ticket||selector.value!==a||Number(qty.value)!==n)return;
   if(!Array.isArray(existing.orders))throw Error("暂无法核对原订单，请勿重复下单");
   const matches=existing.orders.filter(o=>o.buyer===s.address&&o.listingId===item.id&&o.asset===a&&Number(o.units)===n&&directPendingStates.includes(o.state));
+  if(pilot&&(matches.some(o=>o.id!==pilot.orderId||o.requestId!==pilot.request)||existing.orders.some(o=>o.requestId===pilot.request&&o.id!==pilot.orderId))){status.textContent="单笔验收出现不一致，请前往原订单核验，不要重复操作。";return;}
   if(matches.length>1){status.textContent="已有多笔待核验的同类订单，请前往我的订单选择原单。";host.append(generalControl(doc,"查看我的订单",()=>onCreated?.(),status,busy));return}
   if(matches.length===1){const o=matches[0];if(!U2.test(o.id??"")||!U2.test(o.requestId??"")||!/^[1-9]\d*$/.test(o.grossRaw??""))throw Error("原订单状态待核验");checkout({id:o.id,actor:s.address,listingId:item.id,request:o.requestId,asset:a,units:n,grossRaw:o.grossRaw});return}
-  if(MIXED_UI_READY&&a==="SO"&&((mixedStatus?.general===true&&!!mixedOption)||storage.getItem("siduo:mixed-request:v4:"+s.address+":"+item.id))){
+  if(!pilot&&MIXED_UI_READY&&a==="SO"&&((mixedStatus?.general===true&&!!mixedOption)||storage.getItem("siduo:mixed-request:v4:"+s.address+":"+item.id))){
    let originalMixed=null;try{const response=await mixedApi({op:"orders"});if(Array.isArray(response.orders))originalMixed=response.orders;}catch{}
    if((mixedOption||storage.getItem("siduo:mixed-request:v4:"+s.address+":"+item.id))&&!Array.isArray(originalMixed))throw Error("暂无法核对原奖励订单，请勿重复下单");
    if(originalMixed){
@@ -4109,12 +4113,13 @@ async function mountGeneralOffer({host,getSession,item,provider,publishableKey,o
     const created=await mixedOption.checkout();if(created){phoneOffer?.clear();mixedCheckout(created);}return;
    }
   }
-  const k="SIDUO:MALL:REQUEST:"+s.address+":"+item.id+":"+a+":"+n;let request=storage.getItem(k);
+  const k="SIDUO:MALL:REQUEST:"+s.address+":"+item.id+":"+a+":"+n;let request=pilot?pilot.request:storage.getItem(k);
+  if(pilot&&existing.orders.some(o=>o.buyer===s.address&&o.requestId===pilot.request&&!directPendingStates.includes(o.state))){status.textContent="该专项原订单已结束，请勿重复下单。";return;}
   if(U2.test(request??"")&&existing.orders.some(o=>o.buyer===s.address&&o.requestId===request&&!directPendingStates.includes(o.state)))storage.removeItem(k),request=null;
-  if(!U2.test(request??"")){request=crypto.randomUUID();storage.setItem(k,request);if(storage.getItem(k)!==request)throw Error("无法保留原订单请求")}
+  if(!U2.test(request??"")){if(pilot)throw Error("单笔验收指令不一致");request=crypto.randomUUID();storage.setItem(k,request);if(storage.getItem(k)!==request)throw Error("无法保留原订单请求")}
   const preview=await api({op:"preview",listing:item.id,request,asset:a,units:n}),q=preview.quote;
   if(version!==ticket||selector.value!==a||Number(qty.value)!==n)return;
-  if(!q||q.asset!==a||q.units!==n||!/^[1-9]\d*$/.test(q.gross_raw??"")||BigInt(q.gross_raw)>1000000000000000000000n)throw Error("报价不符合单笔金额上限");
+  if(!q||q.asset!==a||q.units!==n||!/^[1-9]\d*$/.test(q.gross_raw??"")||BigInt(q.gross_raw)>1000000000000000000000n||pilot&&!validPilotQuote(pilot,q,a,n))throw Error("报价不符合单笔金额上限");
   status.textContent="正在核对付款钱包余额…";
   const balance=await generalPreOrderBalance(provider,s.address,a,q.gross_raw);
   if(version!==ticket||selector.value!==a||Number(qty.value)!==n||getSession()?.token!==s.token||getSession()?.address!==s.address)return;
@@ -4126,10 +4131,10 @@ async function mountGeneralOffer({host,getSession,item,provider,publishableKey,o
    if(phoneOffer)await phoneOffer.prepare({request,units:n,asset:a});
    if(getSession()?.token!==s.token||getSession()?.address!==s.address||selector.value!==a||Number(qty.value)!==n)throw Error("钱包或选项已变化，请重新核对原单");
    const r=await api({op:"reserve",listing:item.id,request,asset:a,units:n,listing_revision:q.listing_revision,currency_revision:q.currency_revision,unit_raw:q.unit_raw,fee_bps:q.fee_bps});
-   if(!U2.test(r.order?.id??"")||r.order.asset!==a||Number(r.order.units)!==n)throw Error("订单状态待核验");
+   if(!U2.test(r.order?.id??"")||r.order.asset!==a||Number(r.order.units)!==n||pilot&&(r.order.id!==pilot.orderId||r.order.requestId&&r.order.requestId!==pilot.request))throw Error("订单状态待核验");
    phoneOffer?.clear();storage.removeItem(k);checkout({id:r.order.id,actor:s.address,listingId:item.id,request,asset:a,units:n,grossRaw:q.gross_raw});
   }catch(e){status.textContent="原订单创建结果待核验，请点下单并付款继续原订单，勿手动转账。";throw e}
-  finally{selector.disabled=qty.disabled=false}
+  finally{selector.disabled=!!pilot;qty.disabled=false;}
  },status,busy));
 }
 // The server freezes a 20-minute payment deadline and seven-day delivery deadline

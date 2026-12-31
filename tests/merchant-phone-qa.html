@@ -1,0 +1,9 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>SIDUO 商家面额合成验收</title>
+<style>body{font:16px/1.5 sans-serif;background:#0e1828;color:#f2f5ff;margin:12px;max-width:700px}label{display:block}input,textarea,select,button{font:inherit;box-sizing:border-box;max-width:100%;margin:4px; padding:6px}fieldset{margin:8px;min-width:0}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>
+<h1>商家固定面额（仅测试数据）</h1><button id=closed>模拟关闭充值</button><button id=enabled>模拟开放话费</button><div id=host></div><pre id=out></pre>
+<script type=module>
+import{mountSkuEditor}from '../portal/shop/merchant-sku-20261230.mjs';
+const host=document.getElementById('host'),out=document.getElementById('out');let enabled=true;
+async function render(){out.textContent='';await mountSkuEditor({host,alive:()=>true,api:async b=>{if(b.op==='mine')return{standardEnabled:true,rechargeEnabled:enabled,groups:[]};if(b.op==='create'){if(b.payload.kind==='recharge'&&b.payload.targetKind!=='phone')throw Error('INVALID_SKU_GROUP');out.textContent=JSON.stringify(b.payload);return{groupId:b.request,variants:b.payload.variants}}throw Error('UNAVAILABLE')}})}
+document.getElementById('closed').onclick=()=>{enabled=false;void render()};document.getElementById('enabled').onclick=()=>{enabled=true;void render()};void render();
+</script></html>

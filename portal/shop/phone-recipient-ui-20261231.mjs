@@ -7,7 +7,7 @@ export function makePhoneRecipientApi({getSession,provider,publishableKey,fetche
  const checked=async(s)=>{if(!s||!['member','admin'].includes(s.role)||s.expiresAt<=Date.now()||!s.token||!provider?.request)throw Error('SESSION_REQUIRED');
  const [chain,accounts]=await Promise.all([provider.request({method:'eth_chainId'}),provider.request({method:'eth_accounts'})]);
  const n=getSession();if(chain!=='0x38'||String(accounts?.[0]??'').toLowerCase()!==s.address||!n||n.token!==s.token||n.address!==s.address||n.role!==s.role)throw Error('SESSION_REQUIRED')};
- return async b=>{const s=getSession();await checked(s);const r=await fetcher(endpoint,{method:'POST',headers:{apikey:publishableKey,'content-type':'application/json','x-siduo-shop-session':s.token},body:JSON.stringify(b),cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(12000)});let j;try{j=await r.json()}catch{throw Error('UNAVAILABLE')}await checked(s);if(!r.ok)throw Error(messages[j.error]?j.error:'UNAVAILABLE');return j.result;};
+ return async b=>{const s=getSession();await checked(s);const r=await fetcher(endpoint,{method:'POST',headers:{apikey:publishableKey,'content-type':'application/json','x-siduo-shop-session':s.token},body:JSON.stringify(b),cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(b.op==='summary'?4000:12000)});let j;try{j=await r.json()}catch{throw Error('UNAVAILABLE')}await checked(s);if(!r.ok)throw Error(messages[j.error]?j.error:'UNAVAILABLE');return j.result;};
 }
 export async function mountPhoneOffer({host,item,qty,api,alive=()=>host.isConnected}){
  const d=host.ownerDocument,box=el(d,'section'),status=el(d,'p','正在核对充值服务…');box.append(status);host.append(box);

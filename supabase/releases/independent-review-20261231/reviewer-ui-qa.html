@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font:16px sans-serif;margin:12px;max-width:100%}button{font:inherit;max-width:100%;padding:8px}article{border:1px solid #aaa;padding:12px;overflow-wrap:anywhere}label{display:block}</style>
+<div id="host"></div><script type="module">
+import {mountReviewerUi,makeReviewerApi} from './reviewer-ui.mjs';
+const actor='0x'+'a'.repeat(40),buyer='0x'+'1'.repeat(40),seller='0x'+'2'.repeat(40),order='44000000-0000-4000-8000-000000000001',nonce='44000000-0000-4000-8000-000000000002',session='ir1.'+'a'.repeat(64);
+window.methods=[];window.calls=[];window.changed=false;window.badChallenge=false;window.chain='0x38';let done=false,dispose=null,handlers={};
+const msg=e=>['SIDUO 独立交易奖励审核登录 / Independent trade reward review sign-in','Domain: https://siduoprotocol.com','Scope: trade-reward-independent-review-v1','Chain ID: 56','Wallet: '+actor,'Nonce: '+nonce,'Expires (UTC epoch seconds): '+Math.floor(e/1000),'Sign-in only. No transaction, approval, token transfer, allowance, custody or administrator permission.'].join('\n');
+const provider={request:async r=>{methods.push(r);if(r.method==='eth_requestAccounts'||r.method==='eth_accounts')return[actor];if(r.method==='eth_chainId')return chain;if(r.method==='personal_sign')return'0x'+'a'.repeat(130);throw Error('Unexpected wallet method '+r.method)},on:(e,f)=>handlers[e]=f,removeListener:(e,f)=>{if(handlers[e]===f)delete handlers[e]}};
+const entries=[{order_id:order,side:'buyer',wallet:buyer,buyer,seller,asset:'USDT',gross_raw:'100000000000000000000',so_amount:'1',deposit_tx:'0x'+'1'.repeat(64),settlement_tx:'0x'+'2'.repeat(64)}];
+const api=async b=>{calls.push(b);if(b.op==='challenge'){const e=Date.now()+240000;return{nonce,expires_at:new Date(e).toISOString(),message:msg(e)+(badChallenge?' altered':'')}}if(b.op==='signin')return{actor,expires_at:new Date(Date.now()+840000).toISOString(),session};if(b.op==='queue')return{state:'review_only',entries:done?[]:entries,payout_enabled:false};if(b.op==='review'){done=true;return{state:'approved',payout_enabled:false}}if(b.op==='logout')return{state:'logged_out'};throw Error('unexpected')};
+window.reset=()=>{dispose?.();methods=[];calls=[];done=false;dispose=mountReviewerUi({host:document.getElementById('host'),provider,api,confirmUser:()=>true})};
+window.change=()=>handlers.accountsChanged?.([]);
+window.closedApiNoNetwork=async()=>{let n=0;try{await makeReviewerApi({publishableKey:'synthetic',fetcher:async()=>{n++;throw Error('unexpected')}})({op:'challenge'})}catch{}return n===0};
+reset();
+</script>

@@ -36,7 +36,7 @@ export function attachPhoneOrder({host,orderId,viewerRole,api,alive=()=>host.isC
     const provider=el(d,'input'),receipt=el(d,'input');provider.placeholder='实际充值服务商';provider.maxLength=60;receipt.placeholder='真实充值成功凭证号';receipt.maxLength=150;
     const submit=el(d,'button','登记真实充值成功');submit.type='button';submit.onclick=async()=>{if(busy||!alive()||!provider.value.trim()||!receipt.value.trim())return;if(!window.confirm('确认该号码已实际充值成功，并已核对充值面额？请勿再次充值同一订单。'))return;busy=true;submit.disabled=true;
      try{await api({op:'complete',orderId,claimId:x.claimId,provider:provider.value.trim(),receiptRef:receipt.value.trim()});provider.value=receipt.value='';panel.replaceChildren();await onRefresh()}catch(e){note(tell(e))}finally{busy=false}};
-    panel.append(el(d,'p','请先通过实际运营商或充值渠道完成本单，核对成功凭证后再登记。失败请从售后入口处理，不要重复充值。'),provider,receipt,submit);
+    panel.append(el(d,'p','请先通过实际运营商或充值渠道完成本单，核对成功凭证后再登记。若运营商超时或结果未知，请保留原充值流水号并查询原单；未确认成功前不要重充、登记成功或结算。明确失败请从售后入口处理。'),provider,receipt,submit);
    }
   }
  }catch(e){if(alive()&&!panel.hidden)note(tell(e))}finally{busy=false}}

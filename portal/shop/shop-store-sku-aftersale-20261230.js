@@ -89,7 +89,7 @@
  const listingRows=new Map(), listingCatalog=new Map();
  const listingStates={pending:"待审核",approved:"已上架",rejected:"未通过",withdrawn:"已下架"};
  let listingDraftId,skuCatalogEpoch=0;
- const PHONE_PILOT_UI_CLOSED=true; // candidate only; explicit activation required
+ const PHONE_PILOT_UI_CLOSED=false; // private seller setup only; buyer remains unarmed
  let privatePilotPanel=null,privatePilotSession=null;
  function clearPrivatePilot(){privatePilotPanel?.remove();privatePilotPanel=null;privatePilotSession=null;}
  async function mountPrivatePilot(){
@@ -100,9 +100,9 @@
   const getSession=()=>shopSession===active&&wallets.current()===selected&&root.isConnected?active:null;
   const alive=()=>!!getSession()&&active.expiresAt>Date.now();
   const checkWallet=async()=>{const [chain,accounts]=await Promise.all([selected.request({method:"eth_chainId"}),selected.request({method:"eth_accounts"})]);if(!alive()||chain!=="0x38"||String(accounts?.[0]??"").toLowerCase()!==active.address)throw Error("SESSION_REQUIRED");};
-  try{const [p,phone,sku,shop]=await Promise.all([import("./phone-pilot-ui.mjs?v=phone-pilot-closed-20261231"),import("./phone-recipient-ui-20261231.mjs?v=recipient-closed-20261231"),import("./merchant-sku-20261230.mjs?v=phone-recharge-only-20261231"),import("./shop-merchant-aftersale-20261230.mjs?v=phone-pilot-closed-20261231")]);
+  try{const [p,phone,sku,shop]=await Promise.all([import("./phone-pilot-ui.mjs?v=phone-pilot-closed-20261231"),import("./phone-recipient-ui-20261231.mjs?v=private-phone-setup-20261231"),import("./merchant-sku-20261230.mjs?v=phone-recharge-only-20261231"),import("./shop-merchant-aftersale-20261230.mjs?v=phone-pilot-closed-20261231")]);
    if(!alive())return;const openOrders=async()=>{if(!alive())return;memberView="orders";showCurrentView();await refreshFormalOrders(true);};
-   await p.mountPhonePilot({host:root,api:phone.makePhoneRecipientApi({getSession,provider:selected,publishableKey:config.publishableKey}),skuApi:sku.makeSkuApi({getSession,checkWallet,publishableKey:config.publishableKey}),alive,mountOffer:({host,item,onCreated})=>shop.mountGeneralOffer({host,item,getSession,provider:selected,publishableKey:config.publishableKey,onCreated}),onOrder:openOrders,onCreated:async()=>{if(alive())await act("member_dashboard",[],data=>renderDashboard(data,false));}});
+   await p.mountPhonePilot({host:root,api:phone.makePhoneRecipientApi({getSession,provider:selected,publishableKey:config.publishableKey,privatePilotSetup:true}),skuApi:sku.makeSkuApi({getSession,checkWallet,publishableKey:config.publishableKey}),alive,mountOffer:({host,item,onCreated})=>shop.mountGeneralOffer({host,item,getSession,provider:selected,publishableKey:config.publishableKey,onCreated}),onOrder:openOrders,onCreated:async()=>{if(alive())await act("member_dashboard",[],data=>renderDashboard(data,false));}});
   }catch{if(alive())root.replaceChildren();}
  }
  function clearListings(){clearPrivatePilot();skuCatalogEpoch++;clearCatalogPhotoQueue();ownListingIds.clear();merchantRows=null;merchantProductSummary.replaceChildren();listingsReady=false;listingDraftId=undefined;listingRows.clear();listingCatalog.clear();el("listing-panel").hidden=true;for(const id of ["listing-form","listing-rows","listing-catalog","listing-gate-editor"]){const host=el(id);host.replaceChildren();host.emptyRow=null;host.gateRevision=undefined;host.skuKey=undefined;}}

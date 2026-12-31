@@ -70,7 +70,7 @@ export async function mountSkuEditor({host,api,alive,allowedAssets=assets,onCrea
  for(const [value,label,enabled] of [['standard','常规多规格商品',state.standardEnabled],['recharge','充值服务／固定面额',state.rechargeEnabled]])if(enabled){const o=el(d,'option',label);o.value=value;kind.append(o)}
  kind.value=state.standardEnabled?'standard':'recharge';
  const fulfillment=field('商品交付方式','select');for(const [v,t] of [['physical','实物（物流配送）'],['digital','线上服务']]){const o=el(d,'option',t);o.value=v;fulfillment.append(o)}fulfillment.value='digital';
- const serviceBox=el(d,'div'),targetLabel=el(d,'label','充值对象类型'),target=el(d,'select');for(const [v,t] of [['phone','手机号码'],['account','服务账号']]){const o=el(d,'option',t);o.value=v;target.append(o)}target.value='phone';targetLabel.append(target);
+ const serviceBox=el(d,'div'),targetLabel=el(d,'label','充值对象类型'),target=el(d,'select');for(const [v,t] of [['phone','手机号码']]){const o=el(d,'option',t);o.value=v;target.append(o)}target.value='phone';targetLabel.append(target);
  const regionLabel=el(d,'label','适用地区（可选）'),region=el(d,'input'),operatorLabel=el(d,'label','运营商／服务商（可选）'),operator=el(d,'input');region.maxLength=operator.maxLength=40;regionLabel.append(region);operatorLabel.append(operator);serviceBox.append(targetLabel,regionLabel,operatorLabel);form.append(serviceBox);
  const setKind=()=>{const r=kind.value==='recharge';serviceBox.hidden=!r;if(r)fulfillment.value='digital';fulfillment.disabled=r};kind.onchange=setKind;setKind();
  const variantsHost=el(d,'div'),rows=[];form.append(el(d,'p','至少2个、最多8个规格。价格和库存各自独立；每个规格提交原有管理员审核，照片可随后逐个编辑。'),variantsHost);
@@ -90,7 +90,7 @@ export async function mountSkuEditor({host,api,alive,allowedAssets=assets,onCrea
    if(!txt(rawTitle,1,60)||[...rawDesc].length<1||[...rawDesc].length>1200||/[^\P{Cc}\n]/u.test(rawDesc)||labels.some(l=>!txt(l,1,30))||new Set(labels.map(l=>l.toLowerCase())).size!==rows.length||rows.length<2||rows.length>8)throw Error('INVALID_SKU_GROUP');
    const variants=rows.map((r,i)=>{if(!/^(0|[1-9][0-9]{0,5})$/.test(r.stock.value)||Number(r.stock.value)>100000)throw Error('INVALID_SKU_GROUP');const prices=Object.fromEntries(assets.map(a=>[a,allowed.includes(a)&&r.prices[a].value.trim()?parseSkuPrice(r.prices[a].value.trim()):null]));if(!assets.some(a=>prices[a]!==null))throw Error('INVALID_PRICE');return {label:labels[i],stock:Number(r.stock.value),prices}});
    const recharge=kind.value==='recharge',serviceRegion=recharge?region.value.trim():'',provider=recharge?operator.value.trim():'';
-   if(!['standard','recharge'].includes(kind.value)||!['physical','digital'].includes(fulfillment.value)||!txt(serviceRegion,0,40)||!txt(provider,0,40)||recharge&&!['phone','account'].includes(target.value))throw Error('INVALID_SKU_GROUP');
+   if(!['standard','recharge'].includes(kind.value)||!['physical','digital'].includes(fulfillment.value)||!txt(serviceRegion,0,40)||!txt(provider,0,40)||recharge&&target.value!=='phone')throw Error('INVALID_SKU_GROUP');
    payload={title:rawTitle,description:rawDesc,kind:kind.value,fulfillment:recharge?'digital':fulfillment.value,targetKind:recharge?target.value:null,serviceRegion,operator:provider,variants};
   }catch(err){status.textContent=messages[err.message]??'请核对填写内容。';return}
   const serialized=JSON.stringify(payload);if(serialized!==last){request=uuidFactory();last=serialized}

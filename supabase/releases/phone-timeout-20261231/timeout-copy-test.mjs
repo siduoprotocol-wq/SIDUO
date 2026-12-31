@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';import {timeoutCopy} from './timeout-copy.mjs';
+const now=()=>Date.parse('2027-01-01T00:00:00Z'),base={settlementAuthorized:false,automaticPaymentEnabled:false,windowSeconds:172800,dueAt:'2027-01-03T00:00:00Z'};
+let n=0;const check=(x,m)=>{assert.ok(x,m);n++};
+check(timeoutCopy({...base,state:'waiting_for_buyer'},{now}).detail.includes('48小时0分钟'));
+check(timeoutCopy({...base,state:'waiting_for_buyer'},{now}).detail.includes('申请售后'));
+check(timeoutCopy({...base,state:'waiting_for_buyer'},{now,role:'seller'}).detail.includes('请勿再次充值'));
+check(timeoutCopy({...base,state:'timeout_ready_not_settled'},{now}).title.includes('尚未自动付款'));
+check(timeoutCopy({...base,state:'manual_after_sale'},{now}).title.includes('停止'));
+check(timeoutCopy({...base,state:'buyer_confirmed'},{now}).title.includes('已确认'));
+check(timeoutCopy({...base,state:'awaiting_verified_delivery'},{now}).title.includes('等待商家'));
+check(timeoutCopy({...base,state:'no_notice'},{now}).title.includes('未约定'));
+check(timeoutCopy({...base,state:'timeout_paused'},{now}).title.includes('暂停'));
+check(timeoutCopy({...base,state:'terminal'},{now}).title.includes('结束'));
+check(timeoutCopy({...base,state:'waiting_for_buyer',dueAt:'not-valid'},{now}).canShowDeadline===false);
+check(timeoutCopy({...base,state:'waiting_for_buyer',automaticPaymentEnabled:true},{now}).title.includes('待核验'));
+check(timeoutCopy({...base,state:'invented'},{now}).title.includes('待核验'));
+console.log(n,'checks passed');

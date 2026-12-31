@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font:16px sans-serif;margin:12px;max-width:100%}button,input,textarea{font:inherit;max-width:100%;box-sizing:border-box}section{padding:10px;border:1px solid #bbb}label{display:block;margin:8px 0}</style><div id="pilot"></div><div id="evidence"></div>
+<script type="module">
+import {mountPhonePilot} from './phone-pilot-ui.mjs';
+const base={listingId:'00400000-0000-4000-8000-000000000004',asset:'USDT',grossRaw:'3000000000000000000',denomination:'30',serviceRegion:'测试地区',operator:'测试运营商',intakeUntil:new Date(Date.now()+600000).toISOString()},groupId='00400000-0000-4000-8000-000000000010',requestId='00400000-0000-4000-8000-000000000002',orderId='00400000-0000-1000-8000-000000000001';
+window.calls=[];window.opened=[];let attempts=0;
+const $=id=>document.getElementById(id);
+const offers={buyer:{role:'buyer',status:'available',...base,title:'QA airtime',feeBps:500,requestId,orderId},seller:{role:'seller',status:'setup',...base,groupId},consumed:{role:'buyer',status:'consumed',orderId},closed:{role:'buyer',status:'closed'},outside:null};
+window.draw=async which=>{
+ attempts=0;window.calls=[];window.opened=[];
+ await mountPhonePilot({host:$('pilot'),api:async b=>{calls.push(b);return offers[which]},skuApi:async b=>{calls.push(b);if(++attempts===1)throw Error('synthetic response lost');return{groupId,variants:[{listingId:base.listingId}]}},mountOffer:async ({host,item})=>{const e=document.createElement('p');e.textContent='原商城结算入口（只测试 UI） '+item.phonePilot.asset+' '+item.phonePilot.request;host.append(e);window.opened.push(item)},onOrder:o=>window.opened.push(o),onCreated:g=>window.opened.push(g)});
+};
+await window.draw('buyer');
+</script>

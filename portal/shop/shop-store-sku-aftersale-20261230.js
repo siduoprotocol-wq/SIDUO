@@ -994,7 +994,7 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
   const sellerOnly=active.role==="member"&&ownStore&&["store","store-orders"].includes(memberView),overviewOnly=sellerOnly&&memberView==="store";
    const identity=active.role+":"+active.address+":"+(sellerOnly?(overviewOnly?"merchant-overview":"merchant-orders"):"general");if(!force&&identity===generalOrderIdentity&&generalOrderStop)return;
   const serial=++formalSerial;generalOrderIdentity=identity;generalOrderStop?.();generalOrderStop=undefined;host.replaceChildren();status.textContent="正在读取订单…";
-  try{const mod=await import("./shop-merchant-aftersale-20261230.mjs?v=aftersale-20261230");if(serial!==formalSerial||shopSession!==active||wallets.current()!==selected)return;
+  try{const mod=await import("./shop-merchant-aftersale-20261230.mjs?v=recipient-closed-20261231");if(serial!==formalSerial||shopSession!==active||wallets.current()!==selected)return;
    const orders=node("div"),legacy=node("details"),legacyBody=node("div");legacy.append(node("summary","历史旧版订单（仅查询）"),legacyBody);host.replaceChildren(orders,...(sellerOnly?[]:[legacy]));status.textContent="";
    generalOrderStop=mod.mountGeneralOrders({host:orders,getSession:()=>serial===formalSerial&&wallets.current()===selected?shopSession:null,provider:selected,publishableKey:config.publishableKey,sellerOnly,overviewOnly});
     if(sellerOnly)return;
@@ -1003,7 +1003,7 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
  }
  function attachOffer(card,item){
    const host=node("div"),active=shopSession,selected=wallets?.current();const open=button("查看购买报价",async()=>{
-    try{if(!active||shopSession!==active||!selected||wallets.current()!==selected||!card.isConnected)return;const mod=await import("./shop-merchant-aftersale-20261230.mjs?v=aftersale-20261230");
+    try{if(!active||shopSession!==active||!selected||wallets.current()!==selected||!card.isConnected)return;const mod=await import("./shop-merchant-aftersale-20261230.mjs?v=recipient-closed-20261231");
      await mod.mountGeneralOffer({host,getSession:()=>shopSession===active&&wallets.current()===selected&&card.isConnected?shopSession:null,item,provider:selected,publishableKey:config.publishableKey,onCreated:async()=>{if(shopSession!==active)return;if(storeRoute){await switchStoreRoute(null,"orders");}else{memberView="orders";showCurrentView();await refreshFormalOrders(true);}note("订单已创建，请核对订单信息。");el("formal-order-heading").scrollIntoView({block:"start"});}});
     }catch(e){host.textContent=String(e?.message??"报价暂不可用。");}
    });card.append(open,node("p","消费积分仅用于选择性抵扣，无积分也可用钱包全额支付。"),host);

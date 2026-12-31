@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {validSkuPayload,createSkuHandler} from '../supabase/releases/phone-recipient-20261231/merchant-sku-edge/handler.mjs';
+const phone={title:'QA phone',description:'QA',kind:'recharge',fulfillment:'digital',targetKind:'phone',serviceRegion:'QA',operator:'QA',variants:['30','40','50'].map((label,i)=>({label,stock:i+1,prices:{SO:'1000000000000000000',USDT:null,USDC:null}}))};
+const standard={...phone,kind:'standard',targetKind:null,serviceRegion:'',operator:''};
+assert.equal(validSkuPayload(phone),true);
+assert.equal(validSkuPayload({...phone,targetKind:'account'}),false);
+assert.equal(validSkuPayload({...phone,fulfillment:'physical'}),false);
+assert.equal(validSkuPayload(standard),true);
+let calls=0;const h=createSkuHandler({origin:'https://qa.example',verify:async()=>({actor:'0x'+'1'.repeat(40)}),rpc:async()=>{calls++;return{data:null}},readBalance:async()=>{throw Error('unexpected')}});
+const r=await h(new Request('https://qa.example',{method:'POST',headers:{origin:'https://qa.example','content-type':'application/json','x-siduo-shop-session':'synthetic'},body:JSON.stringify({op:'create',request:'a0000000-0000-4000-8000-000000000001',payload:{...phone,targetKind:'account'}})}));
+assert.equal(r.status,400);assert.equal(calls,0);
+console.log('PASS 6 phone-only scope assertions; no RPC for account creation');

@@ -4165,9 +4165,11 @@ function mountGeneralOrders({host,getSession,provider,publishableKey,fetcher=fet
  async function refresh(){if(!current())return;if(refreshing){refreshAgain=true;return;}refreshing=true;const s=current(),status=generalText(doc,"p","正在核对订单…");host.replaceChildren(status);
  try{
   if(!s)return;
+  const recipientSummaryPromise=recipientApi({op:"summary"}).catch(()=>[]);
   const admin=s.role==="admin",g=admin?await api({op:"list"}):await api({op:"status"}),normalList=admin?g.orders:(await api({op:"orders"})).orders,active=["intake","settlement"].includes(g.phase);
-  const recipientIds=new Set();try{const v=await recipientApi({op:"summary"});if(Array.isArray(v))for(const row of v)if(row.kind==="recharge"&&U2.test(row.orderId))recipientIds.add(row.orderId);}catch{}
+  const recipientIds=new Set();
   let mixedList=[],mixedComplete=!MIXED_UI_READY;if(MIXED_UI_READY)try{const r=await mixedApi({op:admin?"list":"orders"});if(Array.isArray(r.orders)){mixedList=r.orders.map(o=>({...o,id:o.orderId}));mixedComplete=true}}catch{}
+   const recipientSummary=await recipientSummaryPromise;if(Array.isArray(recipientSummary))for(const row of recipientSummary)if(row.kind==="recharge"&&U2.test(row.orderId))recipientIds.add(row.orderId);
    let list=Array.isArray(normalList)?[...normalList,...mixedList]:normalList;
    let merchant=null;const visibleCards=[];
    if(sellerOnly){if(admin||!current()||!Array.isArray(list))throw Error("销售订单暂不可用");merchant=await import("./merchant-center-20261230.mjs?v=merchant-center-20261230");if(!current())return;list=merchant.merchantOrders(list,s.address);}

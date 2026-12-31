@@ -63,7 +63,7 @@ export function createMixedWalletClient({provider,getSession,memberApi,storage=l
  async reconcile(id,k){session();return reconcile(id,k,get(id,k));}
  };
 }
-export function createMixedOfferController({getSession,item,api,storage=localStorage,newId=()=>crypto.randomUUID()}){
+export function createMixedOfferController({getSession,item,api,storage=localStorage,newId=()=>crypto.randomUUID(),beforeReserve}){
  const active=getSession(),actor=norm(active?.address),key='siduo:mixed-request:v4:'+actor+':'+item.id;
  const session=()=>{const s=getSession();must(s?.token===active?.token&&norm(s.address)===actor,'登录状态已变化');return s};
  let last=null;
@@ -79,13 +79,14 @@ export function createMixedOfferController({getSession,item,api,storage=localSto
  // reserve is invoked only after member sees and confirms exact gross/credit/wallet split.
  async reserve(){session();let p=last;try{p=p??JSON.parse(storage.getItem(key)??'null')}catch{}
   must(p&&U.test(p.request)&&raw.test(p.grossRaw)&&raw.test(p.walletRaw)&&raw.test(p.creditRaw),'先核对报价');
-  storage.setItem(key,JSON.stringify({...p,submitted:true}));
+  if(!p.submitted&&beforeReserve){await beforeReserve(p);session();}
+  last={...p,submitted:true};storage.setItem(key,JSON.stringify(last));
   const r=await api({op:'reserve',listing:item.id,request:p.request,units:p.units,credit_raw:p.creditRaw,expected_gross:p.grossRaw,expected_wallet:p.walletRaw});session();
   must(U.test(r?.orderId)&&['registration_pending','existing'].includes(r.status),'原订单待核验，请勿重复下单');
-  storage.setItem(key,JSON.stringify({...p,submitted:true,orderId:r.orderId}));return r;
+  last={...p,submitted:true,orderId:r.orderId};storage.setItem(key,JSON.stringify(last));return r;
  },
  resume(){try{return JSON.parse(storage.getItem(key)??'null')}catch{return null}},
- clearVerifiedTerminal(order){const p=this.resume();if(p?.orderId===order?.orderId&&['settled','expired','refunded','cancelled'].includes(order.state))storage.removeItem(key)}
+ clearVerifiedTerminal(order){const p=this.resume();if(p?.orderId===order?.orderId&&['settled','expired','refunded','cancelled'].includes(order.state)){last=null;storage.removeItem(key)}}
  };
 }
 export function createMixedAdminWalletClient({provider,getSession,reviewerApi,storage=localStorage}){
@@ -110,8 +111,8 @@ export function createMixedAdminWalletClient({provider,getSession,reviewerApi,st
 }
 const text=(doc,tag,v)=>{const e=doc.createElement(tag);e.textContent=v;return e};
 const splitRows=(doc,p)=>{let e=doc.createElement('div');for(const [k,v] of [['商品原价',p.grossRaw],['消费额度抵扣',p.creditRaw],['实际钱包应付',p.walletRaw]])e.append(text(doc,'p',k+' '+formatAmount(v)+' SO'));return e};
-export async function attachMixedCreditOption({host,assetSelector,qtyInput,item,getSession,api,provider,storage=localStorage,confirmUser=window.confirm,checkBalance=async()=>({enough:true}),statusOverride}){
- const ctl=createMixedOfferController({getSession,item,api,storage}),doc=host.ownerDocument;
+export async function attachMixedCreditOption({host,assetSelector,qtyInput,item,getSession,api,provider,storage=localStorage,confirmUser=window.confirm,checkBalance=async()=>({enough:true}),statusOverride,beforeReserve}){
+ const ctl=createMixedOfferController({getSession,item,api,storage,beforeReserve}),doc=host.ownerDocument;
  let status;try{status=statusOverride??await ctl.status()}catch{return null}
  if(!host.isConnected)return null;
  if(status?.status!=='available'||status.intakeAvailable!==true||!raw.test(status.creditAvailableRaw??'')||BigInt(status.creditAvailableRaw)<=0n)return null;
@@ -159,7 +160,7 @@ export async function attachMixedCreditOption({host,assetSelector,qtyInput,item,
 }
 const stateLabel={reserved:'正在核验付款合约',awaiting_payment:'待付款',paid:'等待商家交付',delivered:'待确认收货',received:'待管理员审核',reviewed:'钱包款待结算',credit_due:'钱包款已结算，平台补贴待核验',settled:'已结算',refund_requested:'退款待核验',refund_reviewed:'退款处理中',refunded:'已退款并恢复额度',expired:'已过期关闭（未付款 · 无需Gas）',cancelled:'已取消'};
 export function formatBeijingTime(value){const d=new Date(value);return Number.isNaN(d.getTime())?'时间待核验':new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(d)+'（北京时间）'}
-export function renderMixedOrderCard({doc,order,memberWallet,adminWallet,api,onRefresh=()=>{},confirmUser=window.confirm}){
+export function renderMixedOrderCard({doc,order,memberWallet,adminWallet,api,rechargeOrder=false,onRefresh=()=>{},confirmUser=window.confirm}){
  must(order.mode==='mixed_v4'&&U.test(order.orderId)&&Object.hasOwn(stateLabel,order.state),'订单待核验');
  const card=doc.createElement('section');card.className='card';
  card.append(text(doc,'h4','SO · '+order.orderId.slice(0,8)),text(doc,'p',formatBeijingTime(order.createdAt)),text(doc,'p',stateLabel[order.state]),splitRows(doc,order));
@@ -169,7 +170,8 @@ export function renderMixedOrderCard({doc,order,memberWallet,adminWallet,api,onR
   if(Number(order.payUntil)<=Math.floor(Date.now()/1000))card.append(text(doc,'p','系统将核验未付款状态并免Gas关闭，请勿继续付款。'));
   else button('继续安全付款',()=>memberWallet.act(order.orderId,'pay',p=>confirmUser((p.status==='approve_exact'?'仅授权本单':'确认实际付款')+' '+formatAmount(p.walletRaw)+' SO？')));
  }
- if(order.role==='seller'&&order.state==='paid'){const input=doc.createElement('input');if(order.fulfillment!=='digital'){input.placeholder='物流单号';card.append(input)}
+ if(order.role==='seller'&&order.state==='paid'&&rechargeOrder)card.append(text(doc,'p','话费充值请使用本单专用交付入口。'));
+ else if(order.role==='seller'&&order.state==='paid'){const input=doc.createElement('input');if(order.fulfillment!=='digital'){input.placeholder='物流单号';card.append(input)}
   button('登记实际交付',async()=>{if(!confirmUser('确认实际交付？'))return null;return api({op:'delivery',order:order.orderId,tracking:order.fulfillment==='digital'?null:input.value.trim()})});}
  if(order.role==='buyer'&&order.state==='delivered')button('确认收到商品或服务',()=>memberWallet.act(order.orderId,'accept',()=>confirmUser('确认已经实际收到？')));
  if(order.role==='buyer'&&['paid','delivered'].includes(order.state))button('申请原单退款',()=>memberWallet.act(order.orderId,'refund',()=>confirmUser('仅退回原实际钱包付款，并恢复使用的额度，确认申请？')));

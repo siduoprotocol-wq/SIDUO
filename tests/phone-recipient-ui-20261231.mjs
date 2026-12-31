@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {createMixedOfferController} from '../portal/shop/mixed-member-wallet-ui-v4.mjs';
+import {mountPhoneOffer,makePhoneRecipientApi} from '../portal/shop/phone-recipient-ui-20261231.mjs';
+let n=0;const ck=(p,msg)=>{assert.ok(p,msg);n++};
+const id='a0000000-0000-4000-8000-000000000001',req='a0000000-0000-4000-8000-000000000002',actor='0x'+'1'.repeat(40),s={role:'member',token:'synthetic',address:actor,expiresAt:Date.now()+60000};
+let active=s;const storage=new Map();storage.getItem=storage.get.bind(storage);storage.setItem=storage.set.bind(storage);storage.removeItem=storage.delete.bind(storage);
+let events=[],deny=true;
+const api=async b=>{events.push(b.op);if(b.op==='preview')return{status:'preview',grossRaw:'100',creditRaw:'30',walletRaw:'70'};return{orderId:id,status:'registration_pending'}};
+const ctl=createMixedOfferController({getSession:()=>active,item:{id},api,storage,newId:()=>req,beforeReserve:async p=>{events.push('recipient');ck(p.request===req&&p.units===1,'same request');if(deny)throw Error('blocked')}});
+await ctl.quote({units:1,creditRaw:'30'});await assert.rejects(()=>ctl.reserve());n++;ck(events.join(',')==='preview,recipient','recipient failure prevents reserve');ck(!ctl.resume().submitted,'not marked submitted');
+deny=false;await ctl.reserve();ck(events.slice(-2).join(',')==='recipient,reserve','recipient before payment reservation');ck(ctl.resume().submitted&&ctl.resume().orderId===id,'same order stored');
+await ctl.reserve();ck(events.at(-1)==='reserve'&&events.filter(x=>x==='recipient').length===2,'resume does not create new recipient');
+let calls=0;const ordinary=createMixedOfferController({getSession:()=>active,item:{id:'ordinary'},api,storage,newId:()=>req});await ordinary.quote({units:1,creditRaw:'30'});await ordinary.reserve();ck(ordinary.resume().submitted,'original no hook preserved');
+class Node{constructor(tag,doc){this.tag=tag;this.ownerDocument=doc;this.children=[];this.isConnected=true;this.value=''}append(...c){this.children.push(...c)}replaceChildren(...c){this.children=c}}
+const doc={createElement(t){return new Node(t,doc)}},host=new Node('div',doc),qty=new Node('input',doc);
+const t={kind:'recharge',ready:true,listingId:id,listingRevision:'1',groupRevision:'1',label:'30',targetKind:'phone',serviceRegion:'synthetic',operator:'carrier'};
+let payload;const pApi=async b=>{if(b.op==='requirements')return t;payload=b;return{status:'prepared'}};
+const f=await mountPhoneOffer({host,item:{id},qty,api:pApi});ck(qty.value==='1'&&qty.readOnly&&qty.max==='1','fixed denomination qty');
+const input=host.children[0].children[1].children[0];await assert.rejects(()=>f.prepare({request:req,units:1,asset:'USDT'}));n++;
+input.value='+19999999999';await f.prepare({request:req,units:1,asset:'USDT'});ck(payload.phone===input.value&&payload.requestId===req&&payload.listingId===id,'exact same request and SKU');f.clear();ck(input.value==='','clear phone');
+const closed=await mountPhoneOffer({host:new Node('div',doc),item:{id},qty:new Node('input',doc),api:async()=>({...t,ready:false})});ck(closed===null,'closed feature no checkout');
+const provider={request:async b=>b.method==='eth_chainId'?'0x38':[actor]};
+const recipient=makePhoneRecipientApi({getSession:()=>active,provider,publishableKey:'synthetic-public',fetcher:async(_u,opt)=>{calls++;ck(opt.cache==='no-store'&&opt.credentials==='omit'&&opt.redirect==='error','private fetch');return new Response(JSON.stringify({result:{status:'prepared'}}),{status:200})}});
+await recipient({op:'requirements',listingId:id});ck(calls===1,'one authenticated request');
+active={...s,address:'0x'+'2'.repeat(40)};await assert.rejects(()=>recipient({op:'requirements',listingId:id}));n++;ck(calls===1,'wallet mismatch no fetch');
+console.log('PASS',n,'frontend workflow checks');

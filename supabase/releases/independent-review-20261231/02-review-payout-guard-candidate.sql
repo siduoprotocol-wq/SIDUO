@@ -54,7 +54,7 @@ END $$;
 CREATE FUNCTION siduo_independent_reward_review_v1.payout_proof_ok(oid uuid, side_arg text, reviewer_arg text, reviewed_at_arg timestamptz) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO pg_catalog AS $$
  SELECT EXISTS(SELECT 1 FROM siduo_independent_reward_review_v1.proof p JOIN siduo_independent_reward_review_v1.identity i ON i.wallet=p.reviewer
- WHERE p.order_id=oid AND p.side=side_arg AND p.decision='approved' AND p.reviewer=reviewer_arg AND p.reviewed_at=reviewed_at_arg AND i.enabled AND siduo_independent_reward_review_v1.role_isolated(i.wallet))
+ WHERE p.order_id=oid AND p.side=side_arg AND p.decision='approved' AND p.reviewer=reviewer_arg AND p.reviewed_at=reviewed_at_arg AND i.enabled AND siduo_independent_reward_review_v1.role_isolated(i.wallet) AND EXISTS(SELECT 1 FROM siduo_independent_reward_review_v1.gate g WHERE g.singleton AND g.login_enabled))
 $$;
 
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA siduo_independent_reward_review_v1 FROM PUBLIC,anon,authenticated,service_role;

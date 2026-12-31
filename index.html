@@ -6,6 +6,15 @@
 <meta name="description" content="SIDUO is building a global Web3 digital ecosystem connecting wallet-based membership, community participation and digital commerce.">
 <title>SIDUO — Global Web3 Digital Ecosystem</title>
 <link rel="canonical" href="https://siduoprotocol.com/">
+<link rel="alternate" hreflang="en" href="https://siduoprotocol.com/">
+<link rel="alternate" hreflang="zh-CN" href="https://siduoprotocol.com/zh/">
+<link rel="alternate" hreflang="x-default" href="https://siduoprotocol.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SIDUO">
+<meta property="og:title" content="SIDUO — Membership and digital commerce">
+<meta property="og:description" content="Explore wallet-based membership, real digital services and member stores. Membership is invitation-based and subject to approval.">
+<meta property="og:url" content="https://siduoprotocol.com/">
+<meta name="twitter:card" content="summary">
 <style>
 :root{--bg:#090a0d;--panel:#12151b;--panel2:#171b23;--gold:#d6b66b;--gold2:#f0d99c;--text:#f5f3ee;--muted:#a8a9b0;--line:#2b3039;--blue:#8dbbff}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#292319 0%,#101116 36%,var(--bg) 72%);color:var(--text);font:16px/1.65 Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -52,13 +61,46 @@ footer{border-top:1px solid var(--line);padding:30px 0 46px;color:var(--muted);f
   .stat{padding:16px}
   .nav{height:66px}
 }
+
+/* Mobile-first discovery and onboarding */
+html{scroll-padding-top:92px}
+.nav-actions{display:flex;align-items:center;gap:8px}
+.mobile-menu{display:none}
+.join-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;counter-reset:join}
+.join-grid .card{counter-increment:join;position:relative}
+.join-grid .card::before{content:"0" counter(join);display:block;color:var(--gold);letter-spacing:.12em;font-size:13px;margin-bottom:12px;font-weight:800}
+.join-help{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:16px;flex-wrap:wrap}
+.join-help p{color:var(--muted);margin:0;max-width:720px}
+.join-help .btn{white-space:normal}
+.lang{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;min-height:42px}
+.mobile-menu summary{list-style:none;cursor:pointer;background:#171b23;border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-weight:650;min-height:42px;display:flex;align-items:center;gap:6px}
+.mobile-menu summary::-webkit-details-marker{display:none}
+.mobile-menu summary:focus-visible{outline:2px solid var(--gold2);outline-offset:3px}
+.mobile-menu nav{position:absolute;top:100%;left:0;right:0;background:#12151b;border-bottom:1px solid var(--line);box-shadow:0 14px 30px #0007;padding:12px 24px;display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:70vh;overflow:auto}
+.mobile-menu nav a{display:block;padding:12px;color:var(--text);border-radius:10px;background:#171b23}
+.mobile-menu nav a:first-child{color:#17130b;background:var(--gold2);font-weight:700}
+@media(max-width:1180px){.links{display:none}.mobile-menu{display:block}.nav{height:66px;gap:10px}}
+@media(max-width:760px){.wrap{padding:0 18px}.join-grid{grid-template-columns:1fr;gap:10px}.hero{padding:54px 0 46px}.hero p{font-size:16px}.hero .actions{gap:8px}.hero .btn{padding:11px 15px}.mark{width:36px;height:36px}.brand{gap:8px;letter-spacing:.08em}.nav-actions{gap:6px}.lang,.mobile-menu summary{padding:7px 10px}.mobile-menu nav{padding:10px 18px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <header><div class="wrap nav">
   <a class="brand" href="#top"><span class="mark">SO</span><span>SIDUO</span></a>
-  <nav class="links"><a href="#about" data-en="About" data-zh="项目介绍">About</a><a href="#status" data-en="Ecosystem" data-zh="生态服务">Ecosystem</a><a href="#token" data-en="Token" data-zh="代币信息">Token</a><a href="#resources" data-en="Resources" data-zh="项目资源">Resources</a><a href="#community" data-en="Community" data-zh="社区">Community</a><a class="member-link" href="./portal/member/" data-en="Member Center" data-zh="会员中心">Member Center</a></nav>
-  <button class="lang" id="langBtn" type="button">中文</button>
+  <nav class="links"><a href="#about" data-en="About" data-zh="项目介绍">About</a><a href="#join" data-en="How to join" data-zh="如何加入">How to join</a><a href="#status" data-en="Ecosystem" data-zh="生态服务">Ecosystem</a><a href="#token" data-en="Token" data-zh="代币信息">Token</a><a href="#resources" data-en="Resources" data-zh="项目资源">Resources</a><a href="#community" data-en="Community" data-zh="社区">Community</a><a class="member-link" href="/portal/member/" data-en="Member Center" data-zh="会员中心">Member Center</a></nav>
+  <div class="nav-actions">
+    <a class="lang" id="langBtn" href="/zh/" lang="zh-CN" hreflang="zh-CN">中文</a>
+    <details class="mobile-menu"><summary><span data-en="Menu" data-zh="菜单">Menu</span><span aria-hidden="true">☰</span></summary>
+      <nav aria-label="Mobile navigation">
+        <a href="/portal/member/" data-en="Member center" data-zh="会员中心">Member center</a>
+        <a href="#join" data-en="How to join" data-zh="如何加入">How to join</a>
+        <a href="#status" data-en="Services" data-zh="生态服务">Services</a>
+        <a href="#about" data-en="About" data-zh="项目介绍">About</a>
+        <a href="#token" data-en="SO token" data-zh="代币信息">SO token</a>
+        <a href="#resources" data-en="Resources" data-zh="项目资源">Resources</a>
+        <a href="#community" data-en="Community" data-zh="社区频道">Community</a>
+      </nav></details>
+  </div>
 </div></header>
 <main id="top">
 <div class="wrap hero">
@@ -67,10 +109,21 @@ footer{border-top:1px solid var(--line);padding:30px 0 46px;color:var(--muted);f
   <h2 class="hero-title" data-en="One wallet. One ecosystem." data-zh="一个钱包，连接数字生态。">One wallet. One ecosystem.</h2>
   <p data-en="Connect your wallet to explore membership, community participation, SO assets and member commerce. Built around verified on-chain information and practical digital services." data-zh="以钱包为入口，连接会员服务、社区参与、SO 数字资产与会员商城。让链上信息可核验，让数字服务更便捷。">Connect your wallet to explore membership, community participation, SO assets and member commerce. Built around verified on-chain information and practical digital services.</p>
   <div class="actions">
-    <a class="btn primary" href="./portal/member/" data-en="Enter Member Center" data-zh="进入会员中心">Enter Member Center</a>
-    <a class="btn secondary" href="#resources" data-en="Explore on-chain information" data-zh="查看链上信息">Explore on-chain information</a>
+    <a class="btn primary" href="/portal/member/" data-en="Enter Member Center" data-zh="进入会员中心">Enter Member Center</a>
+    <a class="btn secondary" href="#join" data-en="How to join" data-zh="如何加入">How to join</a>
+    <a class="btn secondary" href="#status" data-en="Explore services" data-zh="探索生态服务">Explore services</a>
   </div>
 </div>
+
+<section id="join"><div class="wrap">
+  <div class="section-head"><small data-en="Getting started" data-zh="新用户指南">Getting started</small><h2 data-en="Your first three steps" data-zh="三步开启会员体验">Your first three steps</h2><p data-en="SIDUO is in invitation-based operation. A valid invitation and an approved registration are required for membership." data-zh="SIDUO 目前采用邀请制运营。会员注册需有效邀请，并通过审核。">SIDUO is in invitation-based operation. A valid invitation and an approved registration are required for membership.</p></div>
+  <div class="join-grid">
+    <article class="card"><h3 data-en="Get an invitation" data-zh="获取邀请">Get an invitation</h3><p data-en="Ask an eligible member for an invitation link. If you have no invitation, contact our official channel for guidance." data-zh="请向符合资格的会员获取邀请链接。没有邀请时，可通过官方渠道咨询加入方式。">Ask an eligible member for an invitation link. If you have no invitation, contact our official channel for guidance.</p></article>
+    <article class="card"><h3 data-en="Connect your wallet" data-zh="连接钱包">Connect your wallet</h3><p data-en="Open the invitation link, choose a supported wallet and follow the registration instructions. Download wallets only from official sources." data-zh="打开邀请链接，选择支持的钱包并按提示注册。钱包请从官方来源下载。">Open the invitation link, choose a supported wallet and follow the registration instructions. Download wallets only from official sources.</p></article>
+    <article class="card"><h3 data-en="Start after approval" data-zh="审核通过后使用">Start after approval</h3><p data-en="Sign in to the member center to explore available member services and the marketplace. Never share a wallet recovery phrase or private key." data-zh="审核通过后登录会员中心，体验已开放的服务及商城。请勿向任何人提供钱包助记词或私钥。">Sign in to the member center to explore available member services and the marketplace. Never share a wallet recovery phrase or private key.</p></article>
+  </div>
+  <div class="join-help"><p data-en="No invitation yet? View the official community channels or contact the project team." data-zh="还没有邀请？通过官方社区频道或项目联系邮箱了解加入方式。">No invitation yet? View the official community channels or contact the project team.</p><a class="btn secondary" href="#community" data-en="Official channels →" data-zh="官方社区 →">Official channels →</a></div>
+</div></section>
 
 <section id="about"><div class="wrap">
   <div class="section-head"><small data-en="01 / Ecosystem" data-zh="01 / 生态概览">01 / Ecosystem</small><h2 data-en="A connected digital experience" data-zh="连接数字生活">A connected digital experience</h2>
@@ -84,9 +137,9 @@ footer{border-top:1px solid var(--line);padding:30px 0 46px;color:var(--muted);f
 <section id="status"><div class="wrap">
   <div class="section-head"><small data-en="02 / Services" data-zh="02 / 生态服务">02 / Services</small><h2 data-en="Explore the SIDUO ecosystem" data-zh="探索 SIDUO 生态">Explore the SIDUO ecosystem</h2><p data-en="Current service availability. Check the member center and marketplace for the payment options and terms of your order." data-zh="当前服务状态。具体订单的可用支付方式及交易条款，请以会员中心及商城显示为准。">Current service availability. Check the member center and marketplace for the payment options and terms of your order.</p></div>
   <div class="grid">
-    <article class="card"><span class="pill"><span data-en="Available" data-zh="已开放">Available</span></span><h3 data-en="Member center" data-zh="会员中心">Member center</h3><p data-en="Wallet login, invitations, membership registration and review, asset balance and official announcements." data-zh="钱包登录、会员邀请、注册审核、资产余额与官方公告。">Wallet login, invitations, membership registration and review, asset balance and official announcements.</p><a class="status-link" href="./portal/member/" data-en="Open member center →" data-zh="进入会员中心 →">Open member center →</a></article>
-    <article class="card"><span class="pill"><span data-en="Limited route" data-zh="指定通道已开放">Limited route</span></span><h3 data-en="SO member recharge" data-zh="会员 SO 充值">SO member recharge</h3><p data-en="The current live recharge route is USDT on BNB Smart Chain. Submit an order, pay through the supported route, and receive SO automatically after payment verification and administrator approval. Other recharge routes are not yet open." data-zh="当前正式充值通道为 BNB Smart Chain 网络 USDT。会员提交订单并通过指定通道付款，经付款核验和管理员审核后自动发放 SO。其他充值通道尚未开放。">The current live recharge route is USDT on BNB Smart Chain. Submit an order, pay through the supported route, and receive SO automatically after payment verification and administrator approval. Other recharge routes are not yet open.</p><a class="status-link" href="./portal/member/" data-en="View current recharge options →" data-zh="查看当前充值方式 →">View current recharge options →</a></article>
-    <article class="card"><span class="pill"><span data-en="Available" data-zh="已开放">Available</span></span><h3 data-en="Member marketplace" data-zh="会员商城">Member marketplace</h3><p data-en="Browse approved products and explore member stores. Eligible members can apply to open their own store." data-zh="浏览已审核商品及会员店铺，符合条件的会员可申请开店。">Browse approved products and explore member stores. Eligible members can apply to open their own store.</p><a class="status-link" href="./portal/shop/" data-en="Visit member marketplace →" data-zh="进入会员商城 →">Visit member marketplace →</a></article>
+    <article class="card"><span class="pill"><span data-en="Available" data-zh="已开放">Available</span></span><h3 data-en="Member center" data-zh="会员中心">Member center</h3><p data-en="Wallet login, invitations, membership registration and review, asset balance and official announcements." data-zh="钱包登录、会员邀请、注册审核、资产余额与官方公告。">Wallet login, invitations, membership registration and review, asset balance and official announcements.</p><a class="status-link" href="/portal/member/" data-en="Open member center →" data-zh="进入会员中心 →">Open member center →</a></article>
+    <article class="card"><span class="pill"><span data-en="Limited route" data-zh="指定通道已开放">Limited route</span></span><h3 data-en="SO member recharge" data-zh="会员 SO 充值">SO member recharge</h3><p data-en="The current live recharge route is USDT on BNB Smart Chain. Submit an order, pay through the supported route, and receive SO automatically after payment verification and administrator approval. Other recharge routes are not yet open." data-zh="当前正式充值通道为 BNB Smart Chain 网络 USDT。会员提交订单并通过指定通道付款，经付款核验和管理员审核后自动发放 SO。其他充值通道尚未开放。">The current live recharge route is USDT on BNB Smart Chain. Submit an order, pay through the supported route, and receive SO automatically after payment verification and administrator approval. Other recharge routes are not yet open.</p><a class="status-link" href="/portal/member/" data-en="View current recharge options →" data-zh="查看当前充值方式 →">View current recharge options →</a></article>
+    <article class="card"><span class="pill"><span data-en="Available" data-zh="已开放">Available</span></span><h3 data-en="Member marketplace" data-zh="会员商城">Member marketplace</h3><p data-en="Browse approved products and explore member stores. Eligible members can apply to open their own store." data-zh="浏览已审核商品及会员店铺，符合条件的会员可申请开店。">Browse approved products and explore member stores. Eligible members can apply to open their own store.</p><a class="status-link" href="/portal/shop/" data-en="Visit member marketplace →" data-zh="进入会员商城 →">Visit member marketplace →</a></article>
     <article class="card"><span class="pill"><span data-en="Payments available" data-zh="支付通道已开放">Payments available</span></span><h3 data-en="Marketplace transactions" data-zh="商城交易服务">Marketplace transactions</h3><p data-en="Eligible marketplace orders support SO, USDT and USDC on BNB Smart Chain. Small-value payment and settlement tests have been completed; live orders remain subject to product availability, payment verification, delivery and settlement checks. Follow the order status for service and support information." data-zh="符合条件的商城订单支持 BNB Smart Chain 网络 SO、USDT、USDC 支付，已完成小额支付与结算验收。正式订单仍须符合商品库存、付款核验、交付及结算条件，请在订单中查看进度及相关服务信息。">Eligible marketplace orders support SO, USDT and USDC on BNB Smart Chain. Small-value payment and settlement tests have been completed; live orders remain subject to product availability, payment verification, delivery and settlement checks. Follow the order status for service and support information.</p></article>
   </div>
 </div></section>
@@ -105,9 +158,9 @@ footer{border-top:1px solid var(--line);padding:30px 0 46px;color:var(--muted);f
     <div class="resource"><div><b data-en="BNB Smart Chain contract" data-zh="BNB Smart Chain 主网合约">BNB Smart Chain contract</b><div class="address">0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f</div></div><a href="https://bscscan.com/address/0x0cd87a7812ea5E9B87A4B9fb7aA516D509673E3f" target="_blank" rel="noopener">BscScan ↗</a></div>
     
    
-    <div class="resource"><div><b data-en="Public Transparency" data-zh="公开透明页">Public Transparency</b><span data-en="Read-only project information · no wallet required" data-zh="只读项目信息，无需钱包">Read-only project information · no wallet required</span></div><a href="./transparency/" data-en="Open transparency page" data-zh="查看透明页">Open transparency page</a></div>
+    <div class="resource"><div><b data-en="Public Transparency" data-zh="公开透明页">Public Transparency</b><span data-en="Read-only project information · no wallet required" data-zh="只读项目信息，无需钱包">Read-only project information · no wallet required</span></div><a href="/transparency/" data-en="Open transparency page" data-zh="查看透明页">Open transparency page</a></div>
     <div class="resource"><div><b data-en="Project source repository" data-zh="项目代码仓库">Project source repository</b><span data-en="Documentation and source materials" data-zh="项目文档与源码资料">Documentation and source materials</span></div><a href="https://github.com/siduoprotocol-wq/SIDUO" target="_blank" rel="noopener">GitHub ↗</a></div>
-    <div class="resource"><div><b data-en="Whitepaper (PDF)" data-zh="白皮书（PDF）">Whitepaper (PDF)</b><span data-en="Bilingual project document" data-zh="中英文双语项目文档">Bilingual project document</span></div><a href="./SIDUO_SO_Whitepaper_Official_Bilingual_v1.1_Final.pdf">PDF ↗</a></div>
+    <div class="resource"><div><b data-en="Whitepaper (PDF)" data-zh="白皮书（PDF）">Whitepaper (PDF)</b><span data-en="Bilingual project document" data-zh="中英文双语项目文档">Bilingual project document</span></div><a href="/SIDUO_SO_Whitepaper_Official_Bilingual_v1.1_Final.pdf">PDF ↗</a></div>
   </div>
 </div></section>
 
@@ -124,9 +177,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 46px;color:var(--muted);f
 </main>
 <footer><div class="wrap foot"><div>© <span id="year"></span> SIDUO. <span data-en="Community-driven. Transparent by design." data-zh="社区驱动，透明为本。">Community-driven. Transparent by design.</span></div><div data-en="Project information and member services. No investment advice or promise of returns." data-zh="项目信息与会员服务。不构成投资建议或收益承诺。">Project information and member services. No investment advice or promise of returns.</div><div><span data-en="Official contact:" data-zh="官方联系邮箱：">Official contact:</span> <a href="mailto:siduoprotocol@gmail.com">siduoprotocol@gmail.com</a></div></div></footer>
 <script>
-const btn=document.getElementById('langBtn');let lang='en';
-function setLang(next){lang=next;document.documentElement.lang=next==='zh'?'zh-CN':'en';document.querySelectorAll('[data-en]').forEach(el=>{el.textContent=el.dataset[next]||el.textContent});btn.textContent=next==='en'?'中文':'English'}
-btn.addEventListener('click',()=>setLang(lang==='en'?'zh':'en'));
+document.querySelectorAll('.mobile-menu nav a').forEach(link=>link.addEventListener('click',()=>{link.closest('details').open=false}));
 document.getElementById('year').textContent=new Date().getFullYear();
 </script>
 </body></html>

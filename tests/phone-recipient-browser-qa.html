@@ -1,0 +1,39 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
+<title>SIDUO 话费充值 · 隔离浏览器验收</title>
+<style>body{font:16px/1.5 sans-serif;background:#0e1828;color:#f0f4fa;margin:18px;max-width:700px}button,input,select{font:inherit;padding:8px;margin:5px;max-width:100%;box-sizing:border-box}section{padding:12px;border:1px solid #476080;border-radius:10px;margin:12px 0}h1{font-size:24px}#message{color:#ffda88}label{display:block}#evidence{white-space:pre-wrap}</style>
+<h1>SIDUO 话费充值（合成数据，非实际付款）</h1><p>无钱包签名、真实号码、链上付款或正式接口。测试买家选面额、币种，填写号码，再测试商家领取与交付。</p>
+<label>面额 <select id=denom><option>30</option><option>40</option><option>50</option></select></label>
+<label>支付币种 <select id=asset><option>SO</option><option>USDT</option><option>USDC</option></select></label>
+<label>购买数量 <input id=qty type=number value=1></label>
+<label><input id=credits type=checkbox>测试 SO 自选积分抵扣</label>
+<div id=offer></div><button id=reserve type=button>模拟下单</button><button id=paid type=button>模拟付款核验</button><button id=refund type=button>模拟申请退款</button><button id=reset type=button>重置新合成订单</button>
+<p id=message role=status></p><section id=buyer><h2>买家订单</h2></section><section id=seller><h2>卖家订单</h2></section><section id=admin><h2>独立管理员订单</h2></section>
+<button id=accept type=button>模拟买家确认实际收到</button><button id=settle type=button>模拟审核结算</button>
+<pre id=evidence></pre>
+<script type=module>
+import {mountPhoneOffer,attachPhoneOrder} from '../portal/shop/phone-recipient-ui-20261231.mjs';
+import {createMixedOfferController} from '../portal/shop/mixed-member-wallet-ui-v4.mjs';
+const $=id=>document.getElementById(id),id='a0000000-0000-4000-8000-000000000001',order='a0000000-0000-4000-8000-000000000002',claim='a0000000-0000-4000-8000-000000000003',group='a0000000-0000-4000-8000-000000000004';let req,terms,prepared,paid=false,refund=false,terminal=false,delivered=false,accepted=false,claimed=false,proof,flow,events=[];
+let actor={role:'member',address:'0x'+'1'.repeat(40),token:'SYNTHETIC',expiresAt:Date.now()+600000};const mem=new Map(),storage={getItem:k=>mem.get(k),setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k)};
+const log=x=>{events.push(x);$('evidence').textContent=events.join('\n')},message=x=>$('message').textContent=x;
+function fake(role){return async b=>{
+ if(b.op==='requirements')return terms;
+ if(b.op==='prepare'){if(role!=='buyer'||b.qty!==1||b.listingId!==id||b.listingRevision!==terms.listingRevision||b.groupRevision!==terms.groupRevision)throw Error('RECIPIENT_TERMS_CHANGED');if(prepared&&prepared.requestId!==b.requestId)throw Error('RECIPIENT_CONFLICT');prepared={...b};log('prepare '+b.asset+' '+terms.label+' request '+b.requestId.slice(-6));return{status:'prepared'}}
+ if(!prepared||b.orderId!==order)throw Error('DENIED');
+ if(b.op==='claim'){if(role!=='seller'||!paid||refund||terminal||delivered)throw Error('DENIED');const previous=claimed;claimed=true;log(previous?'existing claim':'first claim');return{status:previous?'existing_claim':'claimed',claimId:claim}}
+ if(b.op==='complete'){if(role!=='seller'||!claimed||!paid||refund||terminal||b.claimId!==claim)throw Error('DENIED');if(delivered)return{status:'existing'};delivered=true;proof={provider:b.provider,receiptRef:b.receiptRef};log('synthetic service declared');return{status:'declared'}}
+ if(b.op==='read'){const x={orderId:order,kind:'recharge',mode:flow,role:role==='admin'?'reviewer':role,paid,refund,terminal,delivered,terms,fulfillmentState:delivered?'completed':claimed?'claimed':'unclaimed'};if(!terminal&&(role==='buyer'||role==='admin'&&paid||role==='seller'&&paid&&claimed&&!refund&&!delivered))x.phone=prepared.phone;if(role==='seller'&&claimed)x.claimId=claim;if(delivered&&!terminal)x.proof=proof;return x}
+ throw Error('UNAVAILABLE')};}
+let offer;
+async function renderOffer(){terms={kind:'recharge',ready:true,listingId:id,listingRevision:'1',groupId:group,groupRevision:'1',label:$('denom').value,targetKind:'phone',title:'合成话费',serviceRegion:'QA',operator:'测试运营商'};$('offer').replaceChildren();offer=await mountPhoneOffer({host:$('offer'),item:{id},qty:$('qty'),api:fake('buyer')})}
+function renderOrders(){for(const role of ['buyer','seller','admin']){$(role).replaceChildren(Object.assign(document.createElement('h2'),{textContent:({buyer:'买家订单',seller:'卖家订单',admin:'独立管理员订单'})[role]}));if(prepared)attachPhoneOrder({host:$(role),orderId:order,viewerRole:role,api:fake(role),onRefresh:renderOrders});}}
+function reset(){req=crypto.randomUUID();prepared=proof=null;paid=refund=terminal=delivered=claimed=accepted=false;mem.clear();events=[];$('evidence').textContent='';$('asset').disabled=$('denom').disabled=$('credits').disabled=false;$('credits').checked=false;message('新合成订单');renderOrders();void renderOffer()}
+$('denom').onchange=()=>void renderOffer();
+$('reserve').onclick=async()=>{try{if(prepared){message('原单已绑定，禁止重复创建');return}const a=$('asset').value;flow=$('credits').checked&&a==='SO'?'mixed':'ordinary';
+if(flow==='mixed'){const mixedApi=async b=>{if(b.op==='preview')return{status:'preview',grossRaw:String(Number(terms.label)),creditRaw:'1',walletRaw:String(Number(terms.label)-1)};if(b.op==='reserve'){if(prepared?.requestId!==b.request)throw Error('not bound');log('mixed reserve after prepare');return{status:'registration_pending',orderId:order}};throw Error('invalid')};const c=createMixedOfferController({getSession:()=>actor,item:{id},api:mixedApi,storage,newId:()=>req,beforeReserve:p=>offer.prepare({request:p.request,units:p.units,asset:'SO'})});await c.quote({units:1,creditRaw:'1'});await c.reserve()}
+else{await offer.prepare({request:req,units:1,asset:a});log('ordinary reserve after prepare')}
+offer.clear();$('asset').disabled=$('denom').disabled=$('credits').disabled=true;message('合成订单已创建');renderOrders()}catch(e){message(String(e.message))}};
+$('paid').onclick=()=>{if(prepared&&!terminal&&!refund){paid=true;log('synthetic payment verified');renderOrders();message('合成付款已核验')}};
+$('refund').onclick=()=>{if(prepared&&!terminal&&!accepted){refund=true;log('synthetic refund requested');renderOrders();message('模拟退款申请，不会付款')}};$('accept').onclick=()=>{if(delivered&&!refund&&!terminal){accepted=true;log('synthetic buyer accepted');message('合成收货确认')}};$('settle').onclick=()=>{if(accepted&&!refund&&!terminal){terminal=true;log('synthetic terminal settlement');renderOrders();message('合成结算；号码及凭证隐藏')}};$('reset').onclick=reset;
+reset();
+</script></html>

@@ -1,5 +1,5 @@
 import {validatePilotPin,validPilotQuote} from "./phone-pilot-ui.mjs?v=phone-pilot-closed-20261231";
-import {makePhoneRecipientApi,mountPhoneOffer,attachPhoneOrder} from "./phone-recipient-ui-20261231.mjs?v=recipient-closed-20261231";
+import {makePhoneRecipientApi,mountPhoneOffer,attachPhoneOrder} from "./phone-recipient-ui-20261231.mjs?v=private-phone-one-20270101";
 import {makeAfterSaleApi,mountAfterSale,mountAfterSaleQueue} from "./after-sale-20261230.mjs?v=aftersale-20261230";
 import {renderPilotOrder} from "./mixed-pilot-ui-v4.mjs?v=fixed-pilot-8f17";
 import {createMixedBrowserApi,attachMixedCreditOption,mountMixedDirectCheckout,createMixedWalletClient,createMixedAdminWalletClient,renderMixedOrderCard} from "./mixed-member-wallet-ui-v4.mjs?v=recipient-closed-20261231";
@@ -4082,7 +4082,7 @@ async function mountGeneralOffer({host,getSession,item,provider,publishableKey,o
  selector.onchange=qty.oninput=update;update();if(pilot){qty.readOnly=true;qty.max="1";selector.disabled=true;}
  const phoneOnly=item.skuKind==="recharge";
  let phoneOffer=null;
- if(phoneOnly){phoneOffer=await mountPhoneOffer({host,item,qty,api:makePhoneRecipientApi({getSession,provider,publishableKey,fetcher}),alive:()=>host.isConnected&&!!getSession()});if(!phoneOffer)return;}
+ if(phoneOnly){if(!pilot)return;phoneOffer=await mountPhoneOffer({host,item,qty,api:makePhoneRecipientApi({getSession,provider,publishableKey,fetcher,privatePilotCheckout:true}),alive:()=>host.isConnected&&!!getSession()});if(!phoneOffer)return;}
  const mixedApi=createMixedBrowserApi({getSession,role:"member",publishableKey,fetcher});
  let mixedOption=null,mixedStatus=null;
  if(!pilot&&MIXED_UI_READY&&supported.includes("SO"))void (async()=>{try{mixedStatus=await mixedApi({op:"status"});if(mixedStatus?.status==="available"&&mixedStatus.general===true&&mixedStatus.intakeAvailable===true&&host.isConnected)mixedOption=await attachMixedCreditOption({host,assetSelector:selector,qtyInput:qty,item,getSession,api:mixedApi,provider,storage,statusOverride:mixedStatus,beforeReserve:phoneOffer?async p=>phoneOffer.prepare({request:p.request,units:p.units,asset:"SO"}):undefined,checkBalance:raw=>generalPreOrderBalance(provider,getSession().address,"SO",raw)})}catch{}})();
@@ -4165,7 +4165,7 @@ function mountGeneralOrders({host,getSession,provider,publishableKey,fetcher=fet
  const doc=host.ownerDocument,busy={value:false},initial=getSession();let closed=false,refreshing=false,refreshAgain=false;
  const current=()=>!closed&&getSession()?.token===initial?.token&&getSession()?.address===initial?.address?getSession():null;
  const api=generalApi(current,initial?.role,publishableKey,fetcher),mixedApi=createMixedBrowserApi({getSession:current,role:initial?.role,publishableKey,fetcher});
- const recipientApi=makePhoneRecipientApi({getSession:current,provider,publishableKey,fetcher});
+ const recipientApi=makePhoneRecipientApi({getSession:current,provider,publishableKey,fetcher,privatePilotOrders:true});
  const afterApi=makeAfterSaleApi({getSession:current,publishableKey,fetcher,checkWallet:async()=>{const s=current();if(!s||!provider?.request)throw Error("SESSION_REQUIRED");const [chain,accounts]=await Promise.all([provider.request({method:"eth_chainId"}),provider.request({method:"eth_accounts"})]);if(chain!=="0x38"||String(accounts?.[0]??"").toLowerCase()!==s.address||!current())throw Error("SESSION_REQUIRED");}});
  async function refresh(){if(!current())return;if(refreshing){refreshAgain=true;return;}refreshing=true;const s=current(),status=generalText(doc,"p","正在核对订单…");host.replaceChildren(status);
  try{

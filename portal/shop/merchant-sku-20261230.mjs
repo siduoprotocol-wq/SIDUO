@@ -58,30 +58,39 @@ export function renderSkuGroupCard({document:d,row,buildCard,priceText=()=>''}){
 }
 const messages={SKU_MODE_CLOSED:'该商品类型暂未开放，请稍后再试。',INVALID_SKU_GROUP:'请核对规格名称、售价、库存和服务资料。',SKU_REQUEST_CONFLICT:'该提交编号已用于其他商品，请刷新后核对。',LISTING_SO_LOW:'钱包 SO 余额低于商品上架门槛。',LISTING_GATE_CHANGED:'上架门槛刚更新，请刷新后再提交。',LISTING_CHAIN_UNAVAILABLE:'暂时无法核对钱包余额，请稍后再试。',LISTING_CURRENCY_NOT_ALLOWED:'该币种暂不可用于商品上架。',SESSION_REQUIRED:'会员登录已失效，请重新登录。',INVALID_PRICE:'请填写有效的正数售价（最多18位小数，单价最多100万）。'};
 export async function mountSkuEditor({host,api,alive,allowedAssets=assets,onCreated=()=>{},uuidFactory=()=>crypto.randomUUID()}){
- const d=host.ownerDocument,section=el(d,'section'),status=el(d,'p','正在读取多规格商品…');status.setAttribute('role','status');section.className='card sku-editor';section.append(el(d,'h3','多规格／固定面额商品'),status);host.replaceChildren(section);
+ const d=host.ownerDocument,section=el(d,'section'),status=el(d,'p','正在读取多规格商品…');status.setAttribute('role','status');section.className='card sku-editor';section.append(el(d,'h3','多规格商品与充值服务'),status);host.replaceChildren(section);
  let state;try{state=await api({op:'mine'});if(!alive())return;if(!state||typeof state.standardEnabled!=='boolean'||typeof state.rechargeEnabled!=='boolean'||!Array.isArray(state.groups))throw Error('UNAVAILABLE')}catch(e){if(alive())status.textContent=messages[e.message]??'多规格商品暂未读取；普通商品管理照常。';return}
  status.textContent='';
  for(const g of state.groups){if(typeof g.title==='string'&&Array.isArray(g.variants))section.append(el(d,'p',g.title+'：'+g.variants.map(x=>x.label+' ('+({pending:'待审核',approved:'已审核',rejected:'未通过',withdrawn:'已撤回'}[x.status]??'未知')+')').join('、')))}
  if(!state.standardEnabled&&!state.rechargeEnabled){section.append(el(d,'p','多规格及充值商品暂未开放；单规格商品继续使用原有上架功能。'));return}
  const form=el(d,'form');form.className='listing-form';
  const field=(label,tag,max)=>{const wrap=el(d,'label',label),input=el(d,tag);if(max)input.maxLength=max;wrap.append(input);form.append(wrap);return input};
- const title=field('商品统一名称','input',60),description=field('商品介绍','textarea',1200);title.required=description.required=true;
- const kind=field('商品类别','select');
- for(const [value,label,enabled] of [['standard','常规多规格商品',state.standardEnabled],['recharge','充值服务／固定面额',state.rechargeEnabled]])if(enabled){const o=el(d,'option',label);o.value=value;kind.append(o)}
+ const kind=field('1. 选择商品类型','select');
+ for(const [value,label,enabled] of [['standard','普通商品（多个规格）',state.standardEnabled],['recharge','充值服务（多个面额）',state.rechargeEnabled]])if(enabled){const o=el(d,'option',label);o.value=value;kind.append(o)}
  kind.value=state.standardEnabled?'standard':'recharge';
+ const title=field('2. 商品名称','input',60),description=field('商品介绍','textarea',1200);title.required=description.required=true;
  const fulfillment=field('商品交付方式','select');for(const [v,t] of [['physical','实物（物流配送）'],['digital','线上服务']]){const o=el(d,'option',t);o.value=v;fulfillment.append(o)}fulfillment.value='digital';
- const serviceBox=el(d,'div'),targetLabel=el(d,'label','充值对象类型'),target=el(d,'select');for(const [v,t] of [['phone','手机号码']]){const o=el(d,'option',t);o.value=v;target.append(o)}target.value='phone';targetLabel.append(target);
- const regionLabel=el(d,'label','适用地区（可选）'),region=el(d,'input'),operatorLabel=el(d,'label','运营商／服务商（可选）'),operator=el(d,'input');region.maxLength=operator.maxLength=40;regionLabel.append(region);operatorLabel.append(operator);serviceBox.append(targetLabel,regionLabel,operatorLabel);form.append(serviceBox);
- const setKind=()=>{const r=kind.value==='recharge';serviceBox.hidden=!r;if(r)fulfillment.value='digital';fulfillment.disabled=r};kind.onchange=setKind;setKind();
- const variantsHost=el(d,'div'),rows=[];form.append(el(d,'p','至少2个、最多8个规格。价格和库存各自独立；每个规格提交原有管理员审核，照片可随后逐个编辑。'),variantsHost);
- const allowed=assets.filter(a=>allowedAssets.includes(a)),add=el(d,'button','新增规格'),submit=el(d,'button','创建规格并提交审核');add.type='button';submit.type='submit';
- const updateButtons=()=>{add.disabled=rows.length>=8;for(const r of rows)r.remove.disabled=rows.length<=2};
- const addRow=()=>{if(rows.length>=8)return;const row=el(d,'fieldset');row.className='sku-variant-draft';row.append(el(d,'legend','规格／面额'));
-  const label=el(d,'input'),ll=el(d,'label','规格名称（例：红色 / 30元）');label.maxLength=30;label.required=true;ll.append(label);row.append(ll);
-  const prices={};for(const a of assets){const l=el(d,'label',a+' 单件售价（不接受此币种可留空）'),p=el(d,'input');p.inputMode='decimal';p.maxLength=27;p.disabled=!allowed.includes(a);l.append(p);row.append(l);prices[a]=p}
-  const stock=el(d,'input'),sl=el(d,'label','可售库存（件／份）');stock.type='number';stock.min='0';stock.max='100000';stock.step='1';stock.value='0';stock.required=true;sl.append(stock);row.append(sl);
-  const remove=el(d,'button','移除此规格');remove.type='button';const holder={row,label,prices,stock,remove};remove.onclick=()=>{if(rows.length<=2)return;rows.splice(rows.indexOf(holder),1);row.remove();updateButtons()};row.append(remove);variantsHost.append(row);rows.push(holder);updateButtons();
- };add.onclick=addRow;addRow();addRow();form.append(add,submit);section.append(form);
+ const serviceBox=el(d,'div');serviceBox.className='sku-service-fields';
+ const targetLabel=el(d,'label','买家需要填写什么？'),target=el(d,'select');for(const [v,t] of [['phone','充值手机号']]){const o=el(d,'option',t);o.value=v;target.append(o)}target.value='phone';targetLabel.append(target);
+ const regionLabel=el(d,'label','充值地区（选填）'),region=el(d,'input'),operatorLabel=el(d,'label','运营商（选填）'),operator=el(d,'input');region.maxLength=operator.maxLength=40;region.placeholder='例如：中国大陆';operator.placeholder='例如：中国电信';regionLabel.append(region);operatorLabel.append(operator);serviceBox.append(targetLabel,regionLabel,operatorLabel,el(d,'p','买家付款核验后，商家通过自己的渠道办理充值并提交交付凭证。'));form.append(serviceBox);
+ const variantsHost=el(d,'div'),rows=[],variantHeading=el(d,'h4'),variantHint=el(d,'p');variantsHost.className='sku-variant-list';variantHint.className='sku-editor-hint';form.append(variantHeading,variantHint,variantsHost);
+ const allowed=assets.filter(a=>allowedAssets.includes(a)),add=el(d,'button'),submit=el(d,'button','提交商品审核');add.type='button';submit.type='submit';
+ const updateButtons=()=>{add.disabled=rows.length>=8;for(const [i,r] of rows.entries()){r.legend.textContent=(kind.value==='recharge'?'充值面额 ':'商品规格 ')+(i+1);r.remove.disabled=rows.length<=2}};
+ const setKind=()=>{const r=kind.value==='recharge';serviceBox.hidden=!r;if(r)fulfillment.value='digital';fulfillment.disabled=r;fulfillment.parentNode.hidden=r;
+  title.placeholder=r?'例如：中国电信话费充值':'例如：T恤';description.placeholder=r?'说明支持地区、办理方式和注意事项':'介绍商品、规格和交付方式';
+  variantHeading.textContent=r?'3. 设置充值面额及售价':'3. 设置商品规格及售价';
+  variantHint.textContent=r?'例如面额30元、50元。面额是买家实际收到的金额，不是付款价格。每个面额填写至少一种币种的实际售价及可办理份数（2–8个面额）。':'例如红色、蓝色。每个规格填写至少一种币种的售价及库存（2–8个规格）。只有一种规格的普通商品，请使用原有普通上架入口。';
+  add.textContent=r?'+ 添加充值面额':'+ 添加商品规格';
+  for(const row of rows){row.labelText.textContent=r?'充值面额（买家实际收到）':'规格名称';row.label.placeholder=r?'例如：30元':'例如：红色';row.stockText.textContent=r?'可办理份数':'可售库存（件／份）';row.remove.textContent=r?'移除此面额':'移除此规格'}
+  updateButtons();
+ };kind.onchange=setKind;
+ const addRow=()=>{if(rows.length>=8)return;const row=el(d,'fieldset');row.className='sku-variant-draft';const legend=el(d,'legend');row.append(legend);
+  const label=el(d,'input'),ll=el(d,'label'),labelText=el(d,'span');label.maxLength=30;label.required=true;ll.append(labelText,label);row.append(ll);
+  const prices={},priceBox=el(d,'div');priceBox.className='sku-price-grid';row.append(el(d,'p','买家付款售价（不接受的币种留空）'));
+  for(const a of assets){const l=el(d,'label',a+' 售价'),p=el(d,'input');p.inputMode='decimal';p.maxLength=27;p.disabled=!allowed.includes(a);p.placeholder=p.disabled?'未开放':'填写售价';l.append(p);priceBox.append(l);prices[a]=p}row.append(priceBox);
+  const stock=el(d,'input'),sl=el(d,'label'),stockText=el(d,'span');stock.type='number';stock.min='0';stock.max='100000';stock.step='1';stock.value='0';stock.required=true;sl.append(stockText,stock);row.append(sl);
+  const remove=el(d,'button');remove.type='button';const holder={row,legend,label,labelText,prices,stock,stockText,remove};remove.onclick=()=>{if(rows.length<=2)return;rows.splice(rows.indexOf(holder),1);row.remove();updateButtons()};row.append(remove);variantsHost.append(row);rows.push(holder);setKind();
+ };add.onclick=addRow;addRow();addRow();form.append(add,el(d,'p','每个面额或规格分别提交审核；照片、售价和库存可在商品管理中修改。'),submit);section.append(form);
  let busy=false,done=false,last=null,request=null;
  form.onsubmit=async e=>{e.preventDefault();if(busy||done||!alive())return;
   let payload;

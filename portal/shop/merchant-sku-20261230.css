@@ -6,3 +6,15 @@
 .sku-variant-draft label{display:grid;gap:.2rem}
 .sku-editor .listing-form{display:grid;gap:.55rem;min-width:0}
 .sku-editor [hidden]{display:none!important}
+
+.sku-editor h4{margin:.5rem 0 0;color:var(--gold,#f4d698);font-size:1.05rem}
+.sku-editor .sku-editor-hint{margin:0 0 .45rem;line-height:1.6}
+.sku-editor .sku-variant-list{display:grid;gap:.75rem;min-width:0}
+.sku-editor .sku-variant-draft{padding:1rem;gap:.8rem}
+.sku-editor .sku-variant-draft legend{padding:0 .4rem;font-weight:700;color:var(--gold,#f4d698)}
+.sku-editor .sku-variant-draft p{margin:.1rem 0}
+.sku-editor .sku-price-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}
+.sku-editor .sku-price-grid label,.sku-editor .sku-price-grid input{min-width:0;width:100%;box-sizing:border-box}
+.sku-editor .sku-service-fields{display:grid;gap:.5rem}
+.sku-editor .sku-service-fields p{margin:.3rem 0;line-height:1.5}
+@media(max-width:600px){.sku-editor .sku-price-grid{grid-template-columns:1fr}.sku-editor .sku-variant-draft{padding:.75rem}}

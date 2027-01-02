@@ -112,13 +112,20 @@ export function createMixedAdminWalletClient({provider,getSession,reviewerApi,st
 const text=(doc,tag,v)=>{const e=doc.createElement(tag);e.textContent=v;return e};
 const splitRows=(doc,p)=>{let e=doc.createElement('div');for(const [k,v] of [['商品原价',p.grossRaw],['消费额度抵扣',p.creditRaw],['实际钱包应付',p.walletRaw]])e.append(text(doc,'p',k+' '+formatAmount(v)+' SO'));return e};
 export async function attachMixedCreditOption({host,assetSelector,qtyInput,item,getSession,api,provider,storage=localStorage,confirmUser=window.confirm,checkBalance=async()=>({enough:true}),statusOverride,beforeReserve}){
- const ctl=createMixedOfferController({getSession,item,api,storage,beforeReserve}),doc=host.ownerDocument;
+ const initial=getSession(),ctl=createMixedOfferController({getSession,item,api,storage,beforeReserve}),doc=host.ownerDocument;
+ const alive=()=>!!initial?.token&&host.isConnected&&getSession()?.token===initial.token&&norm(getSession()?.address)===norm(initial.address)&&(!initial.expiresAt||initial.expiresAt>Date.now());
  let status;try{status=statusOverride??await ctl.status()}catch{return null}
- if(!host.isConnected)return null;
+ if(!alive())return null;
  if(status?.status!=='available'||status.intakeAvailable!==true||!raw.test(status.creditAvailableRaw??'')||BigInt(status.creditAvailableRaw)<=0n)return null;
  const block=doc.createElement('div'),check=doc.createElement('input'),amount=doc.createElement('input'),label=doc.createElement('label'),limitText=text(doc,'p',''),note=text(doc,'p',''),preview=doc.createElement('div');
  check.type='checkbox';amount.type='text';amount.inputMode='decimal';amount.value='';label.append(check,text(doc,'span','使用消费额度'));block.append(label,text(doc,'p','打开时积分余额 '+formatAmount(status.creditAvailableRaw)+' SO'),limitText,amount,note,preview,text(doc,'p','抵扣额度为实时核验结果，未锁定预算；最终以正式订单核验为准。'));host.append(block);
- let latest=null,seq=0;
+ let latest=null,seq=0,pendingTimer=null;
+ const validSelection=()=>assetSelector.value==='SO'&&Number.isSafeInteger(Number(qtyInput.value))&&Number(qtyInput.value)>=1&&Number(qtyInput.value)<=100;
+ const stopTimer=()=>{if(pendingTimer!==null){clearTimeout(pendingTimer);pendingTimer=null;}};
+ function invalidate(message='核对本单最高抵扣…'){
+  ++seq;latest=null;preview.replaceChildren();limitText.textContent=message;
+  if(!check.checked)check.disabled=true;
+ }
  function renderEstimate(){
   preview.replaceChildren();
   if(block.hidden||!check.checked||!latest)return;
@@ -127,24 +134,30 @@ export async function attachMixedCreditOption({host,assetSelector,qtyInput,item,
   }catch(e){note.textContent=String(e?.message??'请核对抵扣额度');}
  }
  async function refreshLimit(resetAmount){
-  const units=Number(qtyInput.value),ticket=++seq,actor=getSession()?.address;
-  latest=null;preview.replaceChildren();limitText.textContent='核对本单最高抵扣…';
-  if(!check.checked)check.disabled=true;
-  if(assetSelector.value!=='SO'||!Number.isInteger(units)||units<1||units>100){limitText.textContent='请选择 SO 和有效件数。';return null}
+  stopTimer();invalidate();
+  const units=Number(qtyInput.value),ticket=seq;
+  if(!alive()||!validSelection()){limitText.textContent='请选择 SO 和有效件数。';return null}
   try{
    const v=await api({op:'listing_credit',listing:item.id,units});
-   if(ticket!==seq||!host.isConnected||getSession()?.address!==actor||assetSelector.value!=='SO'||Number(qtyInput.value)!==units)return null;
+   if(ticket!==seq||!alive()||assetSelector.value!=='SO'||Number(qtyInput.value)!==units)return null;
    if(v?.eligible!==true){limitText.textContent='本商品或数量暂不可抵扣。';note.textContent=check.checked?'请取消勾选才能按全额付款。':'';check.disabled=!check.checked;return null}
    must(v.listingId===item.id&&v.units===units&&raw.test(v.grossRaw)&&raw.test(v.maxCreditRaw)&&raw.test(v.walletAtMaxRaw)&&BigInt(v.maxCreditRaw)>0n&&BigInt(v.walletAtMaxRaw)>0n&&BigInt(v.grossRaw)===BigInt(v.maxCreditRaw)+BigInt(v.walletAtMaxRaw),'最高抵扣额度待核验');
    must((v.ratioBps===null||Number.isInteger(v.ratioBps)&&v.ratioBps>=0&&v.ratioBps<=10000)&&BigInt(v.maxCreditRaw)<=100n*10n**18n&&BigInt(v.grossRaw)<=1000n*10n**18n&&(v.ratioBps===null||BigInt(v.maxCreditRaw)<=BigInt(v.grossRaw)*BigInt(v.ratioBps)/10000n),'抵扣比例待核验');
    latest=v;check.disabled=false;
    limitText.textContent=(v.ratioBps===null?'按当前额度与预算上限':'单笔最高抵扣比例 '+v.ratioBps/100+'%')+'；本单最多抵扣 '+formatAmount(v.maxCreditRaw)+' SO';
    if(resetAmount||!amount.value)amount.value=formatAmount(v.maxCreditRaw);renderEstimate();return v;
-  }catch(e){if(ticket===seq){limitText.textContent='本单抵扣额度暂未核验。';note.textContent=check.checked?'请稍后重试或取消勾选。':'';check.disabled=!check.checked;}return null}
+  }catch(e){if(ticket===seq&&alive()){limitText.textContent='本单抵扣额度暂未核验。';note.textContent=check.checked?'请稍后重试或取消勾选。':'';check.disabled=!check.checked;}return null}
  }
- const update=()=>{block.hidden=assetSelector.value!=='SO';amount.hidden=!check.checked;void refreshLimit(true)};
- assetSelector.addEventListener('change',update);qtyInput.addEventListener('input',update);amount.addEventListener('input',renderEstimate);
- check.onchange=()=>{amount.hidden=!check.checked;note.textContent='';renderEstimate();if(check.checked&&!latest)void refreshLimit(true)};
+ // Only the final valid quantity is queried when a phone keyboard emits rapid input.
+ // A checkout always cancels this display timer and performs its own fresh server check.
+ const update=(defer)=>{stopTimer();block.hidden=assetSelector.value!=='SO';amount.hidden=!check.checked;
+  invalidate(validSelection()?'核对本单最高抵扣…':'请选择 SO 和有效件数。');
+  if(!alive()||!validSelection())return;
+  if(defer)pendingTimer=setTimeout(()=>{pendingTimer=null;if(alive())void refreshLimit(true)},300);
+  else void refreshLimit(true);
+ };
+ assetSelector.addEventListener('change',()=>update(false));qtyInput.addEventListener('input',()=>update(true));amount.addEventListener('input',renderEstimate);
+ check.onchange=()=>{amount.hidden=!check.checked;note.textContent='';renderEstimate();if(check.checked&&!latest&&pendingTimer===null)void refreshLimit(true)};
  block.hidden=assetSelector.value!=='SO';amount.hidden=true;await refreshLimit(true);
  return {selected:()=>!block.hidden&&check.checked,async checkout(){
   if(!this.selected())return null;

@@ -581,6 +581,24 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
   }
   details.append(panel);card.append(details);
   const session=shopSession,selected=wallets?.current(),start=version;
+  if(canPurchase&&!storeRoute){
+   const storeStatus=node("p","");storeStatus.setAttribute("role","status");
+   const enterStore=button("进入商家店铺",async()=>{
+    if(!current()||storeRoute)return;
+    enterStore.disabled=true;storeStatus.textContent="";
+    try{
+     const res=await fetch(config.endpoint+"/functions/v1/wallet-guest-catalog",{method:"POST",cache:"no-store",credentials:"omit",redirect:"error",signal:AbortSignal.timeout(5000),headers:{"Content-Type":"application/json",apikey:config.publishableKey},body:JSON.stringify({op:"member_store_lookup",session:session.token,listing:item.id})});
+     if(!current())return;
+     if(!res.ok)throw Error("STORE_LOOKUP");
+     const data=(await res.json())?.result;if(!current()||!data)throw Error("STORE_LOOKUP");
+     if(data.store===null){storeStatus.textContent="该商家暂未开放独立店铺。";return;}
+     if(typeof data.store!=="string"||! /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(data.store))throw Error("STORE_LOOKUP");
+     await switchStoreRoute(data.store,"catalog");
+    }catch{if(current())storeStatus.textContent="暂时无法打开店铺，请稍后再试。";}
+    finally{if(current())enterStore.disabled=false;}
+   });
+   enterStore.className="catalog-store-entry";panel.prepend(enterStore,storeStatus);
+  }
   let state="idle";
   function current(){return card.isConnected&&version===start&&shopSession===session&&session?.role==="member"&&session.expiresAt>Date.now()&&selected&&wallets?.current()===selected&&!adminMode;}
   const setCoverMessage=message=>{cover.replaceChildren(placeholder);placeholder.textContent=message;};
@@ -881,7 +899,7 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
     const a=node("a","预览我的独立店铺");a.href=url.href;
     a.onclick=e=>{if(!ordinaryNavigation(e)||!validMemberNavigation())return;e.preventDefault();void switchStoreRoute(data.mine.id,"catalog");};
     const actions=node("div");actions.className="merchant-actions";
-    const copy=button("复制店铺链接",async()=>{try{await navigator.clipboard.writeText(url.href);note("店铺链接已复制，可分享给已审核会员。");}catch{note("可打开店铺后复制浏览器地址。");}});
+    const copy=button("复制店铺链接",async()=>{try{await navigator.clipboard.writeText(url.href);note("店铺链接已复制，游客也可浏览公开商品。");}catch{note("可打开店铺后复制浏览器地址。");}});
     const refresh=button("刷新经营数据",async()=>{await act("member_dashboard",[],d=>renderDashboard(d,false));if(shopSession?.role==="member"&&ownStore&&memberView==="store")await refreshFormalOrders(true);});
     if(data.mine.operating_status==="eligible")actions.append(a,copy,refresh);else actions.append(a,refresh);host.append(node("h3",data.mine.name),actions);
     const eligibility=node("div");eligibility.className="card";

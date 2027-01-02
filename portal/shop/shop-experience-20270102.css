@@ -202,3 +202,6 @@ main.shop-experience-active .shop-wallet-disclosure{display:none!important}
 main.shop-experience-login-required .roles :is(label[for="walletPicker"],#walletPicker,#own-shop,#member-orders,#member-favorites){display:none!important}
 main.shop-experience-login-required .roles .row{display:block}
 main.shop-experience-login-required .roles #member{display:block;width:100%;background:#f5de9c;color:#253147;border-color:#d8b66c;border-radius:13px;font-size:16px;font-weight:750;min-height:48px}
+
+main.shop-experience-active .catalog-store-entry{background:#f8eac8;color:#785c2b;border:1px solid #e1c586;border-radius:12px;min-height:44px;font-size:13px;margin:0 0 8px;width:100%}
+main.shop-experience-active .catalog-store-entry+ p:empty{display:none}

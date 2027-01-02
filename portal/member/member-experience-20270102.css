@@ -148,3 +148,78 @@ body:has(#memberAccess:not([hidden]) #signIn:not([hidden]) .entry-disclosure[ope
 #memberAccess:has(#signIn:not([hidden]) .entry-disclosure[open])>#memberNotice:empty{display:none}
 #memberAccess:has(#signIn:not([hidden]) .entry-disclosure[open])>#memberNotice:not(:empty){display:block;color:#52606d;font-size:13px;margin:0 4px 8px}
 #signIn #login{margin-top:8px}
+
+/* Authenticated mobile application: same canvas, card system and rail as
+   the public app. All data and existing controls stay in their original IDs. */
+body:has(#memberView:not([hidden])){background:radial-gradient(ellipse at 50% 0%,#f1e1bd,#f8f6f2 70%);color:#253147;color-scheme:light}
+.wrap:has(#memberView:not([hidden])){width:min(580px,100%);min-height:100vh;min-height:100dvh;padding:15px 15px calc(112px + env(safe-area-inset-bottom));background:#faf8f4;box-shadow:0 0 70px #26374710;margin:0 auto}
+.wrap:has(#memberView:not([hidden]))>.top{margin:0 0 15px;gap:8px;color:#687585}
+.wrap:has(#memberView:not([hidden]))>.top .brand{color:#253147}
+.wrap:has(#memberView:not([hidden]))>.top .member-back{color:#675022;border-color:#d4b475;background:#f8e8c2;border-radius:22px;min-height:44px}
+.wrap:has(#memberView:not([hidden]))>.card{padding:0;background:none;border:0;box-shadow:none}
+.wrap:has(#memberView:not([hidden]))>.card>h1{font-size:0;height:0;margin:0;overflow:hidden}
+.wrap:has(#memberView:not([hidden]))>#memberAccess,.wrap:has(#memberView:not([hidden])) #memberAccess{min-width:0;--line:#e5ddd1;--text:#253147;--muted:#687585;--gold2:#926b24}
+#memberAccess:has(#memberView:not([hidden]))>#memberNotice{color:#687585;font-size:12px;margin:4px 0 10px;min-height:0;overflow-wrap:anywhere}
+#memberAccess:has(#memberView:not([hidden]))>#memberNotice:empty{display:none}
+#memberView{min-width:0}
+#memberView[data-experience-page=home] .member-summary{position:static;border:0;border-radius:0;padding:0;margin:0;background:transparent;color:#253147;box-shadow:none;overflow:visible}
+#memberView .member-live-hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.85fr);align-items:center;gap:6px;background:radial-gradient(ellipse at 90% 8%,#536579,#2e4157 38%,#17283d 75%);border:1px solid #697078;border-radius:24px;padding:18px 17px;box-shadow:0 12px 24px #26374b21;color:#fdf9ee;min-height:184px}
+#memberView .member-live-eyebrow{color:#f1d184;font-size:10px;letter-spacing:.17em;margin:0 0 6px;font-weight:600}
+#memberView .member-live-hero h2{font-size:clamp(23px,6vw,30px);font-weight:800;letter-spacing:-.035em;color:#fff9e9;line-height:1.2;margin:0 0 10px}
+#memberView .member-live-balance{margin:0 0 8px;line-height:1.15;color:#d6e0ea;font-size:12px}
+#memberView .member-live-balance>span{display:block;margin-bottom:6px}
+#memberView .member-live-balance #summarySo{font-size:clamp(25px,7vw,32px);font-weight:800;line-height:1.16;color:#ffe2a1;overflow-wrap:anywhere;display:block}
+#memberView .member-live-status{font-size:12px;margin:8px 0 0;color:#d5e0e8}
+#memberView .member-live-status #summaryStatus{display:inline-block;margin-left:5px;color:#f3deaa}
+#memberView .member-live-hero #summaryAccess{font-size:11px;margin:5px 0 0;color:#c4d2df;line-height:1.5}
+#memberView .member-live-art{width:100%;height:auto;display:block;max-height:145px;margin:0 auto}
+#memberView[data-experience-page=home] .member-quick-title{font-size:19px;font-weight:760;margin:20px 0 10px;color:#253147}
+#memberView[data-experience-page=home] .member-summary .member-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))!important;background:#fff;padding:11px 8px;border-radius:18px;border:1px solid #ebe5db;gap:7px;box-shadow:0 4px 12px #1a28340a}
+#memberView[data-experience-page=home] .member-summary .member-shortcuts :is(button,a){display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;gap:5px;min-height:89px;padding:5px 2px 5px;background:none;border:1px solid transparent;color:#253147;min-width:0;overflow-wrap:anywhere;font-size:13px}
+#memberView[data-experience-page=home] .member-summary .member-shortcuts :is(button,a) strong{font-size:13px;line-height:1.25;color:#253147}
+#memberView[data-experience-page=home] .member-summary .member-shortcuts :is(button,a) span{color:#6d7783;font-size:11px;line-height:1.3;margin:0}
+#memberView .member-shortcuts :is(button,a)::before{content:"";display:block;width:42px;height:42px;border-radius:15px;background-color:#f6e6bc;background-repeat:no-repeat;background-position:center;background-size:23px;flex:none}
+#memberView .member-shortcuts [data-member-shortcut="Assets"]::before{background-color:#f8e7b9;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233d4d62' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='15' rx='3'/%3E%3Cpath d='M3 9V7a3 3 0 0 1 3-3l10-1M15 12h6v5h-6a2.5 2.5 0 1 1 0-5Z'/%3E%3C/svg%3E")}
+#memberView .member-shortcuts [data-member-shortcut="Invites"]::before{background-color:#e2eee5;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233d4d62' stroke-width='1.7' stroke-linecap='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2 21v-2a7 7 0 0 1 14 0v2M19 7v6M16 10h6'/%3E%3C/svg%3E")}
+#memberView .member-shortcuts #memberShopCatalogLink::before{background-color:#dceaf8;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233d4d62' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h16l-1 13H5zM9 8V6a3 3 0 0 1 6 0v2'/%3E%3C/svg%3E")}
+#memberView .member-shortcuts #memberShopOrdersLink::before,#memberView .member-shortcuts [data-member-app-icon="Orders"]::before{background-color:#dceaf8;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233d4d62' stroke-width='1.7' stroke-linecap='round'%3E%3Crect x='5' y='3' width='14' height='18' rx='3'/%3E%3Cpath d='M9 8h6M9 12h6M9 16h4'/%3E%3C/svg%3E")}
+#memberView .member-shortcuts #memberShopFavoriteLink::before{background-color:#f3e4e9;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233d4d62' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21S3 16 3 9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 7-9 12-9 12Z'/%3E%3C/svg%3E")}
+#memberView .member-shortcuts [data-member-app-icon="Recharge"]::before{background-color:#f8e7b9;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233d4d62' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v10M7 12h10'/%3E%3C/svg%3E")}
+#memberView .member-shortcuts [data-member-app-icon="Messages"]::before{background-color:#e2eee5;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233d4d62' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v13H8l-4 3zM8 10h8M8 14h5'/%3E%3C/svg%3E")}
+#memberView .member-section-head h2{font-size:27px;font-weight:800;letter-spacing:-.03em;margin:9px 0 13px;color:#253147}
+#memberView[data-experience-page] .member-panel{border:1px solid #e7dfd1;border-radius:20px;background:#fff;color:#253147;padding:16px;margin:12px 0;box-shadow:0 4px 12px #2737470a;overflow-wrap:anywhere;min-width:0}
+#memberView[data-experience-page] .member-panel h2{font-size:21px;color:#253147;line-height:1.3;margin:0 0 10px}
+#memberView[data-experience-page] .member-panel h3{font-size:17px;color:#253147;line-height:1.4}
+#memberView[data-experience-page] .member-panel p{font-size:14px;color:#627082;line-height:1.6}
+#memberView[data-experience-page] .member-panel .note{font-size:12px;color:#707986}
+#memberView[data-experience-page] .member-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;background:#fff;padding:10px;border:1px solid #e7dfd1;border-radius:18px}
+#memberView[data-experience-page=home] .member-nav,#memberView[data-experience-page=messages] .member-nav{display:none!important}
+#memberView[data-experience-page] .member-nav button{border-color:#e8e2d7;background:#fbfaf7;color:#52606d;border-radius:12px;padding:8px 4px;min-height:46px;font-size:13px;font-weight:640;overflow-wrap:anywhere}
+#memberView[data-experience-page] .member-nav button[aria-current=true]{background:#f8eac8;border-color:#e1c586;color:#805a20}
+#memberView[data-experience-page] .member-panel :is(.walletbox,.so-day-price,#memberInvite,.member-notice-group,section[aria-label="系统公告"],.invite-record-list li){background:#fcfaf6;border-color:#e5ddd0;color:#253147;border-radius:14px;padding:13px;min-width:0}
+#memberView[data-experience-page] .member-panel :is(.walletcopy span,#account,dt,dd){color:#586778}
+#memberView[data-experience-page] .member-panel :is(#assetSo,#creditAssetBalance,#creditRewardBalance,#reviewStatus){color:#946c22}
+#memberView[data-experience-page] .member-panel :is(button.provider-choice,a.provider-choice){border:1px solid #ded5c5;background:#f8f4eb;color:#785c2b;border-radius:12px;min-height:44px;font-size:13px;line-height:1.4;padding:9px 12px}
+#memberView[data-experience-page] .member-panel :is(input,select,textarea){background:#fbfaf7;border-color:#ded8cc;color:#253147;font-size:16px;min-height:44px;border-radius:10px;max-width:100%}
+#memberView[data-experience-page] .member-panel :is(ul,ol){padding-left:18px;color:#43546a}
+#memberView[data-experience-page] .member-panel [role=status]{font-size:13px;color:#627082}
+#memberView[data-experience-page] .member-panel [role=status]:empty{display:none}
+#memberView[data-experience-page]:not([data-experience-page=mine]) .member-actions{display:none!important}
+#memberView .member-actions{margin:16px 0}
+#memberView .member-actions button{background:#fff;color:#425064;border-color:#d8d3c8;min-height:44px;border-radius:12px}
+#memberView[data-experience-page] #memberPaneMessages .member-notice-group h3,#memberView[data-experience-page] #memberPaneMessages section[aria-label="系统公告"] h3{color:#253147}
+#memberView[data-experience-page] #memberMessageOrdersLink:not([hidden]){color:#846124}
+#memberView[data-experience-page] #memberPaneRecharge .so-recharge-hero{background:radial-gradient(ellipse at 95% 0%,#536579,#23394f 48%,#17283d 80%);padding:16px 14px;box-shadow:none}
+#memberView[data-experience-page] #memberPaneRecharge .so-recharge-hero h2,#memberView[data-experience-page] #memberPaneRecharge .so-recharge-hero p{color:#f7f2e7}
+#memberView[data-experience-page] #memberPaneRecharge .so-recharge-detail{color:#627082}
+#memberView[data-experience-page] #memberPaneRecharge #manual-exchange{background:#fffaf1;border-color:#e5ddd0;padding:14px}
+#memberView[data-experience-page] #manual-exchange :is(h2,h3){color:#253147}
+#memberView[data-experience-page] #manual-exchange :is(.so-recharge-board>p,.so-recharge-quote-table th,.so-rate-action label,.so-recharge-quote-check){color:#697585}
+#memberView[data-experience-page] #manual-exchange .so-recharge-quote-table td{background:#fff;border-color:#e5ddd0}
+#memberView[data-experience-page] #manual-exchange :is(.so-rate-base,.so-rate-target){color:#283446}
+#memberView[data-experience-page] #manual-exchange :is(.so-recharge-status,.so-recharge-quote-preview){background:#f9edcf;color:#725420;border-color:#e0c991}
+#memberView[data-experience-page] #manual-exchange :is(.so-recharge-refresh,.so-rate-action button:not(.so-recharge-action)){background:#faf3df;color:#856228;border-color:#e5d5ae;min-height:44px}
+#memberView[data-experience-page] #manual-exchange .so-recharge-action{background:linear-gradient(135deg,#fbe4a3,#dfb55c);border-color:#d9b76e;color:#263346;min-height:44px}
+.wrap:has(#memberView:not([hidden]))>footer{color:#78838f;text-align:center;margin:14px 0 0;font-size:11px}
+#memberView[data-experience-page] :is(button,a,input,select,textarea):focus-visible{outline:2px solid #b28b3e;outline-offset:3px}
+@media(max-width:360px){.wrap:has(#memberView:not([hidden])){padding-inline:10px}#memberView[data-experience-page=home] .member-summary .member-shortcuts :is(button,a) strong{font-size:12px}#memberView[data-experience-page=home] .member-summary .member-shortcuts :is(button,a) span{font-size:10px}}

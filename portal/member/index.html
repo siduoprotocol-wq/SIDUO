@@ -194,14 +194,14 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
 .invite-record-list li span{display:block;line-height:1.45}
 .invite-record-list li time{font-size:.86rem;color:#aabbd3}
 </style>
-<link rel="stylesheet" href="./member-experience-20270102.css?v=wallet-compact-20270102">
+<link rel="stylesheet" href="./member-experience-20270102.css?v=signed-app-20270102">
 </head>
 <body>
 <div id="memberHandoffProgress" class="siduo-handoff-progress" hidden role="status" aria-live="polite">正在安全接续登录，请稍候。</div>
 <main class="wrap">
   <nav class="top">
     <div class="brand"><span class="logo">SO</span><span>SIDUO <small style="display:block;font-size:9px;color:#91a1b8;font-weight:500;letter-spacing:.22em">MEMBER CENTER</small></span></div>
-    <a class="member-back" href="../guest/#home"><span aria-hidden="true">←</span> 返回主页</a>
+    <a class="member-back" href="/"><span aria-hidden="true">←</span> 返回主页</a>
   </nav>
 
   <section class="card">
@@ -291,20 +291,26 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
         </details>
         <a class="entry-action entry-register" href="../../register.html" aria-describedby="entry-register-caption">邀请注册</a>
         <p class="entry-caption" id="entry-register-caption">新会员通过邀请申请，审核通过后加入</p>
-        <a id="memberGuestEntry" class="provider-choice" href="../guest/#home" hidden>先逛商城 <span aria-hidden="true">›</span></a>
+        <a id="memberGuestEntry" class="provider-choice" href="/" hidden>先逛商城 <span aria-hidden="true">›</span></a>
         <p class="entry-safety"><span aria-hidden="true">✓</span> 登录仅验证身份，不转账、不授权代币、不需要助记词。</p>
       </div>
       <div id="memberView" hidden>
         <nav id="memberExperienceNav" hidden aria-label="主要功能"></nav>
+        <div id="memberSectionHead" class="member-section-head" hidden><h2 id="memberSectionTitle"></h2></div>
         <section class="member-summary" aria-label="会员首页">
-          <h2>会员首页</h2>
-          <p><span>审核状态：</span><strong id="summaryStatus"></strong></p>
-          <p id="summaryAccess" class="lead"></p>
-          <p>SO 链上余额：<strong id="summarySo" aria-live="polite"></strong></p>
+          <div class="member-live-hero">
+            <div class="member-live-copy"><p class="member-live-eyebrow">SIDUO LIFE</p><h2>我的数字生活</h2>
+              <p class="member-live-balance"><span>SO 钱包余额</span><strong id="summarySo" aria-live="polite"></strong></p>
+              <p class="member-live-status"><span>会员状态</span> <strong id="summaryStatus"></strong></p>
+              <p id="summaryAccess" class="lead"></p>
+            </div>
+            <svg class="member-live-art" viewBox="0 0 150 142" aria-hidden="true" focusable="false"><defs><linearGradient id="signedGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe9a5"/><stop offset="1" stop-color="#c49d4e"/></linearGradient></defs><circle cx="75" cy="70" r="58" fill="none" stroke="#d6bc80" stroke-opacity=".22"/><ellipse cx="75" cy="124" rx="58" ry="10" fill="#0d1725" opacity=".45"/><path d="M12 48l101-13q13-1 14 12l1 57q0 15-15 15H23q-11 0-11-12Z" fill="url(#signedGold)"/><rect x="17" y="49" width="113" height="65" rx="14" fill="#223950" stroke="#edcd85" stroke-width="1.4"/><rect x="91" y="67" width="45" height="25" rx="8" fill="#11253b" stroke="#e4c075"/><circle cx="103" cy="79" r="4" fill="#f1d182"/><circle cx="116" cy="31" r="23" fill="url(#signedGold)" stroke="#ffe7a3" stroke-width="2"/><text x="116" y="36" text-anchor="middle" font-family="system-ui" font-size="15" font-weight="800" fill="#23344a">SO</text></svg>
+          </div>
+          <h2 class="member-quick-title">常用服务</h2>
           <div class="member-shortcuts">
-            <button type="button" data-member-shortcut="Assets"><strong>查看 SO 余额</strong><span>BNB Smart Chain 主网余额</span></button>
-            <button type="button" data-member-shortcut="Invites" id="memberInviteShortcut" hidden><strong>邀请朋友</strong><span>管理个人邀请链接</span></button>
-            <section id="memberShop" hidden aria-label="会员商城"><a id="memberShopCatalogLink" href="../shop/"><strong>逛会员商城</strong><span>浏览已上架商品</span></a><a id="memberShopOrdersLink" href="../shop/#siduo-shop=orders"><strong>商城订单</strong><span>付款、交付与售后</span></a><a id="memberShopFavoriteLink" href="../shop/#siduo-shop=favorites" hidden><strong>我的收藏</strong><span>收藏商品与店铺</span></a></section>
+            <button type="button" data-member-shortcut="Assets"><strong>我的资产</strong><span>查看余额</span></button>
+            <button type="button" data-member-shortcut="Invites" id="memberInviteShortcut" hidden><strong>邀请好友</strong><span>个人邀请链接</span></button>
+            <section id="memberShop" hidden aria-label="会员商城"><a id="memberShopCatalogLink" href="../shop/"><strong>会员商城</strong><span>浏览商品</span></a><a id="memberShopOrdersLink" href="../shop/#siduo-shop=orders"><strong>商城订单</strong><span>支付与售后</span></a><a id="memberShopFavoriteLink" href="../shop/#siduo-shop=favorites" hidden><strong>我的收藏</strong><span>商品与店铺</span></a></section>
           </div>
         </section>
         <nav class="member-nav" aria-label="会员功能"><button type="button" class="provider-choice" id="memberTabProfile" aria-controls="memberPaneProfile">账户资料</button><button type="button" class="provider-choice" id="memberTabAssets" aria-controls="memberPaneAssets">我的资产</button><button type="button" class="provider-choice" id="memberTabRecharge" aria-controls="memberPaneRecharge" hidden>充值 SO</button><button type="button" class="provider-choice" id="memberTabOrders" aria-controls="memberPaneOrders" hidden>我的订单</button><button type="button" class="provider-choice" id="memberTabRewards" aria-controls="memberPaneRewards">我的奖励</button><button type="button" class="provider-choice" id="memberTabInvites" aria-controls="memberPaneInvites">邀请中心</button><button type="button" class="provider-choice" id="memberTabRights" aria-controls="memberPaneRights">会员权益</button><button type="button" class="provider-choice" id="memberTabMessages" aria-controls="memberPaneMessages">消息中心</button><button type="button" class="provider-choice" id="memberTabSecurity" aria-controls="memberPaneSecurity">安全设置</button></nav>
@@ -344,7 +350,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
 <script src="../r2-general-wallet-ui.js?v=permanent-v3"></script><script src="../r2-general-panels.js?v=guided-pay-20261227"></script><script src="../r2-pilot-wallet-ui-20261226.js?v=r2-pilot"></script><script src="../r2-pilot-panels-20261226.js?v=r2-pilot"></script><script src="../exchange-member-custom-amount-20261221.js?v=recharge-status-20261229" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./member-trade-rewards-20261222.js?v=favorites-closed-20270102" defer></script>
 <script src="./mobile-wallet-entry-20261221.js" defer></script>
 <script src="./member-entry-direct-20270102.js" defer></script>
-<script src="./member-experience-20270102.js?v=return-home-20270102" defer></script>
+<script src="./member-experience-20270102.js?v=signed-app-20270102" defer></script>
 <script src="./member-guest-entry-20270102.js?v=guest-closed-20270102" defer></script>
 <script src="./member-favorite-entry-20270102.js?v=favorites-closed-20270102" defer></script>
 </body>

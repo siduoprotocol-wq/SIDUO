@@ -19,6 +19,8 @@
   function setPage(next) {
     page=next;
     view.dataset.experiencePage=next;
+    const heading=document.getElementById('memberSectionHead'),title=document.getElementById('memberSectionTitle');
+    if(heading&&title){heading.hidden=next==='home';title.textContent=({messages:'消息',ecosystem:'生态',mine:'我的'})[next]||'';}
     for (const [name,btn] of Object.entries(buttons)) {
       btn.setAttribute('aria-current',name===next?'page':'false');
     }
@@ -52,8 +54,8 @@
     buttons[name]=btn;rail.append(btn);
   }
   if(homeShortcuts){
-    for(const [pane,label,caption] of [['Recharge','充值 SO','使用已开放付款通道'],['Orders','充值订单','查询充值处理进度'],['Messages','消息中心','查看系统公告与通知']]){
-      const b=document.createElement('button');b.type='button';b.className='member-experience-shortcut';
+    for(const [pane,label,caption] of [['Recharge','充值 SO','充值通道'],['Orders','充值订单','查看进度'],['Messages','消息中心','通知与公告']]){
+      const b=document.createElement('button');b.type='button';b.className='member-experience-shortcut';b.dataset.memberAppIcon=pane;
       const title=document.createElement('strong'),sub=document.createElement('span');title.textContent=label;sub.textContent=caption;b.append(title,sub);
       b.addEventListener('click',()=>selectPane(pane));homeShortcuts.append(b);homeActions.push({pane,b});
     }

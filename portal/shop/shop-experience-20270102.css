@@ -62,3 +62,69 @@ main.shop-experience-active #listing-catalog .catalog-more{padding-top:7px}
 #shopExperienceNav:not([hidden]){width:min(550px,calc(100% - 22px));bottom:calc(10px + env(safe-area-inset-bottom));border-radius:30px;padding:6px;gap:2px;border-color:#e4dacc;background:#fffdf9f5;box-shadow:0 10px 34px #2637472d}
 #shopExperienceNav button{color:#737d89;min-height:50px;padding:6px 0;border-radius:22px;font-size:12px}
 #shopExperienceNav button[aria-current=page]{background:#f8eac8;color:#8b6521}
+
+/* Logged-in member mall uses the same mobile app canvas and app bar.
+   Admin pages and independent branded storefronts keep their existing scopes. */
+body:has(main.shop-experience-active){background:radial-gradient(ellipse at 50% 0%,#f1e1bd,#f8f6f2 70%);color:#253147;color-scheme:light}
+main.shop-experience-active{--card:#fff;--line:#e5ddd1;--accent:#e5bb65;max-width:580px;width:100%;min-height:100vh;min-height:100dvh;margin:0 auto;padding:15px 15px calc(112px + env(safe-area-inset-bottom));background:#faf8f4;box-shadow:0 0 70px #26374710}
+main.shop-experience-active>header{background:linear-gradient(125deg,#f9e0a2,#fff2d2);border:1px solid #ead4a2;border-radius:21px;padding:15px;margin:0 0 12px;gap:4px 8px}
+main.shop-experience-active #workspace-label{color:#896323;font-size:11px}
+main.shop-experience-active #workspace-title{font-size:27px;color:#253147;font-weight:800}
+main.shop-experience-active #workspace-hint{font-size:12px;color:#6d6557;margin:4px 0 0}
+main.shop-experience-active #member-center-return{font-size:13px;color:#7d5f2b!important}
+main.shop-experience-active .roles{background:#fff;border-color:#e5ddd1;border-radius:17px;padding:10px;margin:0 0 12px}
+main.shop-experience-active .roles .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+main.shop-experience-active .roles .row button{background:#faf8f3;color:#52606d;border-color:#e5ddd1;border-radius:12px;font-size:13px;min-height:44px;min-width:0}
+main.shop-experience-active .roles .row button[aria-pressed=true]{background:#f8eac8;color:#805a20;border-color:#e1c586}
+main.shop-experience-active .roles .row [hidden]{display:none!important}
+main.shop-experience-active .shop-wallet-disclosure summary{font-size:12px;color:#687585}
+main.shop-experience-active .shop-wallet-disclosure label{color:#687585;font-size:12px}
+main.shop-experience-active .roles select{color:#253147;background:#fbfaf7;border-color:#e5ddd1;max-width:100%;min-height:44px}
+main.shop-experience-active #status{min-height:0;color:#687585;font-size:12px;margin:8px 2px;overflow-wrap:anywhere}
+main.shop-experience-active #status:empty{display:none}
+main.shop-experience-active #listing-catalog-panel{--catalog-bg:#fff;--catalog-line:#e7dfd1;--catalog-gold:#987121;--catalog-muted:#687585;margin:12px 0 18px}
+main.shop-experience-active #listing-catalog-panel .catalog-heading{padding:0;margin:0 0 10px}
+main.shop-experience-active #listing-catalog-panel .catalog-heading h2{color:#253147;font-size:22px}
+main.shop-experience-active #listing-catalog-panel .catalog-caption{color:#687585;font-size:12px}
+main.shop-experience-active #shopCatalogTools input{padding:13px 15px;min-height:44px;border-color:#ded8cc;border-radius:22px;background:#fff;color:#253147;font-size:16px}
+main.shop-experience-active #shopCatalogTools .shop-catalog-chip{background:#fff;color:#566171;border-color:#e3dfd7;min-height:42px}
+main.shop-experience-active #shopCatalogTools .shop-catalog-chip[aria-pressed=true]{background:#f5de9c;color:#4b381c;border-color:#d8b66c}
+main.shop-experience-active .shop-catalog-count{color:#687585;font-size:12px}
+main.shop-experience-active #listing-catalog{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+main.shop-experience-active #listing-catalog>.catalog-product.card{background:#fff;border-color:#e7dfd1;box-shadow:0 4px 12px #1a28340a;border-radius:15px}
+main.shop-experience-active #listing-catalog .catalog-thumb{background:#f5f3ef;border-color:#e7dfd1}
+main.shop-experience-active #listing-catalog .catalog-placeholder{color:#687585}
+main.shop-experience-active #listing-catalog .catalog-title{color:#253147}
+main.shop-experience-active #listing-catalog .catalog-delivery{color:#687585;border-color:#e4ddd2}
+main.shop-experience-active #listing-catalog .catalog-price{color:#987121}
+main.shop-experience-active #listing-catalog .catalog-price-row :is(.catalog-amount,.catalog-currency){color:#987121}
+main.shop-experience-active #listing-catalog .catalog-more{color:#687585;border-color:#e7dfd1}
+main.shop-experience-active #listing-catalog .catalog-detail{background:#fff;border-color:#e7dfd1;color:#253147}
+main.shop-experience-active #listing-catalog .catalog-detail>p:first-child{color:#52606d}
+main.shop-experience-active #listing-catalog .catalog-detail-images img{background:#f5f3ef;border-color:#e7dfd1}
+main.shop-experience-active #listing-catalog .catalog-product.card:has(details[open]),main.shop-experience-active #listing-catalog .sku-group:has(details[open]){grid-column:1/-1}
+main.shop-experience-active :is(#favorite-panel,#store-settings,#formal-orders,#listing-panel,#merchant-products-summary)>h2{font-size:22px;color:#253147;margin:14px 0 10px}
+main.shop-experience-active :is(#favorite-list,#formal-order-list,#listing-rows,#store-editor) .card{background:#fff;border-color:#e7dfd1;color:#253147;border-radius:17px;box-shadow:0 4px 12px #1a28340a;padding:14px}
+main.shop-experience-active :is(#favorite-panel,#store-settings,#formal-orders,#listing-panel,#merchant-products-summary) p{color:#627082}
+main.shop-experience-active :is(#favorite-list,#formal-order-list,#listing-rows,#store-editor) :is(input,select,textarea){max-width:100%;min-width:0}
+main.shop-experience-active #formal-refresh{background:#fff;border-color:#e5ddd1;color:#785c2b;min-height:44px;border-radius:12px}
+main.shop-experience-active #formal-order-status{font-size:13px;color:#52606d}
+main.shop-experience-active #formal-order-list{grid-template-columns:1fr}
+main.shop-experience-active #favorite-list .favorite-card{background:#fff;border-color:#e7dfd1;color:#253147}
+main.shop-experience-active #merchant-tabs{background:#fff;border:1px solid #e7dfd1;border-radius:17px;padding:8px}
+main.shop-experience-active #merchant-tabs button{background:#faf8f3;border-color:#e5ddd1;color:#52606d;min-height:44px}
+main.shop-experience-active #merchant-tabs button[aria-pressed=true]{background:#f8eac8;border-color:#e1c586;color:#805a20}
+@media(max-width:360px){main.shop-experience-active{padding-inline:10px}main.shop-experience-active #listing-catalog .catalog-meta{padding:8px}}
+main.shop-experience-active #listing-catalog .catalog-detail p{color:#52606d}
+main.shop-experience-active #listing-catalog .sku-group{background:#fff;color:#253147;border-color:#e7dfd1;border-radius:15px}
+main.shop-experience-active #listing-catalog .sku-group-title{color:#253147}
+main.shop-experience-active #listing-catalog .sku-group .sku-variant-slot{border-color:#e7dfd1}
+main.shop-experience-active #listing-catalog .sku-group .catalog-product{background:#fff;border-color:#e7dfd1;color:#253147}
+main.shop-experience-active #favorite-panel h3{color:#253147}
+main.shop-experience-active .merchant-metric{background:#fff;border-color:#e7dfd1;color:#253147}
+main.shop-experience-active .merchant-metric strong{color:#987121}
+main.shop-experience-active .merchant-metric small{color:#687585}
+main.shop-experience-active .merchant-orders-summary{background:#fff;border-color:#e7dfd1}
+main.shop-experience-active #listing-panel .sku-editor h4,main.shop-experience-active #listing-panel .sku-editor legend{color:#987121}
+main.shop-experience-active #listing-panel .sku-variant-draft{border-color:#e5ddd1;background:#fbfaf7}
+main.shop-experience-active :is(#formal-order-list,#listing-rows,#store-editor,#listing-catalog .catalog-detail) :is(button,input,select,textarea){min-height:44px;max-width:100%;font-size:14px}

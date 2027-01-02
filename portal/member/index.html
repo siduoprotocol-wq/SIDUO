@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#10192d">
 <title>SIDUO | 会员中心</title>
-<script src="../direct-handoff-presentation-20270102.js?v=retire-legacy-entry-20270102-1949"></script>
+<script src="../direct-handoff-presentation-20270102.js?v=order-entry-20270102-2025"></script>
 <style>
 :root{--bg:#0e1729;--panel:#202d43;--line:#34445e;--text:#f4f7fc;--muted:#aab7ca;--gold:#f0b900;--gold2:#ffd34d}
 *{box-sizing:border-box}
@@ -195,7 +195,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
 .invite-record-list li span{display:block;line-height:1.45}
 .invite-record-list li time{font-size:.86rem;color:#aabbd3}
 </style>
-<link rel="stylesheet" href="./member-experience-20270102.css?v=app-return-20270102-1945">
+<link rel="stylesheet" href="./member-experience-20270102.css?v=order-entry-20270102-2025">
 </head>
 <body>
 <div id="memberHandoffProgress" class="siduo-handoff-progress" hidden role="status" aria-live="polite">正在安全接续登录，请稍候。</div>
@@ -311,7 +311,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
           <div class="member-shortcuts">
             <button type="button" data-member-shortcut="Assets"><strong>我的资产</strong><span>查看余额</span></button>
             <button type="button" data-member-shortcut="Invites" id="memberInviteShortcut" hidden><strong>邀请好友</strong><span>个人邀请链接</span></button>
-            <section id="memberShop" hidden aria-label="会员商城"><a id="memberShopCatalogLink" href="../shop/"><strong>会员商城</strong><span>浏览商品</span></a><a id="memberShopOrdersLink" href="../shop/#siduo-shop=orders"><strong>商城订单</strong><span>支付与售后</span></a><a id="memberShopFavoriteLink" href="../shop/#siduo-shop=favorites" hidden><strong>我的收藏</strong><span>商品与店铺</span></a></section>
+            <section id="memberShop" hidden aria-label="会员商城"><a id="memberShopCatalogLink" href="../shop/"><strong>会员商城</strong><span>浏览商品</span></a><a id="memberShopOrdersLink" href="../shop/?v=order-entry-20270102-2025#siduo-shop=orders"><strong>商城订单</strong><span>支付与售后</span></a><a id="memberShopFavoriteLink" href="../shop/#siduo-shop=favorites" hidden><strong>我的收藏</strong><span>商品与店铺</span></a></section>
           </div>
         </section>
         <nav class="member-nav" aria-label="会员功能"><button type="button" class="provider-choice" id="memberTabProfile" aria-controls="memberPaneProfile">账户资料</button><button type="button" class="provider-choice" id="memberTabAssets" aria-controls="memberPaneAssets">我的资产</button><button type="button" class="provider-choice" id="memberTabRecharge" aria-controls="memberPaneRecharge" hidden>充值 SO</button><button type="button" class="provider-choice" id="memberTabOrders" aria-controls="memberPaneOrders" hidden>我的订单</button><button type="button" class="provider-choice" id="memberTabRewards" aria-controls="memberPaneRewards">我的奖励</button><button type="button" class="provider-choice" id="memberTabInvites" aria-controls="memberPaneInvites">邀请中心</button><button type="button" class="provider-choice" id="memberTabRights" aria-controls="memberPaneRights">会员权益</button><button type="button" class="provider-choice" id="memberTabMessages" aria-controls="memberPaneMessages">消息中心</button><button type="button" class="provider-choice" id="memberTabSecurity" aria-controls="memberPaneSecurity">安全设置</button></nav>
@@ -340,7 +340,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
           <button id="invite-history-refresh" class="provider-choice" type="button">刷新记录</button>
         </section></section>
         <section class="member-panel" id="memberPaneRights" aria-labelledby="memberTabRights" hidden><h2>会员权益</h2><p id="rightsStatus"></p><section aria-label="选择会员等级"><h3>选择会员等级</h3><p>邀请注册审核通过后默认为普通会员。可按自己的情况申请其他等级，审核通过后才会变更。</p><p id="tier-member-state" role="status"></p><div id="tier-member-options"></div><div id="tier-member-history"></div><button id="tier-member-refresh" class="provider-choice" type="button">刷新等级</button></section><p id="rightsAccess"></p><h3>推广奖励</h3><div id="campaign-benefits" aria-live="polite"></div><p class="note">活动期间通过审核且符合活动规则才计入奖励。每个浏览器或钱包 App 注册环境最多享受两次注册奖励，邀请奖励不受此限制。由管理员手动发放，不会自动到账。</p><p class="note">开店和上架资格以商城页面为准。</p></section>
-        <section class="member-panel" id="memberPaneMessages" aria-labelledby="memberTabMessages" hidden><h2>消息中心</h2><section aria-label="系统公告"><h3>系统公告</h3><p id="official-announcement-state" role="status"></p><ul id="official-announcement-list"></ul><button id="official-announcement-refresh" type="button" class="provider-choice">刷新公告</button></section><section class="member-notice-group" aria-label="奖励通知"><h3>奖励通知</h3><p id="rewardNoticeState" role="status"></p><ul id="rewardNoticeList"></ul><div id="campaign-notices" aria-live="polite"></div></section><section class="member-notice-group" aria-label="充值与交易"><h3>充值与交易</h3><ul id="manual-exchange-notices"></ul><a id="memberMessageOrdersLink" class="provider-choice" href="../shop/#siduo-shop=orders" hidden>查看商城订单、交付和售后</a></section><p class="note">申请进度可在「账户资料」查看。</p></section>
+        <section class="member-panel" id="memberPaneMessages" aria-labelledby="memberTabMessages" hidden><h2>消息中心</h2><section aria-label="系统公告"><h3>系统公告</h3><p id="official-announcement-state" role="status"></p><ul id="official-announcement-list"></ul><button id="official-announcement-refresh" type="button" class="provider-choice">刷新公告</button></section><section class="member-notice-group" aria-label="奖励通知"><h3>奖励通知</h3><p id="rewardNoticeState" role="status"></p><ul id="rewardNoticeList"></ul><div id="campaign-notices" aria-live="polite"></div></section><section class="member-notice-group" aria-label="充值与交易"><h3>充值与交易</h3><ul id="manual-exchange-notices"></ul><a id="memberMessageOrdersLink" class="provider-choice" href="../shop/?v=order-entry-20270102-2025#siduo-shop=orders" hidden>查看商城订单、交付和售后</a></section><p class="note">申请进度可在「账户资料」查看。</p></section>
         <section class="member-panel" id="memberPaneSecurity" aria-labelledby="memberTabSecurity" hidden><h2>安全设置</h2><p>已通过当前钱包的登录签名验证。</p><p class="note">闲置 30 分钟或登录满 24 小时需重新登录。切换钱包或网络会退出。</p></section>
         <div class="member-actions"><button class="provider-choice" id="refresh" type="button">刷新状态</button><button class="provider-choice" id="logout" type="button">退出登录</button></div>
       </div>
@@ -348,9 +348,9 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
   </section>
   <footer>SIDUO Member Center · BNB Smart Chain</footer>
 </main>
-<script src="../r2-general-wallet-ui.js?v=permanent-v3"></script><script src="../r2-general-panels.js?v=guided-pay-20261227"></script><script src="../r2-pilot-wallet-ui-20261226.js?v=r2-pilot"></script><script src="../r2-pilot-panels-20261226.js?v=r2-pilot"></script><script src="../exchange-member-custom-amount-20261221.js?v=plain-asset-copy-20270102-1937" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./member-trade-rewards-20261222.js?v=plain-asset-copy-20270102-1937" defer></script>
-<script src="./mobile-wallet-entry-20261221.js?v=app-return-20270102-1945" defer></script>
-<script src="./member-entry-direct-20270102.js" defer></script>
+<script src="./member-entry-direct-20270102.js?v=order-entry-20270102-2025"></script>
+<script src="../r2-general-wallet-ui.js?v=permanent-v3"></script><script src="../r2-general-panels.js?v=guided-pay-20261227"></script><script src="../r2-pilot-wallet-ui-20261226.js?v=r2-pilot"></script><script src="../r2-pilot-panels-20261226.js?v=r2-pilot"></script><script src="../exchange-member-custom-amount-20261221.js?v=plain-asset-copy-20270102-1937" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./member-trade-rewards-20261222.js?v=order-entry-20270102-2025" defer></script>
+<script src="./mobile-wallet-entry-20261221.js?v=order-entry-20270102-2025" defer></script>
 <script src="./member-experience-20270102.js?v=app-return-20270102-1945" defer></script>
 <script src="./member-guest-entry-20270102.js?v=guest-closed-20270102" defer></script>
 <script src="./member-favorite-entry-20270102.js?v=favorites-closed-20270102" defer></script>

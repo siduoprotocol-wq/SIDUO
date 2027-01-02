@@ -255,3 +255,15 @@ body[data-siduo-logout=member] .wrap>.card>h1,body[data-siduo-logout=member] :is
 #memberView[data-experience-page=ecosystem][data-ecosystem-detail=false] .member-nav button:not([hidden]){display:flex;align-items:center;justify-content:space-between;text-align:left;min-height:60px;border:0;border-bottom:1px solid #ece6dc;border-radius:0;padding:14px 8px;background:#fff;color:#253147;font-size:16px}
 #memberView[data-experience-page=ecosystem][data-ecosystem-detail=false] .member-nav button:not([hidden])::after{content:"›";color:#947238;font-size:23px;font-weight:400}
 #memberView[data-experience-page=ecosystem][data-ecosystem-detail=false] .member-nav #memberTabRights{border-bottom:0}
+
+
+/* Direct login first paint: no legacy dark welcome while the controller loads. */
+html[data-siduo-entry=login] body:has(#reviewLock:not([hidden])){background:#f6f2eb;color:#253147;color-scheme:light}
+html[data-siduo-entry=login] .wrap:has(#reviewLock:not([hidden])){width:min(430px,calc(100% - 24px));padding:16px 0 18px;margin:0 auto}
+html[data-siduo-entry=login] .wrap:has(#reviewLock:not([hidden]))>.card{padding:0;border:0;background:none;box-shadow:none}
+html[data-siduo-entry=login] .wrap:has(#reviewLock:not([hidden]))>.card>h1{font-size:0;margin:0;height:0;overflow:hidden}
+html[data-siduo-entry=login] .wrap:has(#reviewLock:not([hidden])) .top .brand{color:#253147}
+html[data-siduo-entry=login] .wrap:has(#reviewLock:not([hidden])) .top .member-back{color:#675022;border-color:#d4b475;background:#f8e8c2}
+html[data-siduo-entry=login] .wrap:has(#reviewLock:not([hidden])) .member-startup{min-height:0;color:#687585;padding:12px 4px;font-size:13px}
+html[data-siduo-entry=login] .wrap:has(#reviewLock:not([hidden]))>footer{display:none}
+html[data-siduo-entry=login] #signIn:not(:has(.entry-disclosure[open])) .entry-hero{display:none!important}

@@ -1336,8 +1336,10 @@ async function mountCurrencyDraft({document,host,closed,allowed,call,confirm,uui
  window.addEventListener("pageshow",e=>{if(e.persisted)shopHandoffProgress(null);});
  async function restoreShop(){
    if(adminMode)return;
+   const requestedOrders=memberView==="orders"&&pageQuery.get("phone-pilot")!=="1";
+   const returnToOrdersLogin=()=>location.replace("../member/?entry=login&siduo-view=shop-orders&v=order-entry-20270102-2025");
    const grant=consumeHandoff(handoffKeys.forward);
-   if(!grant)return;
+   if(!grant){if(requestedOrders)returnToOrdersLogin();return;}
    const id=version;
    handoffBusy=true;shopHandoffProgress("shop-in");note("正在接续会员登录…");
    try{
@@ -1357,7 +1359,13 @@ async function mountCurrencyDraft({document,host,closed,allowed,call,confirm,uui
      sessionTimer=setTimeout(()=>{if(shopSession===keep)reset("商城登录已过期，请重新签名登录。");},shopSession.expiresAt-Date.now());
      handoffBusy=false;
      await openMember();
-   }catch{if(id===version)reset("没能接续会员登录，请在商城重新签名。");}
+     if(requestedOrders&&!shopSession)returnToOrdersLogin();
+   }catch{
+     if(id===version)reset("没能接续会员登录，请重新登录。");
+     // A failed one-time order handoff must never expose the obsolete shop wallet gate.
+     // Preserve the original destination; authentication is still performed by the member controller.
+     if(requestedOrders&&!shopSession)returnToOrdersLogin();
+   }
    finally{shopHandoffProgress(null);if(id===version)handoffBusy=false;}
  }
 

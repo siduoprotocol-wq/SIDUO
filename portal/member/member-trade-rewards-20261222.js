@@ -700,7 +700,7 @@
     return seq;
   }
   window.addEventListener("pageshow",e=>{if(e.persisted)memberHandoffProgress(null);});
-  const shopDestinations=new Map([[el("memberShopCatalogLink")||el("memberShop")?.querySelector("a"),"../shop/"],[el("memberShopOrdersLink"),"../shop/#siduo-shop=orders"],[el("memberMessageOrdersLink"),"../shop/#siduo-shop=orders"],[el("memberShopFavoriteLink"),"../shop/#siduo-shop=favorites"],[el("memberProfileFavoriteLink"),"../shop/#siduo-shop=favorites"]]);
+  const shopDestinations=new Map([[el("memberShopCatalogLink")||el("memberShop")?.querySelector("a"),"../shop/"],[el("memberShopOrdersLink"),"../shop/?v=order-entry-20270102-2025#siduo-shop=orders"],[el("memberMessageOrdersLink"),"../shop/?v=order-entry-20270102-2025#siduo-shop=orders"],[el("memberShopFavoriteLink"),"../shop/#siduo-shop=favorites"],[el("memberProfileFavoriteLink"),"../shop/#siduo-shop=favorites"]]);
   const openShop=async event=>{
     let target=shopDestinations.get(event.currentTarget);if(!target)return;
     // A direct independent-store link may only select an exact same-origin

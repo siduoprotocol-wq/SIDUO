@@ -95,16 +95,8 @@ body[data-siduo-handoff] #memberExperienceNav{cursor:progress}
 @media(max-width:380px){#signIn .entry-visual{height:106px}#signIn .entry-hero{padding-bottom:17px}#signIn .entry-hero h2{font-size:24px}#signIn .entry-expansion{margin-inline:13px}}
 @media(max-height:680px){#signIn .entry-visual{height:108px}#signIn .entry-hero{padding-bottom:15px}}
 
-/* Unified app experience: signed-in home uses a bright app canvas, true
-   member balances and actions, with a dark SIDUO gold-accent identity card. */
-body:has(#memberView[data-experience-page=home]:not([hidden])){background:#f6f2eb;color:#253147}
-.wrap:has(#memberView[data-experience-page=home]:not([hidden])){width:min(580px,100%);background:#faf8f4;margin:0 auto;padding:17px 15px calc(112px + env(safe-area-inset-bottom));min-height:100vh;min-height:100dvh;box-shadow:0 0 70px #26374710}
-.wrap:has(#memberView[data-experience-page=home]:not([hidden]))>.top{margin:0 0 15px;color:#667382}
-.wrap:has(#memberView[data-experience-page=home]:not([hidden])) .top .brand{color:#253147}
-.wrap:has(#memberView[data-experience-page=home]:not([hidden])) .top .member-back{color:#675022;border-color:#d4b475;background:#f8e8c2}
-.wrap:has(#memberView[data-experience-page=home]:not([hidden]))>.card{padding:0;background:none;border:0;box-shadow:none}
-.wrap:has(#memberView[data-experience-page=home]:not([hidden]))>.card>h1{font-size:25px;color:#253147;margin:0 0 10px}
-.wrap:has(#memberView[data-experience-page=home]:not([hidden])) #memberNotice{color:#687585;font-size:13px;margin:0 0 12px}
+/* Home-specific card treatment only. All signed tabs use the one
+   shared header and notice geometry defined below. */
 #memberView[data-experience-page=home] .member-summary{padding:19px;border-radius:24px;box-shadow:0 12px 24px #26374722;color:#fff;background:radial-gradient(ellipse at 90% 0%,#536579,#23394f 45%,#19293c 80%);border:1px solid #5b6670}
 #memberView[data-experience-page=home] .member-summary h2{color:#f2d18b;font-size:25px}
 #memberView[data-experience-page=home] .member-summary .member-shortcuts{background:#fff;border:1px solid #ede5d8;border-radius:18px;padding:10px;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))!important}
@@ -156,10 +148,13 @@ body:has(#memberView:not([hidden])){background:radial-gradient(ellipse at 50% 0%
 .wrap:has(#memberView:not([hidden]))>.top{margin:0 0 15px;gap:8px;color:#687585}
 .wrap:has(#memberView:not([hidden]))>.top .brand{color:#253147}
 .wrap:has(#memberView:not([hidden]))>.top .member-back{color:#675022;border-color:#d4b475;background:#f8e8c2;border-radius:22px;min-height:44px}
-.wrap:has(#memberView:not([hidden]))>.card{padding:0;background:none;border:0;box-shadow:none}
-.wrap:has(#memberView:not([hidden]))>.card>h1{font-size:0;height:0;margin:0;overflow:hidden}
+.wrap:has(#memberView:not([hidden]))>.card{display:flow-root;padding:0;background:none;border:0;box-shadow:none}
+/* The legacy heading stays available to assistive technology but cannot
+   influence the vertical layout of any signed tab. */
+.wrap:has(#memberView:not([hidden]))>.card>h1{position:absolute;width:1px;height:1px;padding:0;margin:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .wrap:has(#memberView:not([hidden]))>#memberAccess,.wrap:has(#memberView:not([hidden])) #memberAccess{min-width:0;--line:#e5ddd1;--text:#253147;--muted:#687585;--gold2:#926b24}
-#memberAccess:has(#memberView:not([hidden]))>#memberNotice{color:#687585;font-size:12px;margin:4px 0 10px;min-height:0;overflow-wrap:anywhere}
+#memberAccess:has(#memberView:not([hidden])){display:flow-root}
+#memberAccess:has(#memberView:not([hidden]))>#memberNotice{color:#687585;font-size:12px;line-height:18px;margin:0 0 10px;min-height:0;overflow-wrap:anywhere}
 #memberAccess:has(#memberView:not([hidden]))>#memberNotice:empty{display:none}
 #memberView{min-width:0}
 #memberView[data-experience-page=home] .member-summary{position:static;border:0;border-radius:0;padding:0;margin:0;background:transparent;color:#253147;box-shadow:none;overflow:visible}

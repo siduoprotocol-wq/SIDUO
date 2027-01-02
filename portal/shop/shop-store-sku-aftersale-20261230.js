@@ -150,7 +150,7 @@
  function busyUI(state){
   if(!state)for(const id of ["member","member-orders","own-shop","admin","walletPicker","logout"]){const control=el(id);if(control.getAttribute("aria-busy")!=="true")control.disabled=false;}
   const adminLabel=shopSession?.role==="admin"?"刷新平台管理":"签名登录平台管理";
-  const memberLabel=storeRoute?"进入会员店铺":shopSession?.role==="member"?"在售商品":"进入会员商城";
+  const memberLabel=shopSession?.role==="member"?(storeRoute?"进入会员店铺":"在售商品"):"会员登录";
   if(el("admin").textContent!==adminLabel)el("admin").textContent=adminLabel;
   if(el("member").textContent!==memberLabel)el("member").textContent=memberLabel;
   el("logout").hidden=!shopSession;
@@ -1265,7 +1265,13 @@ async function mountCurrencyDraft({document,host,closed,allowed,call,confirm,uui
    if(view==="favorites")void favoriteUI?.read();
   }
  }
- el("member").onclick=()=>withButton(el("member"),()=>chooseView("catalog"));
+ el("member").onclick=()=>{
+   if(!adminMode&&!shopSession){
+     const destination=storeRoute?"store:"+storeRoute:memberView==="orders"?"shop-orders":memberView==="favorites"?"shop-favorites":"mall";
+     location.assign("../member/?entry=login#siduo-view="+destination);return;
+   }
+   return withButton(el("member"),()=>chooseView("catalog"));
+ };
  el("member-orders").onclick=()=>withButton(el("member-orders"),()=>chooseView("orders"));
  if(el("member-favorites"))el("member-favorites").onclick=()=>{if(validMemberNavigation()&&canSwitch()&&!handoffBusy)void chooseView("favorites")};
  el("own-shop").onclick=()=>withButton(el("own-shop"),()=>chooseView("store"));
@@ -1311,7 +1317,7 @@ async function mountCurrencyDraft({document,host,closed,allowed,call,confirm,uui
  }
  window.addEventListener("pageshow",e=>{if(e.persisted)shopHandoffProgress(null);});
  async function restoreShop(){
-   if(adminMode||storeRoute)return;
+   if(adminMode)return;
    const grant=consumeHandoff(handoffKeys.forward);
    if(!grant)return;
    const id=version;
@@ -1400,7 +1406,7 @@ async function mountCurrencyDraft({document,host,closed,allowed,call,confirm,uui
  returnLink.onclick=async event=>{
    if(adminMode&&shopSession?.role==="admin"&&shopScope?.members===true&&event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();return void goUnifiedAdmin();}
    if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||
-      adminMode||storeRoute||shopSession?.role!=="member"||!continuation)return;
+      adminMode||shopSession?.role!=="member"||!continuation)return;
    event.preventDefault();
    if(handoffBusy||!canSwitch())return;
    handoffBusy=true;const transition=shopHandoffProgress("shop-out");let leaving=false;
@@ -1426,7 +1432,7 @@ async function mountCurrencyDraft({document,host,closed,allowed,call,confirm,uui
    setTimeout(()=>{delete document.body.dataset.siduoLogout;},8000);
    location.replace("/");
  };
- showCurrentView();busyUI(false);note(adminMode?"请选择已授权的管理员钱包。":"请选择钱包，进入会员商城或我的店铺。");
+ showCurrentView();busyUI(false);note(adminMode?"请选择已授权的管理员钱包。":"");
  if(adminMode)void restoreUnifiedShop();else void restoreShop();
 })();
 

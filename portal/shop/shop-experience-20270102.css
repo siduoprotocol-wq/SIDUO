@@ -149,3 +149,56 @@ body[data-siduo-logout=shop] main{max-width:580px;width:100%;min-height:100dvh;m
 body[data-siduo-logout=shop] main>header{background:#faf8f4;color:#253147;border:0;padding:0}
 body[data-siduo-logout=shop] :is(#workspace-label,#workspace-title,#member-center-return){color:#253147!important}
 body[data-siduo-logout=shop] :is(.roles,#status,#workspace-hint){display:none!important}
+
+/* Independent storefront uses the same mobile application shell. Preserve
+   merchant-selected brand colors on the hero; only the surrounding UI changes. */
+main.shop-experience-store #storefront{--catalog-bg:#fff;--catalog-line:#e7dfd1;--catalog-gold:#987121;--catalog-muted:#687585;margin:12px 0 18px}
+main.shop-experience-store-signed :is(.roles,#workspace-hint){display:none!important}
+main.shop-experience-store-signed #status[data-store-ready-note=true]{display:none}
+main.shop-experience-store #storefront .storefront-hero{grid-template-columns:64px minmax(0,1fr);gap:12px;padding:15px;margin:0 0 14px;border-radius:20px;box-shadow:0 6px 18px #26374715;align-items:start}
+main.shop-experience-store #storefront .storefront-emblem{width:64px;font-size:22px;border-radius:15px}
+main.shop-experience-store #storefront .storefront-hero .catalog-kicker{display:none}
+main.shop-experience-store #storefront .storefront-hero h2{font-size:24px;margin:0 0 5px;line-height:1.25}
+main.shop-experience-store #storefront .storefront-hero p{font-size:13px;line-height:1.5;margin:5px 0;overflow-wrap:anywhere}
+main.shop-experience-store #storefront .storefront-hero:not(.brand-light-minimal) #storefront-info,main.shop-experience-store #storefront .storefront-hero:not(.brand-light-minimal) .brand-description{color:#e1e8ef}
+main.shop-experience-store #storefront :is(#storefront-share,#favorite-store-host){display:inline-flex;flex-wrap:wrap;margin:5px 5px 0 0;gap:5px}
+main.shop-experience-store #storefront .merchant-actions button{min-height:40px;padding:7px 10px;border-radius:12px;background:#f8f0dd;color:#534021;border:1px solid #dccb97;font-size:12px;margin:0}
+main.shop-experience-store #storefront .merchant-filters{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:12px;background:#fff;border:1px solid #e7dfd1;border-radius:15px;margin:0 0 12px}
+main.shop-experience-store #storefront .merchant-filters label{min-width:0;color:#52606d;font-size:12px;gap:4px}
+main.shop-experience-store #storefront .merchant-filters label:has(input){grid-column:1/-1}
+main.shop-experience-store #storefront .merchant-filters [role=status]{grid-column:1/-1;color:#687585;font-size:12px}
+main.shop-experience-store #storefront .merchant-filters :is(select,input){background:#fbfaf7;color:#253147;border-color:#ded8cc;border-radius:11px;min-height:44px;padding:8px;font-size:16px;max-width:100%}
+main.shop-experience-store #storefront .showcase-announcement{background:#fff;color:#253147;border-color:#e5ddd1;box-shadow:none}
+main.shop-experience-store #storefront .showcase-featured{color:#987121}
+main.shop-experience-store #storefront-return{display:block;text-align:center;padding:12px;border-radius:16px;background:#fff;border:1px solid #e5ddd1;color:#846124;text-decoration:none;margin:12px 0;min-height:44px}
+main.shop-experience-store #storefront-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+main.shop-experience-store #storefront-products{gap:12px}
+main.shop-experience-store #storefront-products .catalog-meta{gap:5px;padding:12px}
+main.shop-experience-store #storefront-products .catalog-price{min-height:0}
+main.shop-experience-store #storefront-products .catalog-title{min-height:0;max-height:2.8em}
+main.shop-experience-store #storefront-products .catalog-more{padding-top:7px}
+main.shop-experience-store #storefront-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+main.shop-experience-store #storefront-products>.catalog-product.card{background:#fff;border-color:#e7dfd1;box-shadow:0 4px 12px #1a28340a;border-radius:15px}
+main.shop-experience-store #storefront-products .catalog-thumb{background:#f5f3ef;border-color:#e7dfd1}
+main.shop-experience-store #storefront-products .catalog-placeholder{color:#687585}
+main.shop-experience-store #storefront-products .catalog-title{color:#253147}
+main.shop-experience-store #storefront-products .catalog-delivery{color:#687585;border-color:#e4ddd2}
+main.shop-experience-store #storefront-products .catalog-price{color:#987121}
+main.shop-experience-store #storefront-products .catalog-price-row :is(.catalog-amount,.catalog-currency){color:#987121}
+main.shop-experience-store #storefront-products .catalog-more{color:#687585;border-color:#e7dfd1}
+main.shop-experience-store #storefront-products .catalog-detail{background:#fff;border-color:#e7dfd1;color:#253147}
+main.shop-experience-store #storefront-products .catalog-detail>p:first-child{color:#52606d}
+main.shop-experience-store #storefront-products .catalog-detail-images img{background:#f5f3ef;border-color:#e7dfd1}
+main.shop-experience-store #storefront-products .catalog-product.card:has(details[open]),main.shop-experience-store #storefront-products .sku-group:has(details[open]){grid-column:1/-1}
+main.shop-experience-store #storefront-products .catalog-detail p{color:#52606d}
+main.shop-experience-store #storefront-products .sku-group{background:#fff;color:#253147;border-color:#e7dfd1;border-radius:15px}
+main.shop-experience-store #storefront-products .sku-group-title{color:#253147}
+main.shop-experience-store #storefront-products .sku-group .sku-variant-slot{border-color:#e7dfd1}
+main.shop-experience-store #storefront-products .sku-group .catalog-product{background:#fff;border-color:#e7dfd1;color:#253147}
+
+/* Unauthenticated direct links use the central member login. A signed-in
+   shopper does not see another wallet picker, even on the ordinary mall. */
+main.shop-experience-active .shop-wallet-disclosure{display:none!important}
+main.shop-experience-login-required .roles :is(label[for="walletPicker"],#walletPicker,#own-shop,#member-orders,#member-favorites){display:none!important}
+main.shop-experience-login-required .roles .row{display:block}
+main.shop-experience-login-required .roles #member{display:block;width:100%;background:#f5de9c;color:#253147;border-color:#d8b66c;border-radius:13px;font-size:16px;font-weight:750;min-height:48px}

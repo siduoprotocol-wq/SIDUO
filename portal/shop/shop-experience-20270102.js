@@ -4,8 +4,7 @@
  const doc=document,el=id=>doc.getElementById(id),nav=el('shopExperienceNav'),catalog=el('listing-catalog'),tools=el('shopCatalogTools'),panel=el('listing-catalog-panel'),returnLink=el('member-center-return');
  if(!nav||!catalog||!tools||!panel||!returnLink||!window.MutationObserver)return;
  const url=new URL(location.href);if(url.searchParams.get('platform-admin')==='1')return;
- // Independent storefronts keep their own visual identity, but the adapter must
- // be ready when the same document returns to the member marketplace.
+ // Independent storefronts keep merchant branding within the shared app canvas.
  const inStorefront=()=>/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(new URL(location.href).searchParams.get('store')||'');
  const member=el('member'),orders=el('member-orders'),own=el('own-shop'),logout=el('logout');
  if(!member||!orders||!own||!logout)return;
@@ -28,11 +27,14 @@
    }
  }
 
- const active=()=>!inStorefront()&&!orders.hidden&&!logout.hidden&&!member.hidden&&returnLink.getAttribute('href')?.startsWith('../member/');
+ const signed=()=>!logout.hidden&&!member.hidden&&returnLink.getAttribute('href')?.startsWith('../member/');
+ const active=()=>!inStorefront()&&!orders.hidden&&signed();
+ const signedStore=()=>inStorefront()&&signed();
  const button=(label,fn)=>{const b=doc.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b};
  function go(name){
-  if(!active()||member.disabled||orders.disabled||document.body?.dataset.siduoHandoff)return;
-  if(name==='mall'){if(!member.hidden)member.click();return;}
+  const store=signedStore();
+  if((!active()&&!store)||member.disabled||(!store&&orders.disabled)||document.body?.dataset.siduoHandoff)return;
+  if(name==='mall'){if(store){el('storefront-return')?.click();return;}if(!member.hidden)member.click();return;}
   if(!['home','messages','ecosystem','mine'].includes(name))return;
   // Assign only the exact first-party member path and known fragment. Existing onClick
   // continues to validate wallet/session and issue the short-lived handoff if available.
@@ -75,13 +77,16 @@
  for(const e of [member,orders,own,logout,panel])observer.observe(e,{attributes:true,attributeFilter:['hidden','disabled','aria-pressed']});
  const itemObserver=new MutationObserver(apply);itemObserver.observe(catalog,{childList:true,subtree:true,characterData:true});
  function reconcile(){
-  const on=active();nav.hidden=!on;tools.hidden=!on||panel.hidden;
-  if(root)root.classList.toggle('shop-experience-active',on);
+  const on=active(),store=inStorefront(),storeSigned=signedStore();nav.hidden=!(on||storeSigned);tools.hidden=!on||panel.hidden;
+  if(root){root.classList.toggle('shop-experience-active',true);root.classList.toggle('shop-experience-store',store);root.classList.toggle('shop-experience-store-signed',storeSigned);root.classList.toggle('shop-experience-login-required',!signed());}
   if(on!==wasActive)presentWallet(on);
-  for(const b of Object.values(buttons))b.disabled=!on||member.disabled||orders.disabled;
+  for(const b of Object.values(buttons))b.disabled=!(on||storeSigned)||member.disabled||(!storeSigned&&orders.disabled);
   if(!on&&wasActive){search.value='';filter='all';returnLink.setAttribute('href',baseReturn);apply()}
   if(on&&!wasActive)apply();
   wasActive=on;
  }
+ const status=el('status');
+ function compactStatus(){if(status)status.dataset.storeReadyNote=String(status.textContent.trim()==='已打开会员店铺。');}
+ if(status){const statusObserver=new MutationObserver(compactStatus);statusObserver.observe(status,{childList:true,characterData:true,subtree:true});compactStatus();}
  reconcile();
 })();

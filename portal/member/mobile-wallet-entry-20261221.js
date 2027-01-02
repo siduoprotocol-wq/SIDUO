@@ -5,12 +5,17 @@
   const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
     || (/Mac/i.test(navigator.platform ?? "") && navigator.maxTouchPoints > 1);
   if (!mobile) return;
-  const page = origin + "/portal/member/";
+  const pageUrl=new URL("/portal/member/",origin);
+  const current=new URL(location.href);
+  if(current.searchParams.get("entry")==="login")pageUrl.searchParams.set("entry","login");
+  const route=current.hash.startsWith("#siduo-view=")?current.hash.slice("#siduo-view=".length):current.searchParams.get("siduo-view");
+  if(route&&(/^(home|mall|messages|ecosystem|mine|shop-orders|shop-favorites)$/.test(route)||/^store:[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(route)))pageUrl.searchParams.set("siduo-view",route);
+  const page=pageUrl.href;
   const options = document.getElementById("mobileWalletEntry");
   const injected = document.getElementById("injectedWalletEntry");
   if (!options || !injected) return;
   const links = {
-    mobileMetaMask: "https://link.metamask.io/dapp/siduoprotocol.com/portal/member/",
+    mobileMetaMask: "https://link.metamask.io/dapp/" + page.slice("https://".length),
     mobileTrust: "https://link.trustwallet.com/open_url?coin_id=714&url=" + encodeURIComponent(page),
     mobileTokenPocket: "tpdapp://open?params=" + encodeURIComponent(JSON.stringify({url:page,source:"SIDUO"})),
     mobileBitget: "https://bkcode.vip?action=dapp&url=" + encodeURIComponent(page),

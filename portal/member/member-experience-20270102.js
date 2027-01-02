@@ -12,7 +12,10 @@
   const homeShortcuts = view.querySelector?.('.member-shortcuts');
   const homeActions = [];
   let lastOpen = false, page='home';
-  const destination = {'#siduo-view=home':'home','#siduo-view=messages':'messages','#siduo-view=ecosystem':'ecosystem','#siduo-view=mine':'mine','#siduo-view=shop-orders':'shop-orders'}[window.location?.hash] || null;
+  const routeQuery=new URLSearchParams(window.location?.search||'').get('siduo-view');
+  const targetHash=window.location?.hash||(routeQuery?'#siduo-view='+routeQuery:'');
+  const storeTarget=/^#siduo-view=store:([a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})$/.exec(targetHash)?.[1];
+  const destination = storeTarget?'store':{'#siduo-view=home':'home','#siduo-view=mall':'mall','#siduo-view=messages':'messages','#siduo-view=ecosystem':'ecosystem','#siduo-view=mine':'mine','#siduo-view=shop-orders':'shop-orders','#siduo-view=shop-favorites':'shop-favorites'}[targetHash] || null;
   let destinationUsed = false;
   const panes = ['Profile','Assets','Recharge','Orders','Rewards','Invites','Rights','Messages','Security'];
   const visible = el => !!el && !el.hidden && !el.disabled;
@@ -35,6 +38,14 @@
     if (view.hidden || document.body?.dataset.siduoHandoff) return;
     if (name==='home') { setPage('home'); return; }
     if (name==='mall') { if (!shop.hidden) shop.querySelector('a')?.click(); return; }
+    if (name==='store'&&storeTarget&&!shop.hidden) {
+      const link=shop.querySelector('a');if(!link)return;
+      const old=link.getAttribute('href');
+      link.setAttribute('href','../shop/?store='+storeTarget);
+      try{link.click();}finally{if(old===null)link.removeAttribute('href');else link.setAttribute('href',old);}
+      return;
+    }
+    if (name==='shop-favorites'&&!shop.hidden) { const link=shop.querySelector('#memberShopFavoriteLink');if(link&&!link.hidden)link.click();return; }
     if (name==='shop-orders') { if (!shop.hidden) shop.querySelector('#memberShopOrdersLink')?.click(); return; }
     if (name==='messages') selectPane('Messages');
     if (name==='ecosystem') selectPane('Rights');

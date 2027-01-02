@@ -9,7 +9,7 @@
   if (!member && !shop) return;
   if (shop) {
     const q = new URLSearchParams(location.search);
-    if (q.get('platform-admin') === '1' || q.has('store')) return;
+    if (q.get('platform-admin') === '1') return;
   }
   const key = member ? 'siduo-formal:shop-member:v1' : 'siduo-formal:member-shop:v1';
   try {

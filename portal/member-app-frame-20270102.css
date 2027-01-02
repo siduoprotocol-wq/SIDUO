@@ -75,3 +75,19 @@ html body .wrap:has(#memberView:not([hidden])) .top .brand{min-width:0;overflow-
 @media(max-width:360px){
   html body .wrap:has(#memberView:not([hidden])) .top .member-back{font-size:13px;padding-inline:8px}
 }
+
+/* The outer member frame cannot depend on login state. The old review/picker
+   selectors use multiple IDs and previously beat the arrival rule. A single
+   explicit frame wins throughout startup, handoff, login, signed view and exit.
+   The member's actual authorization and action visibility remain unchanged. */
+html:has(body.member-app-page){scrollbar-gutter:stable;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html body.member-app-page{font:16px/1.58 system-ui,sans-serif}
+html body.member-app-page main#memberAppFrame{
+  box-sizing:border-box;
+  width:100%!important;max-width:580px!important;min-width:0!important;
+  margin:0 auto!important;padding:15px 15px calc(112px + env(safe-area-inset-bottom))!important;
+  min-height:100vh;min-height:100dvh;
+}
+html body.member-app-page #memberAppFrame>.top{margin:0 0 15px;gap:8px}
+html body.member-app-page #memberAppFrame .top .brand{min-width:0;overflow-wrap:anywhere}
+@media(max-width:360px){html body.member-app-page #memberAppFrame .top .member-back{font-size:13px;padding-inline:8px}}

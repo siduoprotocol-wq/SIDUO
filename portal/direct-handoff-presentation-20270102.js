@@ -22,7 +22,7 @@
       if(q.get('entry')==='login'){document.documentElement.dataset.siduoEntry='login';return;}
       const target=new URL('/portal/member/',location.origin);
       target.searchParams.set('entry','login');
-      target.searchParams.set('v','app-entry-audit-20270102-2027');
+      target.searchParams.set('v','stable-first-paint-20270102-2252');
       if(q.get('return')==='ecosystem')target.searchParams.set('return','ecosystem');
       const route=location.hash?.startsWith('#siduo-view=')?location.hash.slice(12):q.get('siduo-view');
       if(route&&(/^(home|mall|messages|ecosystem|mine|shop-orders|shop-favorites)$/.test(route)||/^store:[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(route)))target.searchParams.set('siduo-view',route);
@@ -32,8 +32,8 @@
     // Preserve the independently authorized private phone-pilot access route,
     // and never redirect the separate administrator area.
     if(q.get('phone-pilot')==='1')return;
-    if(location.hash==='#siduo-shop=orders'){location.replace('/portal/member/?entry=login&siduo-view=shop-orders&v=app-entry-audit-20270102-2027');return;}
-    if(location.hash==='#siduo-shop=favorites'){location.replace('/portal/member/?entry=login&siduo-view=shop-favorites&v=app-entry-audit-20270102-2027');return;}
+    if(location.hash==='#siduo-shop=orders'){location.replace('/portal/member/?entry=login&siduo-view=shop-orders&v=stable-first-paint-20270102-2252');return;}
+    if(location.hash==='#siduo-shop=favorites'){location.replace('/portal/member/?entry=login&siduo-view=shop-favorites&v=stable-first-paint-20270102-2252');return;}
     location.replace('/#mall');
   };
   const key = member ? 'siduo-formal:shop-member:v1' : 'siduo-formal:member-shop:v1';
@@ -50,7 +50,7 @@
     if(member){
       const q=new URLSearchParams(location.search);
       const target=location.hash?.startsWith('#siduo-view=')?location.hash.slice(12):q.get('siduo-view');
-      if(/^(home|messages|ecosystem|mine)$/.test(target||''))root.dataset.siduoArrivalView=target;
+      if(!target||/^(home|messages|ecosystem|mine)$/.test(target))root.dataset.siduoArrivalView=target||'home';
     }
     const clear = () => { delete root.dataset.siduoArrival; };
     document.addEventListener('DOMContentLoaded', clear, { once: true });

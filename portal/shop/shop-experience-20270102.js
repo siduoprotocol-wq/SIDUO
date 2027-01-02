@@ -38,7 +38,7 @@
   if(!['home','messages','ecosystem','mine'].includes(name))return;
   // Assign only the exact first-party member path and known fragment. Existing onClick
   // continues to validate wallet/session and issue the short-lived handoff if available.
-  const routeVersion=name==='mine'?'shared-frame-20270102-2237':'app-entry-audit-20270102-2027';
+  const routeVersion='stable-first-paint-20270102-2252';
   returnLink.setAttribute('href','../member/?entry=login&v='+routeVersion+'&siduo-view='+name);
   returnLink.click();
  }

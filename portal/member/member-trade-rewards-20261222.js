@@ -329,7 +329,13 @@
   el("refreshCredit").onclick=readCredit;
 
   let balanceRead = 0;
-  const setSo = text => { el("summarySo").textContent = el("assetSo").textContent = text; };
+  const setSo = (text, checkedAt = "") => {
+    el("summarySo").textContent = el("assetSo").textContent = text;
+    for (const id of ["summarySoTime", "assetSoTime"]) {
+      const time = el(id);
+      if (time) { time.textContent = checkedAt ? "更新于 " + checkedAt : ""; time.hidden = !checkedAt; }
+    }
+  };
   function balanceTimeout(promise) {
     let timeout;
     return Promise.race([promise,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error("timeout")),10000);})]).finally(()=>clearTimeout(timeout));
@@ -353,7 +359,7 @@
       if (!/^0x[0-9a-f]{64}$/i.test(result)) throw new Error("invalid balance");
       const digits = BigInt(result).toString().padStart(19,"0");
       const fraction = digits.slice(-18).replace(/0+$/,"");
-      setSo(digits.slice(0,-18) + (fraction ? "."+fraction : "") + " SO · " + date(new Date().toISOString()));
+      setSo(digits.slice(0,-18) + (fraction ? "."+fraction : "") + " SO", date(new Date().toISOString()));
     } catch (error) {
       if (!current()) return;
       if (error.message === "wallet") return changed();

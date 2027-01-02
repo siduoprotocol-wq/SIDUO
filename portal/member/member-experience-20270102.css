@@ -267,3 +267,8 @@ html[data-siduo-entry=login] .wrap:has(#reviewLock:not([hidden])) .top .member-b
 html[data-siduo-entry=login] .wrap:has(#reviewLock:not([hidden])) .member-startup{min-height:0;color:#687585;padding:12px 4px;font-size:13px}
 html[data-siduo-entry=login] .wrap:has(#reviewLock:not([hidden]))>footer{display:none}
 html[data-siduo-entry=login] #signIn:not(:has(.entry-disclosure[open])) .entry-hero{display:none!important}
+
+/* The real balance is the headline; the verification time is supporting metadata. */
+#memberView .member-balance-time:not([hidden]){display:block;margin-top:5px;font-size:11px;font-weight:400;line-height:1.35;overflow-wrap:anywhere;color:#687585}
+#memberView .member-live-hero .member-balance-time:not([hidden]){color:#c4d2df}
+#memberView .member-balance-time[hidden]{display:none!important}

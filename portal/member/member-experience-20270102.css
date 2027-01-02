@@ -43,3 +43,54 @@ body[data-siduo-handoff] #memberExperienceNav{cursor:progress}
 #memberPaneMessages .member-notice-group,#memberPaneMessages section[aria-label="系统公告"]{padding:16px;border:1px solid #34445b;border-radius:14px;background:#152439;margin:12px 0}
 #memberPaneMessages .member-notice-group h3,#memberPaneMessages section[aria-label="系统公告"] h3{color:#eacb85;margin:0 0 12px}
 #memberMessageOrdersLink:not([hidden]){display:inline-block;text-decoration:none;color:#eacb85}
+
+/* Mobile-first access. Pure presentation; existing signed-login, invitation,
+   session, verification and guest visibility logic continues to own access. */
+.wrap:has(#memberAccess:not([hidden]) #signIn:not([hidden])){width:min(430px,calc(100% - 28px));padding:clamp(16px,4vh,36px) 0 26px}
+.wrap:has(#memberAccess:not([hidden]) #signIn:not([hidden]))>.top{margin:0 0 16px}
+.wrap:has(#memberAccess:not([hidden]) #signIn:not([hidden]))>.card{padding:0;border:0;background:none;box-shadow:none}
+.wrap:has(#memberAccess:not([hidden]) #signIn:not([hidden]))>.card>h1{font-size:0;margin:0;height:0;overflow:hidden}
+#signIn{position:relative;min-width:0}
+#signIn .entry-hero{position:relative;overflow:hidden;border:1px solid #776640;border-radius:24px 24px 0 0;text-align:center;padding:8px 16px 22px;background:radial-gradient(ellipse at 50% 12%,#46576a 0,#26374b 48%,#142033 100%);box-shadow:0 12px 28px #07111f44}
+#signIn .entry-visual{width:min(225px,100%);height:132px;margin:0 auto}
+#signIn .entry-visual svg{width:100%;height:100%;display:block}
+#signIn .entry-eyebrow{font-size:11px;letter-spacing:.25em;color:#ebd29b;font-weight:700;margin:0 0 7px}
+#signIn .entry-hero h2{margin:0 0 7px;font-size:26px;line-height:1.22;font-weight:780;letter-spacing:-.025em;color:#f9f5ee}
+#signIn .entry-intro{margin:0;font-size:13px;line-height:1.6;color:#c7d2df}
+#signIn .entry-disclosure:not([open]){margin:0;padding:17px 16px 0;background:#17263a;border-inline:1px solid #3d5066;border-top:0}
+#signIn .entry-disclosure:not([open]) .entry-login{min-height:54px;border-radius:15px;font-size:17px;display:flex;align-items:center;justify-content:center;margin:0}
+#signIn .entry-disclosure:not([open]) .entry-caption{margin:8px 0 12px}
+#signIn .entry-register{width:calc(100% - 32px);margin:0 auto;min-height:52px;display:flex;align-items:center;justify-content:center;border-radius:15px;font-size:16px}
+#signIn>.entry-register-caption{margin:0}
+#signIn #entry-register-caption{margin:8px 16px 12px}
+#signIn:not(:has(.entry-disclosure[open])){border-radius:24px;background:#17263a;border-bottom:1px solid #3d5066;box-shadow:0 12px 35px #07111f77;padding-bottom:12px}
+#signIn #memberGuestEntry:not([hidden]){display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;margin:0 16px;text-decoration:none;color:#efe0b8;background:none;border:0;padding:9px 12px;font-size:14px}
+#signIn #memberGuestEntry span{font-size:21px;line-height:1}
+#signIn .entry-safety{margin:8px 12px 0;color:#adc0d0;text-align:center;font-size:12px;line-height:1.4}
+#signIn .entry-safety span{color:#a8cfbb}
+#signIn:has(.entry-disclosure[open]) .entry-hero,#signIn:has(.entry-disclosure[open])>.entry-register,#signIn:has(.entry-disclosure[open])>#entry-register-caption,#signIn:has(.entry-disclosure[open])>#memberGuestEntry{display:none!important}
+#signIn .entry-disclosure[open]{margin:0;padding:0 0 18px;background:linear-gradient(148deg,#24364b,#142236);border:1px solid #6b6046;border-radius:23px;box-shadow:0 16px 48px #07111f88}
+#signIn .entry-disclosure[open] .entry-login{margin:4px;width:calc(100% - 8px);border:0;background:transparent;color:#e4cf9c;font-size:14px;font-weight:600;min-height:44px;border-radius:17px;text-align:left}
+#signIn .entry-disclosure[open] #entry-login-caption{display:none}
+#signIn .entry-expansion{margin:0 16px;min-width:0}
+#signIn .entry-sheet-header{display:flex;align-items:center;gap:12px;margin:4px 0 14px}
+#signIn .entry-sheet-icon{width:47px;height:47px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(135deg,#ffe9ab,#c8a761);color:#152134;flex:none}
+#signIn .entry-sheet-icon svg{width:27px;height:27px}
+#signIn .entry-sheet-header h2{font-size:21px;margin:0;color:#fcf7ea;line-height:1.3}
+#signIn .entry-sheet-header p{font-size:13px;margin:4px 0 0;color:#c4d1df}
+#signIn .entry-expansion .notice{background:#253142;border:1px solid #6f634c;color:#f0ddb0;font-size:12px;margin:0 0 12px;padding:10px 12px}
+#signIn #mobileWalletEntry h3{font-size:15px;font-weight:700;color:#f4f7fc;margin:0}
+#signIn #mobileWalletEntry p{font-size:13px;line-height:1.45;margin:5px 0 10px}
+#signIn .mobile-wallet-options{grid-template-columns:1fr;gap:7px}
+#signIn .mobile-wallet-options a{display:flex;align-items:center;justify-content:flex-start;min-height:46px;gap:10px;padding:7px 12px;color:#eff3f7;text-align:left;background:#152437;border:1px solid #435570;border-radius:12px;font-size:14px}
+#signIn .entry-wallet-monogram{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:10px;background:#2b405a;color:#e9d397;font-size:12px;font-weight:800}
+#signIn .entry-wallet-arrow{margin-left:auto;font-size:22px;color:#d2bb81;line-height:1}
+#signIn #mobileWalletEntry .note{margin:11px 0 0;font-size:12px}
+#signIn .entry-wallet-help{font-size:13px;line-height:1.6;color:#c6d3e1;margin:0 0 12px}
+#signIn #captcha{max-width:100%;min-width:0}
+#signIn #login{border-radius:14px;min-height:54px;background:linear-gradient(135deg,#ffe6a2,#edbc59);margin:12px 0 0;color:#1d2634;font-size:16px}
+#memberAccess:has(#signIn:not([hidden]) .entry-disclosure[open])>#memberNotice{margin:0 4px 10px;min-height:0;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+#signIn a:focus-visible,#signIn summary:focus-visible,#signIn button:focus-visible{outline:2px solid #f6d58a;outline-offset:3px}
+.wrap:has(#memberAccess:not([hidden]) #signIn:not([hidden]))>footer{margin:16px 0 0;line-height:1.45}
+@media(max-width:380px){#signIn .entry-visual{height:106px}#signIn .entry-hero{padding-bottom:17px}#signIn .entry-hero h2{font-size:24px}#signIn .entry-expansion{margin-inline:13px}}
+@media(max-height:680px){#signIn .entry-visual{height:108px}#signIn .entry-hero{padding-bottom:15px}}

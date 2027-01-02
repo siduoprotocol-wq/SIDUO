@@ -194,7 +194,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
 .invite-record-list li span{display:block;line-height:1.45}
 .invite-record-list li time{font-size:.86rem;color:#aabbd3}
 </style>
-<link rel="stylesheet" href="./member-experience-20270102.css?v=member-journey-20270102">
+<link rel="stylesheet" href="./member-experience-20270102.css?v=mobile-login-20270102">
 </head>
 <body>
 <div id="memberHandoffProgress" class="siduo-handoff-progress" hidden role="status" aria-live="polite">正在安全接续登录，请稍候。</div>
@@ -244,32 +244,56 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
     <div id="memberAccess" hidden>
       <p id="memberNotice" class="lead" role="status" aria-live="polite">使用提交申请时的钱包登录，查看审核进度。</p>
       <div id="signIn">
-        <p class="entry-intro">欢迎回来，或通过邀请加入 SIDUO。</p>
+        <div class="entry-hero">
+          <div class="entry-visual" aria-hidden="true">
+            <svg viewBox="0 0 230 144" role="presentation" focusable="false">
+              <defs><linearGradient id="entryGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe9a5"/><stop offset=".6" stop-color="#cba95b"/><stop offset="1" stop-color="#8e733c"/></linearGradient><linearGradient id="entryWallet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3c526b"/><stop offset="1" stop-color="#192a3e"/></linearGradient></defs>
+              <ellipse cx="115" cy="123" rx="78" ry="13" fill="#07111f" opacity=".5"/>
+              <circle cx="113" cy="71" r="58" fill="none" stroke="#b89b60" stroke-opacity=".23"/>
+              <circle cx="113" cy="71" r="69" fill="none" stroke="#b89b60" stroke-opacity=".13" stroke-dasharray="3 8"/>
+              <path d="M57 54L132 34q12-3 14 9l4 20H57Z" fill="url(#entryGold)" stroke="#ffe9a5" stroke-opacity=".65"/>
+              <rect x="43" y="53" width="124" height="75" rx="16" fill="url(#entryWallet)" stroke="#bba162" stroke-width="1.5"/>
+              <path d="M45 68H154" stroke="#e8d391" stroke-opacity=".28"/>
+              <rect x="117" y="77" width="61" height="27" rx="10" fill="#162539" stroke="#ba9b55"/>
+              <circle cx="132" cy="90.5" r="4.5" fill="#f1d28a"/>
+              <circle cx="173" cy="43" r="27" fill="#1c2d40" stroke="#e8c876" stroke-width="2"/>
+              <circle cx="173" cy="43" r="22" fill="url(#entryGold)"/>
+              <text x="173" y="49" text-anchor="middle" font-family="system-ui,sans-serif" font-size="17" font-weight="800" fill="#1c2535">SO</text>
+              <path d="M35 32v14M28 39h14M193 101v11M187.5 106.5h11" stroke="#f3d385" stroke-linecap="round" stroke-width="1.8"/>
+            </svg>
+          </div>
+          <p class="entry-eyebrow" lang="en">SIDUO LIFE</p>
+          <h2>欢迎来到 SIDUO</h2>
+          <p class="entry-intro">购物、生活服务、会员权益，一个入口。</p>
+        </div>
         <details class="entry-disclosure">
           <summary class="entry-action entry-login" aria-describedby="entry-login-caption"><span class="entry-login-label">会员登录</span><span class="entry-back-label">← 返回会员入口</span></summary>
-          <p class="entry-caption" id="entry-login-caption">使用注册时的钱包</p>
+          <p class="entry-caption" id="entry-login-caption">已有账号，使用原钱包登录</p>
           <div class="entry-expansion">
-        <div class="notice">请核对钱包中的网站域名和登录用途。登录无需转账、代币授权或助记词。</div>
+        <div class="entry-sheet-header"><span class="entry-sheet-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 9V7a3 3 0 0 1 3-3l10-1M15 12h6v5h-6a2.5 2.5 0 1 1 0-5Z"/><circle cx="16" cy="14.5" r=".5"/></svg></span><div><h2>连接钱包登录</h2><p>请选择注册时使用的钱包</p></div></div>
+        <div class="notice">请核对官网 siduoprotocol.com。登录不需要转账、代币授权或助记词。</div>
         <section id="mobileWalletEntry" hidden aria-labelledby="mobileWalletTitle">
-          <h2 id="mobileWalletTitle">用手机钱包登录</h2>
-          <p>选择已安装的钱包，打开会员中心。这一步只打开钱包。进入后，用注册时的钱包地址，在 BNB Smart Chain 主网连接并签名登录。</p>
+          <h3 id="mobileWalletTitle">选择手机钱包</h3>
+          <p>点击打开钱包，再按提示连接和签名即可。</p>
           <div class="mobile-wallet-options">
-            <a class="provider-choice" id="mobileMetaMask" rel="noreferrer">MetaMask</a>
-            <a class="provider-choice" id="mobileTrust" rel="noreferrer">Trust Wallet</a>
-            <a class="provider-choice" id="mobileTokenPocket" rel="noreferrer">TokenPocket</a>
-            <a class="provider-choice" id="mobileBitget" rel="noreferrer">Bitget Wallet</a>
+            <a class="provider-choice" id="mobileMetaMask" rel="noreferrer"><span class="entry-wallet-monogram" aria-hidden="true">M</span><span>MetaMask</span><span class="entry-wallet-arrow" aria-hidden="true">›</span></a>
+            <a class="provider-choice" id="mobileTrust" rel="noreferrer"><span class="entry-wallet-monogram" aria-hidden="true">T</span><span>Trust Wallet</span><span class="entry-wallet-arrow" aria-hidden="true">›</span></a>
+            <a class="provider-choice" id="mobileTokenPocket" rel="noreferrer"><span class="entry-wallet-monogram" aria-hidden="true">TP</span><span>TokenPocket</span><span class="entry-wallet-arrow" aria-hidden="true">›</span></a>
+            <a class="provider-choice" id="mobileBitget" rel="noreferrer"><span class="entry-wallet-monogram" aria-hidden="true">B</span><span>Bitget Wallet</span><span class="entry-wallet-arrow" aria-hidden="true">›</span></a>
           </div>
-          <p class="note">打不开？在钱包 App 的「浏览器」或「发现」里打开 <a href="https://siduoprotocol.com/portal/member/">siduoprotocol.com/portal/member/</a>。</p>
+          <p class="note">打不开？请在钱包 App 的「浏览器」或「发现」打开 <a href="https://siduoprotocol.com/portal/member/">SIDUO 官网</a>。</p>
         </section>
         <div id="injectedWalletEntry">
+          <p class="entry-wallet-help">按提示连接并完成登录签名，无需付款。</p>
           <div id="captcha"></div>
           <button class="primary" id="login" disabled>连接钱包并签名登录</button>
         </div>
           </div>
         </details>
         <a class="entry-action entry-register" href="../../register.html" aria-describedby="entry-register-caption">邀请注册</a>
-        <p class="entry-caption" id="entry-register-caption">使用邀请码申请，审核通过后加入</p>
-        <a id="memberGuestEntry" class="provider-choice" href="../guest/" hidden>先逛商城，无需连接钱包</a>
+        <p class="entry-caption" id="entry-register-caption">新会员通过邀请申请，审核通过后加入</p>
+        <a id="memberGuestEntry" class="provider-choice" href="../guest/" hidden>先逛商城 <span aria-hidden="true">›</span></a>
+        <p class="entry-safety"><span aria-hidden="true">✓</span> 钱包自主管理 · 登录无需支付</p>
       </div>
       <div id="memberView" hidden>
         <nav id="memberExperienceNav" hidden aria-label="主要功能"></nav>

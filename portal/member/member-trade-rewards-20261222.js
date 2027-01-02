@@ -490,7 +490,13 @@
   }
   function changed() { clear("账户或网络已改变，请重新登录。"); }
   function expired() { clear("登录已过期，请重新登录。"); }
-  el("logout").onclick = () => clear("已退出本页。");
+  el("logout").onclick = () => {
+    document.body.dataset.siduoLogout = "member";
+    clear("已退出会员。", false);
+    try { sessionStorage.removeItem(handoffKeys.forward); sessionStorage.removeItem(handoffKeys.back); } catch {}
+    setTimeout(() => { delete document.body.dataset.siduoLogout; }, 8000);
+    location.replace("/");
+  };
   window.addEventListener("pagehide", () => clear("请重新登录。",false));
   document.addEventListener("visibilitychange", () => {
     if (session && Date.now() >= deadline) expired();

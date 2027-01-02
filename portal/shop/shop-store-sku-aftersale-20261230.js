@@ -1417,7 +1417,15 @@ async function mountCurrencyDraft({document,host,closed,allowed,call,confirm,uui
      if(id===version)note("没能接续登录。请重试，或在新标签页打开会员中心重新登录。");
    }finally{if(!leaving)shopHandoffProgress(null);if(id===version)handoffBusy=false;}
  };
- el("logout").onclick=()=>reset("已退出商城。");
+ el("logout").onclick=()=>{
+   const returnHome=!adminMode&&shopSession?.role==="member";
+   if(returnHome)document.body.dataset.siduoLogout="shop";
+   reset("已退出商城。");
+   if(!returnHome)return;
+   try{sessionStorage.removeItem(handoffKeys.forward);sessionStorage.removeItem(handoffKeys.back);}catch{}
+   setTimeout(()=>{delete document.body.dataset.siduoLogout;},8000);
+   location.replace("/");
+ };
  showCurrentView();busyUI(false);note(adminMode?"请选择已授权的管理员钱包。":"请选择钱包，进入会员商城或我的店铺。");
  if(adminMode)void restoreUnifiedShop();else void restoreShop();
 })();

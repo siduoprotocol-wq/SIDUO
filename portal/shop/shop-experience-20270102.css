@@ -142,3 +142,10 @@ html[data-siduo-arrival=shop] #workspace-label,body[data-siduo-handoff=shop-in] 
 html[data-siduo-arrival=shop] #workspace-title,body[data-siduo-handoff=shop-in] #workspace-title{grid-column:1;grid-row:2;margin:0;line-height:1.2;font-size:27px;color:#253147;font-weight:800}
 html[data-siduo-arrival=shop] #member-center-return,body[data-siduo-handoff=shop-in] #member-center-return{color:#7d5f2b!important;font-size:13px}
 html[data-siduo-arrival=shop] :is(.roles,#status,#workspace-hint),body[data-siduo-handoff=shop-in] :is(.roles,#status,#workspace-hint){display:none!important}
+
+/* Member logout is not a new sign-in screen. Admin logout remains unchanged. */
+body[data-siduo-logout=shop]{background:#f6f2eb;color:#253147;color-scheme:light}
+body[data-siduo-logout=shop] main{max-width:580px;width:100%;min-height:100dvh;margin:0 auto;padding:15px;background:#faf8f4}
+body[data-siduo-logout=shop] main>header{background:#faf8f4;color:#253147;border:0;padding:0}
+body[data-siduo-logout=shop] :is(#workspace-label,#workspace-title,#member-center-return){color:#253147!important}
+body[data-siduo-logout=shop] :is(.roles,#status,#workspace-hint){display:none!important}

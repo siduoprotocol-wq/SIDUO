@@ -238,3 +238,11 @@ html[data-siduo-arrival=member] .wrap>.card,body[data-siduo-handoff=member-in] .
 html[data-siduo-arrival=member] .wrap>.card>h1,body[data-siduo-handoff=member-in] .wrap>.card>h1{font-size:25px;color:#253147;margin:0 0 10px;height:auto}
 html[data-siduo-arrival=member] :is(#reviewLock,#signIn,#memberNotice),body[data-siduo-handoff=member-in] :is(#signIn,#memberNotice){display:none!important}
 html[data-siduo-arrival=member] .wrap>footer,body[data-siduo-handoff=member-in] .wrap>footer{display:none}
+
+/* Explicit logout: keep the destination app palette until official home loads. */
+body[data-siduo-logout=member]{background:#f6f2eb;color:#253147;color-scheme:light}
+body[data-siduo-logout=member] .wrap{width:min(580px,100%);margin:0 auto;padding:17px 15px;min-height:100dvh;background:#faf8f4}
+body[data-siduo-logout=member] .top .brand{color:#253147}
+body[data-siduo-logout=member] .top .member-back{color:#675022;border-color:#d4b475;background:#f8e8c2}
+body[data-siduo-logout=member] .wrap>.card{border:0;background:none;box-shadow:none;padding:0}
+body[data-siduo-logout=member] .wrap>.card>h1,body[data-siduo-logout=member] :is(#signIn,#memberNotice,.wrap>footer){display:none!important}

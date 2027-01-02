@@ -38,6 +38,12 @@
     if (name==='ecosystem') selectPane('Rights');
     if (name==='mine') selectPane('Profile');
   }
+  // Returning home while authenticated is a view switch, not a logout or
+  // second wallet connection. Without a session the native app-home link works.
+  document.querySelector('.member-back')?.addEventListener('click',event=>{
+    if(view.hidden||document.body?.dataset.siduoHandoff||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();go('home');window.scrollTo(0,0);
+  });
   for (const [name,[label,path]] of Object.entries(groups)) {
     const btn=document.createElement('button'); btn.type='button';btn.className='member-experience-tab';btn.dataset.experienceTarget=name;
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');

@@ -1,0 +1,24 @@
+/* Member presentation only. Existing [hidden], session and payment gates take precedence. */
+#memberExperienceNav[hidden],#memberExperienceNav button[hidden]{display:none!important}
+#memberExperienceNav{display:flex;position:sticky;top:0;z-index:3;justify-content:space-evenly;padding:9px 5px;border:1px solid #3d4b62;background:#111d2deF;border-radius:16px;backdrop-filter:blur(14px);gap:4px;margin:10px 0 18px}
+#memberView #memberExperienceNav button{display:flex;flex:1;min-width:0;align-items:center;flex-direction:column;gap:4px;border:0;background:transparent;color:#a7b7cb;padding:9px 4px;margin:0;border-radius:11px;font:inherit;font-size:13px;cursor:pointer}
+#memberExperienceNav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#memberView #memberExperienceNav button[aria-current=page]{color:#ebcb81;background:#34312a}
+#memberView #memberExperienceNav button:disabled{opacity:.5}
+#memberView[data-experience-page=home] .member-nav,#memberView[data-experience-page=home] .member-panel{display:none!important}
+#memberView[data-experience-page=messages] .member-summary,#memberView[data-experience-page=ecosystem] .member-summary,#memberView[data-experience-page=mine] .member-summary{display:none!important}
+#memberView[data-experience-page=messages] .member-nav{display:none!important}
+#memberView[data-experience-page=ecosystem] .member-nav button:not(#memberTabRewards):not(#memberTabInvites):not(#memberTabRights){display:none!important}
+#memberView[data-experience-page=mine] .member-nav #memberTabRewards,#memberView[data-experience-page=mine] .member-nav #memberTabInvites,#memberView[data-experience-page=mine] .member-nav #memberTabRights,#memberView[data-experience-page=mine] .member-nav #memberTabMessages{display:none!important}
+#memberView[data-experience-page] .member-summary,#memberView[data-experience-page] .member-panel{border-radius:19px;border-color:#34445b;background:linear-gradient(140deg,#18263a,#121e30)}
+#memberView[data-experience-page] .member-shortcuts{grid-template-columns:repeat(auto-fit,minmax(138px,1fr))}
+#memberView[data-experience-page] .member-shortcuts button,#memberView[data-experience-page] .member-shortcuts a{border-radius:15px;min-height:90px;background:#192d44}
+#memberView[data-experience-page] .member-nav .provider-choice{font-size:14px}
+@media(max-width:620px){#memberExperienceNav{position:fixed;left:0;right:0;top:auto;bottom:0;margin:0;border-radius:19px 19px 0 0;padding-bottom:calc(9px + env(safe-area-inset-bottom));box-shadow:0 -7px 34px #07101c99}.wrap:has(#memberView[data-experience-page]:not([hidden])){padding-bottom:106px}.member-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))!important}#memberView .member-actions{margin-bottom:12px}}
+#memberView[data-experience-page=home] .member-summary{position:relative;padding:24px;overflow:hidden;border-color:#64573a;background:radial-gradient(circle at 100% -20%,#816c3b40,transparent 48%),linear-gradient(140deg,#20324a,#111c2a 70%)}
+#memberView[data-experience-page=home] .member-summary h2{font-size:clamp(24px,4vw,34px);letter-spacing:.02em;color:#eacb85;margin-bottom:16px}
+#memberView[data-experience-page=home] #summarySo{font-size:clamp(22px,4vw,32px);letter-spacing:.02em}
+#memberView[data-experience-page=home] .member-shortcuts{margin-top:20px}
+#memberView[data-experience-page] .member-shortcuts .member-experience-shortcut[hidden]{display:none!important}
+#memberView[data-experience-page=home] .member-shortcuts strong{font-size:16px}
+@media(max-width:620px){#memberView[data-experience-page=home] .member-summary{padding:17px}#memberView[data-experience-page=home] .member-shortcuts button,#memberView[data-experience-page=home] .member-shortcuts a{padding:13px;min-height:88px}}

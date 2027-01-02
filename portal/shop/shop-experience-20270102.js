@@ -1,0 +1,68 @@
+(() => {
+ 'use strict';
+ // View-only adapter. Original controls own authorization, handoff, data, payment and mutation.
+ const doc=document,el=id=>doc.getElementById(id),nav=el('shopExperienceNav'),catalog=el('listing-catalog'),tools=el('shopCatalogTools'),panel=el('listing-catalog-panel'),returnLink=el('member-center-return');
+ if(!nav||!catalog||!tools||!panel||!returnLink||!window.MutationObserver)return;
+ const url=new URL(location.href);if(url.searchParams.get('platform-admin')==='1'||url.searchParams.has('store'))return;
+ const member=el('member'),orders=el('member-orders'),own=el('own-shop'),logout=el('logout');
+ if(!member||!orders||!own||!logout)return;
+ const root=doc.querySelector('main'),baseReturn=returnLink.getAttribute('href');
+ const tabs={home:['首页','M3 10 12 3l9 7v10H3z M9 20v-7h6v7'],mall:['商城','M4 8h16l-1 13H5z M9 8V6a3 3 0 0 1 6 0v2'],messages:['消息','M4 5h16v13H8l-4 3z M8 10h8M8 14h5'],ecosystem:['生态','M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18 M3 12h18M12 3v18'],mine:['我的','M12 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8 M4 21v-2a8 8 0 0 1 16 0v2']};
+ const buttons={},categories={'all':'全部','digital':'线上服务','physical':'实物商品'};
+ let filter='all',wasActive=false;
+ const active=()=>!orders.hidden&&!logout.hidden&&!member.hidden&&returnLink.getAttribute('href')?.startsWith('../member/');
+ const button=(label,fn)=>{const b=doc.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b};
+ function go(name){
+  if(!active()||member.disabled||orders.disabled)return;
+  if(name==='mall'){if(!member.hidden)member.click();return;}
+  if(!['home','messages','ecosystem','mine'].includes(name))return;
+  // Assign only the exact first-party member path and known fragment. Existing onClick
+  // continues to validate wallet/session and issue the short-lived handoff if available.
+  returnLink.setAttribute('href','../member/#siduo-view='+name);
+  returnLink.click();
+ }
+ for(const [name,[label,path]] of Object.entries(tabs)){
+  const b=button('',()=>go(name));b.className='shop-experience-tab';b.dataset.shopExperience=name;
+  const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+  const p=doc.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',path);svg.append(p);
+  const span=doc.createElement('span');span.textContent=label;b.append(svg,span);b.setAttribute('aria-current',name==='mall'?'page':'false');nav.append(b);buttons[name]=b;
+ }
+ // A normal use of the original link always returns to the original destination.
+ returnLink.addEventListener('click',event=>{if(event.isTrusted&&baseReturn==='../member/')returnLink.setAttribute('href',baseReturn)},true);
+ const search=doc.createElement('input');search.type='search';search.placeholder='搜索已上架商品';search.setAttribute('aria-label','搜索商品');search.maxLength=100;search.autocomplete='off';
+ const chips=doc.createElement('div');chips.className='shop-catalog-chips';
+ const count=doc.createElement('p');count.className='shop-catalog-count';count.setAttribute('role','status');
+ const categoriesButtons={};
+ for(const [key,label] of Object.entries(categories)){const b=button(label,()=>{filter=key;apply()});b.className='shop-catalog-chip';chips.append(b);categoriesButtons[key]=b}
+ tools.append(search,chips,count);search.addEventListener('input',apply);
+ function apply(){
+  const q=search.value.trim().toLocaleLowerCase();
+  for(const [key,b] of Object.entries(categoriesButtons))b.setAttribute('aria-pressed',String(filter===key));
+  const cards=[...catalog.children].filter(c=>c.classList.contains('catalog-product')||c.classList.contains('sku-group'));
+  let matched=0,kept=0;
+  for(const card of cards){
+   const titles=[...card.querySelectorAll('.catalog-title,.sku-group-title')].map(x=>x.textContent.toLocaleLowerCase()).join(' ');
+   const deliveries=[...card.querySelectorAll('.catalog-delivery')].map(x=>x.textContent);
+   const match=(!q||titles.includes(q))&&(filter==='all'||deliveries.some(t=>filter==='physical'?t.includes('实物商品'):t.includes('线上服务')));
+   // A user with an expanded detail may have an in-progress wallet operation. Keep
+   // it visible and its original node/handlers untouched regardless of search.
+   const expanded=!!card.querySelector('details[open]');
+   card.classList.toggle('shop-filter-hidden',!match&&!expanded);
+   if(match)matched++;else if(expanded)kept++;
+  }
+  count.textContent=cards.length?(matched+' 件匹配商品'+(kept?' · 另保留 '+kept+' 件正在查看的商品':'')):'';
+ }
+ catalog.addEventListener('toggle',apply,true);
+ const observer=new MutationObserver(reconcile);
+ for(const e of [member,orders,own,logout,panel])observer.observe(e,{attributes:true,attributeFilter:['hidden','disabled','aria-pressed']});
+ const itemObserver=new MutationObserver(apply);itemObserver.observe(catalog,{childList:true,subtree:true,characterData:true});
+ function reconcile(){
+  const on=active();nav.hidden=!on;tools.hidden=!on||panel.hidden;
+  if(root)root.classList.toggle('shop-experience-active',on);
+  for(const b of Object.values(buttons))b.disabled=!on||member.disabled||orders.disabled;
+  if(!on&&wasActive){search.value='';filter='all';returnLink.setAttribute('href',baseReturn);apply()}
+  if(on&&!wasActive)apply();
+  wasActive=on;
+ }
+ reconcile();
+})();

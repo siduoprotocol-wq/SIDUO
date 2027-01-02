@@ -54,6 +54,26 @@
   }
  }
  let favoriteUI=null,favoriteInit=false,favoriteEnabled=false,favoriteOwner=null,favoriteEpoch=0;
+ // Read optional merchant settings only when their actual page is presented.
+ // No session/status caching, no write action, and each existing callback retains
+ // its original wallet/session checks.
+ const visibleReads=new Map();
+ let visibleDrainQueued=false;
+ function queueVisibleRead(host,key,run){
+  let tasks=visibleReads.get(host);if(!tasks){tasks=new Map();visibleReads.set(host,tasks);}
+  tasks.set(key,run);scheduleVisibleReads();
+ }
+ function scheduleVisibleReads(){
+  if(visibleDrainQueued)return;visibleDrainQueued=true;Promise.resolve().then(()=>{
+   visibleDrainQueued=false;
+   for(const [host,tasks] of visibleReads){
+    if(!host.isConnected){visibleReads.delete(host);continue}
+    if(host.closest("[hidden]"))continue;
+    visibleReads.delete(host);
+    for(const run of tasks.values())try{Promise.resolve(run()).catch(()=>{});}catch{}
+   }
+  });
+ }
  function showCurrentView(){
   const member=shopSession?.role==="member"&&Boolean(dashboardKey)&&!storeRoute;
   const platform=shopSession?.role==="admin"&&Boolean(dashboardKey)&&adminMode;
@@ -81,6 +101,7 @@
   el("member-orders").setAttribute("aria-pressed",String(memberView==="orders"));
   el("own-shop").setAttribute("aria-pressed",String(merchantViews.includes(memberView)));
   el("formal-order-heading").textContent=platform?"正式商城订单":memberView==="store"?"经营订单概览":memberView==="store-orders"?"我的销售订单":"我的订单";
+  scheduleVisibleReads();
  }
  const states={placed:"已提交",preparing:"处理中",fulfilled:"已完成",cancelled:"已取消"};
  let formalSerial=0,configSerial=0;
@@ -108,7 +129,7 @@
   }catch{if(alive())root.replaceChildren();}
  }
  function clearListings(){clearPrivatePilot();skuCatalogEpoch++;clearCatalogPhotoQueue();ownListingIds.clear();merchantRows=null;merchantProductSummary.replaceChildren();listingsReady=false;listingDraftId=undefined;listingRows.clear();listingCatalog.clear();el("listing-panel").hidden=true;for(const id of ["listing-form","listing-rows","listing-catalog","listing-gate-editor"]){const host=el(id);host.replaceChildren();host.emptyRow=null;host.gateRevision=undefined;host.skuKey=undefined;}}
- function clearPanels(){clearFavorites();clearFormalConfig();formalClear();clearStore();clearListings();dashboardKey=undefined;itemCards.clear();orderCards.clear();el("draft-box").replaceChildren();el("items").replaceChildren();el("orders").replaceChildren();el("orders").emptyRow=null;showCurrentView();}
+ function clearPanels(){visibleReads.clear();clearFavorites();clearFormalConfig();formalClear();clearStore();clearListings();dashboardKey=undefined;itemCards.clear();orderCards.clear();el("draft-box").replaceChildren();el("items").replaceChildren();el("orders").replaceChildren();el("orders").emptyRow=null;showCurrentView();}
  function leave(){clearTimeout(sessionTimer);sessionTimer=undefined;shopSession=undefined;shopScope=undefined;continuation=undefined;handoffBusy=false;}
  function reset(message="钱包或网络已切换，请重新签名查看。"){version++;jobs.clear();writeRev=0;readSerial=0;lastRead=0;leave();drafts.clear();memberView="catalog";adminView="review";clearPanels();note(typeof message==="string"?message:"钱包或网络已切换，请重新签名查看。");busyUI(false);}
  function bind(next){
@@ -750,10 +771,10 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
   host.skuKey=key;host.querySelector(".merchant-sku-root")?.remove();
   const root=node("div");root.className="merchant-sku-root";host.append(root);
   const ctx=brandContext(root,active);
-  void(async()=>{try{
+  queueVisibleRead(root,"sku-editor",async()=>{try{
    const mod=await import("./merchant-sku-20261230.mjs?v=sku-plain-language-20270101");
    if(ctx.alive())await mod.mountSkuEditor({host:root,api:mod.makeSkuApi(ctx),alive:ctx.alive,allowedAssets:Array.isArray(policy?.allowed)?policy.allowed:["SO","USDT","USDC"],onCreated:async()=>{if(ctx.alive()){host.skuKey=undefined;await act("member_dashboard",[],d=>renderDashboard(d,false));}}});
-  }catch{if(ctx.alive())root.replaceChildren(node("p","多规格商品设置暂未读取；普通商品管理照常。"));}})();
+  }catch{if(ctx.alive())root.replaceChildren(node("p","多规格商品设置暂未读取；普通商品管理照常。"));}});
  }
  function renderSkuPublicCatalog(catalog){
   const active=shopSession,epoch=++skuCatalogEpoch,host=el("listing-catalog");
@@ -793,14 +814,14 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
     for(const a of ["SO","USDT","USDC"])if((perPolicy?.allowed??[]).includes(a)&&exactRaw(item[PRICE_KEYS[a]]))c.append(node("p",sellerFeeBreakdown(perPolicy,a,item[PRICE_KEYS[a]],rawFmt)));
     const details=node("details");if(configured){details.append(node("summary","编辑商品"),listingForm(item,data.currency_policy));c.append(details);}
     if(item.status!=="withdrawn")c.append(sellerStockForm(item));
-    if(item.status==="approved"){const active=shopSession;if(active?.role==="member"){const ctx=brandContext(c,active);void import("./merchant-guest-publication-20270102.mjs?v=store-name-20270102-1957").then(m=>{if(ctx.alive())return m.mountGuestPublication({host:c,item,ctx,suggestedStoreName})}).catch(()=>{});}}
-    if(item.status==="approved"&&exactRaw(item.price_so)){const active=shopSession;if(active?.role==="member")void import("./mixed-member-wallet-ui-v4.mjs?v=credit-query-20270102-2045").then(m=>{if(c.isConnected&&shopSession===active)return m.mountSellerCreditConsent({host:c,item,getSession:()=>shopSession===active&&c.isConnected?shopSession:null,publishableKey:config.publishableKey})}).catch(()=>{});}
+    if(item.status==="approved"){const active=shopSession;if(active?.role==="member"){const ctx=brandContext(c,active);queueVisibleRead(c,"guest-publication",()=>{if(ctx.alive())return import("./merchant-guest-publication-20270102.mjs?v=store-name-20270102-1957").then(m=>{if(ctx.alive())return m.mountGuestPublication({host:c,item,ctx,suggestedStoreName})}).catch(()=>{});});}}
+    if(item.status==="approved"&&exactRaw(item.price_so)){const active=shopSession;if(active?.role==="member")queueVisibleRead(c,"seller-credit",()=>{if(c.isConnected&&shopSession===active)return import("./mixed-member-wallet-ui-v4.mjs?v=credit-query-20270102-2045").then(m=>{if(c.isConnected&&shopSession===active)return m.mountSellerCreditConsent({host:c,item,getSession:()=>shopSession===active&&c.isConnected?shopSession:null,publishableKey:config.publishableKey})}).catch(()=>{});});}
 
     if(item.status!=="withdrawn")c.append(button("下架／撤回",()=>{if(window.confirm("确定撤回这件商品？"))return act("listing_withdraw",[item.id,item.revision]);},false,"listing:"+item.id));
    }
    return c;
   },adm?"暂无待审商品。":"还没有提交商品。");
-  if(!adm)renderSkuPublicCatalog(catalog);
+  if(!adm)queueVisibleRead(el("listing-catalog-panel"),"catalog",()=>{if(shopSession?.role==="member"&&!storeRoute)renderSkuPublicCatalog(catalog)});
  }
  let storefrontRenderEpoch=0;
  function clearStore(){
@@ -912,7 +933,7 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
       }else if(data.mine.operating_status==="eligible")eligibility.append(node("p","本店余额达标，独立店铺正常开放。公共商城商品上架和交易按商品上架门槛独立核验。"));
       else eligibility.append(node("p","独立店铺正在等待有效余额核验；公共会员商城的商品上架和交易不受开店门槛影响。"));
     }else eligibility.append(node("p","原始开店门槛尚未确认，请联系管理员核验；不影响历史订单处理。"));
-    host.append(eligibility,node("p","商品与库存、销售订单仍可照常管理；独立店铺达标后才展示商品，公共商城独立审核。"));const brandHost=node("div"),showcaseEditor=node("div");host.append(brandHost,showcaseEditor);void mountOwnBrand(brandHost,data.mine.id,shopSession);void mountOwnShowcase(showcaseEditor,data.mine.id,shopSession);
+    host.append(eligibility,node("p","商品与库存、销售订单仍可照常管理；独立店铺达标后才展示商品，公共商城独立审核。"));const brandHost=node("div"),showcaseEditor=node("div");host.append(brandHost,showcaseEditor);const active=shopSession;queueVisibleRead(brandHost,"brand",()=>{if(shopSession===active)return mountOwnBrand(brandHost,data.mine.id,active)});queueVisibleRead(showcaseEditor,"showcase",()=>{if(shopSession===active)return mountOwnShowcase(showcaseEditor,data.mine.id,active)});
     return;
   }
   if(!adm&&typeof gate.minimum!=="string")return;

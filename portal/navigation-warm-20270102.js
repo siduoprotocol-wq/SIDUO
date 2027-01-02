@@ -10,7 +10,7 @@
  const targets=member?[
   "/portal/shop/?v=app-entry-audit-20270102-2027",
   "/wallet-picker-fast-member-20270102.js?v=entry-speed-20270102-2146",
-  "/portal/shop/shop-store-sku-aftersale-20261230.js?v=entry-speed-20270102-2146",
+  "/portal/shop/shop-store-sku-aftersale-20261230.js?v=store-direct-read-20270102-2200",
   "/portal/shop/merchant-sku-20261230.mjs?v=sku-plain-language-20270101"
  ]:[
   "/portal/member/?entry=login&siduo-view=home&v=app-entry-audit-20270102-2027",

@@ -1285,10 +1285,37 @@ async function mountCurrencyDraft({document,host,closed,allowed,call,confirm,uui
   if(!storeRoute||!ordinaryNavigation(e)||!validMemberNavigation())return;
   e.preventDefault();void switchStoreRoute(null,"catalog");
  };
+ async function openSignedStore(){
+  const initial=shopSession,start=version,route=storeRoute,selected=wallets?.current();
+  const current=()=>!!route&&shopSession===initial&&initial?.role==="member"&&initial.expiresAt>Date.now()&&version===start&&storeRoute===route&&selected&&wallets.current()===selected;
+  if(!current())return;
+  let legacy=null;
+  const listingId=x=>typeof x==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(x);
+  const validStore=d=>d?.id===route&&typeof d.name==="string"&&Array.isArray(d.items)&&d.items.every(x=>listingId(x?.id));
+  // The server has already verified viewer membership in store_view. Only
+  // that response's explicit owner relation may avoid a full dashboard read.
+  await act("store_view",[route],d=>{
+   if(!current())return;
+   if(!validStore(d))throw Error("STORE_NOT_FOUND");
+   if(typeof d.viewer_owns_store!=="boolean"){legacy=d;return}
+   ownListingIds=new Set(d.viewer_owns_store?d.items.map(x=>x.id):[]);
+   drawStorefront(d);
+  });
+  // Mixed release / old server: keep the original member dashboard check.
+  // If that read fails, never assume the visitor is not the seller.
+  if(legacy&&current())await act("member_dashboard",[],d=>{
+   if(!current())return;
+   const mine=d?.listings?.mine;
+   if(!Array.isArray(mine)||mine.some(x=>!listingId(x?.id))){note("暂时无法核验商家身份，请刷新后重试。");return;}
+   ownListingIds=new Set(mine.map(x=>x.id));
+   drawStorefront(legacy);
+  });
+ }
  async function openMember(){
   if(adminMode)return;
+  if(storeRoute&&shopSession?.role==="member")return openSignedStore();
   await act(shopSession?"member_dashboard":"member_sign_in",[],d=>renderDashboard(d,false));
-  if(storeRoute&&shopSession?.role==="member")await act("store_view",[storeRoute],drawStorefront);
+  if(storeRoute&&shopSession?.role==="member")return openSignedStore();
  }
  async function chooseView(view){
   const previous=memberView;

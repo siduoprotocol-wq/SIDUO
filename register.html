@@ -132,6 +132,10 @@ header{background:#faf8f4;border:0;backdrop-filter:none}
 footer{border:0;text-align:center;font-size:11px;line-height:1.5;padding:12px 0 20px;color:#7b838e}
 @media(max-width:360px){.wrap{width:calc(100% - 18px)}.layout>.card{padding:13px}}
 a:focus-visible,button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #b78c3f;outline-offset:3px}
+/* Await a real invitation without painting unusable registration controls.
+   This is visual only; the original scripts still decide authorization. */
+#reg-wallet-form:has(#inviteCode:placeholder-shown)>:not(#status){display:none!important}
+.layout>.card:has(#reg-wallet-note:not(:empty)) #reg-wallet-form:has(#inviteCode:placeholder-shown) #status{display:none}
 </style>
 </head>
 

@@ -91,3 +91,50 @@ html body.member-app-page main#memberAppFrame{
 html body.member-app-page #memberAppFrame>.top{margin:0 0 15px;gap:8px}
 html body.member-app-page #memberAppFrame .top .brand{min-width:0;overflow-wrap:anywhere}
 @media(max-width:360px){html body.member-app-page #memberAppFrame .top .member-back{font-size:13px;padding-inline:8px}}
+
+/* One application frame for the five tabs, including public/guest home.
+   Admin and the restricted phone-pilot route are not re-scoped here. */
+html:has(body.guest-app-page),html[data-siduo-shop-frame=true]{
+  scrollbar-gutter:stable;-webkit-text-size-adjust:100%;text-size-adjust:100%;
+}
+html body.guest-app-page,html[data-siduo-shop-frame=true] body{
+  font:16px/1.58 system-ui,sans-serif;
+  background:radial-gradient(ellipse at 50% 0%,#f1e1bd,#f8f6f2 70%);
+  color:#253147;color-scheme:light;
+}
+html body.guest-app-page main#guestAppFrame,
+html[data-siduo-shop-frame=true] body>main{
+  box-sizing:border-box;
+  width:100%!important;max-width:580px!important;min-width:0!important;
+  margin:0 auto!important;padding:15px 15px calc(112px + env(safe-area-inset-bottom))!important;
+  min-height:100vh;min-height:100dvh;
+  background:#faf8f4;box-shadow:0 0 70px #26374710;
+}
+html body.guest-app-page #guestAppFrame>.app-header{padding:0;margin:0 0 15px;gap:8px}
+html body.guest-app-page #guestAppFrame>.app-header .app-brand{min-width:0;overflow-wrap:anywhere}
+html body #guestAppFrame .app-tabs,
+html body #memberView #memberExperienceNav:not([hidden]),
+html body #shopExperienceNav:not([hidden]),
+html body .member-mine-arrival-rail{
+  box-sizing:border-box;position:fixed;
+  width:min(550px,calc(100% - 22px));max-width:100%;left:50%;right:auto;top:auto;
+  bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  padding:6px;gap:2px;margin:0;border:1px solid #e4dacc;border-radius:30px;
+  background:#fffdf9f5;box-shadow:0 10px 34px #2637472d;
+}
+html body #guestAppFrame .app-tabs>a,
+html body #memberView #memberExperienceNav button,
+html body #shopExperienceNav button,
+html body .member-mine-arrival-rail>span{
+  box-sizing:border-box;display:flex;flex:1;min-width:0;min-height:56px;
+  flex-direction:column;align-items:center;justify-content:center;
+  margin:0;padding:6px 0;gap:4px;border-radius:22px;
+  font:500 12px/1.5 system-ui,sans-serif;color:#737d89;
+}
+html body #guestAppFrame .app-tabs>a[aria-current=page],
+html body #memberView #memberExperienceNav button[aria-current=page],
+html body #shopExperienceNav button[aria-current=page]{background:#f8eac8;color:#8b6521}
+html body #guestAppFrame .app-tabs svg,
+html body #memberView #memberExperienceNav svg,
+html body #shopExperienceNav svg,
+html body .member-mine-arrival-rail svg{flex:none;width:24px;height:24px}

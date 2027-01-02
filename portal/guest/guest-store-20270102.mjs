@@ -4,12 +4,12 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}
 let items=[],filter='all',cursor=null,loaded=false,inflight=false,epoch=0,selected=null,storeFilter=null,activeStore=null,activeStoreName=null;
 const tabs=['home','mall','messages','ecosystem','mine'];
 const panes={home:'homeView',mall:'catalogHero',messages:'guestMessages',ecosystem:'guestEcosystem',mine:'guestMine'};
-function setApp(tab,detail=false){for(const name of tabs)e(panes[name]).hidden=name!==tab||(tab==='mall'&&detail);for(const a of d.querySelectorAll('[data-app-tab]'))a.setAttribute('aria-current',a.dataset.appTab===tab?'page':'false');}
+function setApp(tab,detail=false){for(const name of tabs)e(panes[name]).hidden=name!==tab||(tab==='mall'&&(detail||Boolean(activeStore&&!activeStoreName)));for(const a of d.querySelectorAll('[data-app-tab]'))a.setAttribute('aria-current',a.dataset.appTab===tab?'page':'false');}
 
 async function request(body){const r=await fetch(endpoint+'/functions/v1/wallet-guest-catalog',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(5000)});if(!r.ok)throw Error('read');return r.json()}
-async function page(limit,after,store=null){const v=await request(store?{op:'store_page',store,limit,after}:{op:'page',limit,after});if(typeof v.enabled!=='boolean'||!Array.isArray(v.items)||v.items.some(x=>!uuid.test(x.id))||(store&&!(v.store===store&&typeof v.name==='string'||v.store===null&&v.items.length===0)))throw Error('format');return v}
+async function page(limit,after,store=null){const v=await request(store?{op:'store_page',store,limit,after}:{op:'page',limit,after});if(typeof v.enabled!=='boolean'||!Array.isArray(v.items)||v.items.some(x=>!uuid.test(x.id))||(store&&!(v.store===store&&typeof v.name==='string'&&v.name.trim().length>0||v.store===null&&v.items.length===0)))throw Error('format');return v}
 const loginHref=store=>'/portal/member/?entry=login#siduo-view='+(store?'store:'+store:'mall');
-function updateStoreHeader(){const store=activeStore;e('guestCatalogTitle').textContent=store?(activeStoreName||'独立店铺'):'逛商城';e('guestCatalogCaption').textContent=store?'浏览本店公开商品。':'浏览经过商家授权与平台审核的商品。';e('guestStoreActions').hidden=!store;e('guestStoreLogin').href=loginHref(store);e('detailLogin').href=loginHref(store);e('closedLogin').href=loginHref(store);const link=d.querySelector('.login');if(link)link.href=store?loginHref(store):'/portal/member/?entry=login';}
+function updateStoreHeader(){const store=activeStore;e('guestCatalogTitle').textContent=store?(activeStoreName||''):'逛商城';if(store)e('catalogHero').hidden=!activeStoreName||location.hash!=='#store='+store;e('guestCatalogCaption').textContent=store?'浏览本店公开商品。':'浏览经过商家授权与平台审核的商品。';e('guestStoreActions').hidden=!store;e('guestStoreLogin').href=loginHref(store);e('detailLogin').href=loginHref(store);e('closedLogin').href=loginHref(store);const link=d.querySelector('.login');if(link)link.href=store?loginHref(store):'/portal/member/?entry=login';}
 function bindStore(next){if(activeStore!==next){activeStore=next;activeStoreName=null;items=[];cursor=null;loaded=false;inflight=false;filter='all';storeFilter=null;e('query').value='';for(const c of d.querySelectorAll('[data-filter]'))c.setAttribute('aria-pressed',String(c.dataset.filter==='all'))}updateStoreHeader()}
 function productHash(id){return activeStore?'store='+activeStore+'&product='+id:'product='+id}
 // The existing public catalog uses ordered UUIDv4 pagination. Compute the
@@ -34,13 +34,13 @@ function detail(x){selected=x;e('catalog').hidden=true;e('detail').hidden=false;
 function productCard(x){const card=node('button','','product');card.type='button';const photo=node('div','','photo');card.append(photo);if(x.has_cover)void cover(x,photo);card.append(node('span',x.fulfillment==='digital'?'生活服务':'实物商品','type'),node('b',x.title),node('span',prices(x),'price'),node('span',x.store,'store'),node('span','查看详情 →','store'));card.onclick=()=>{location.hash=productHash(x.id)};return card}
 function render(){const q=e('query').value.trim().toLowerCase(),list=items.filter(x=>(filter==='all'||filter===x.fulfillment)&&(!storeFilter||x.store===storeFilter)&&(!q||(x.title+' '+x.store+' '+x.summary).toLowerCase().includes(q)));e('products').replaceChildren(...list.map(productCard));e('count').textContent=list.length?'当前已加载 '+list.length+' 件匹配商品':q||storeFilter?'当前加载商品中没有匹配结果':'暂无可公开浏览的商品';e('more').hidden=cursor===null;e('more').disabled=inflight;}
 function backToCatalog(){history.replaceState(null,'',location.pathname+location.search+'#'+(activeStore?'store='+activeStore:'mall'));void route()}
-function closed(){items=[];cursor=null;loaded=false;e('catalog').hidden=true;hideDetail();status('游客浏览暂未开放，请从会员中心进入。',false,true)}
+function closed(){items=[];cursor=null;loaded=false;if(activeStore){activeStoreName=null;updateStoreHeader();}e('catalog').hidden=true;hideDetail();status('游客浏览暂未开放，请从会员中心进入。',Boolean(activeStore),true)}
 async function load(more=false){
  if(inflight&&more)return;const gen=++epoch,store=activeStore;inflight=true;e('catalog').hidden=true;hideDetail();status(store?'正在读取店铺…':'正在读取商城…');
  try{
   const v=await page(24,more?cursor:null,store);if(gen!==epoch)return;
   if(!v.enabled){closed();return}
-  if(store&&v.store!==store){items=[];cursor=null;loaded=false;status('本店暂无可公开浏览的商品。',false,true);return}
+  if(store&&v.store!==store){items=[];cursor=null;loaded=false;activeStoreName=null;updateStoreHeader();status('本店暂无可公开浏览的商品。',true,true);return}
   if(store){activeStoreName=v.name;updateStoreHeader()}
   const seen=new Set(more?items.map(i=>i.id):[]);items=[...(more?items:[]),...v.items.filter(x=>!seen.has(x.id))];cursor=v.next;loaded=true;e('catalog').hidden=false;status('');render()
  }catch{if(gen===epoch){items=[];cursor=null;loaded=false;status('商品暂未读取，请稍后再试。',true,true)}}
@@ -61,12 +61,12 @@ async function route(){
  }
  setApp('mall',true);e('homeSelection').hidden=true;e('homeProducts').replaceChildren();const gen=++epoch;inflight=false;e('catalog').hidden=true;hideDetail();
  if(!uuid.test(id)){status('商品链接无效，请返回商城。',true);return}
- status('正在读取商品…',true);try{const v=await page(1,previousPublicId(id),store);if(gen!==epoch)return;if(!v.enabled){closed();return}if(store&&v.store!==store){status('本店暂不可公开浏览。',true,true);return}
+ status('正在读取商品…',true);try{const v=await page(1,previousPublicId(id),store);if(gen!==epoch)return;if(!v.enabled){closed();return}if(store&&v.store!==store){activeStoreName=null;updateStoreHeader();status('本店暂不可公开浏览。',true,true);return}
  if(store){activeStoreName=v.name;updateStoreHeader()}
  const x=v.items.find(r=>r.id===id);if(!x){status('该商品暂不可公开浏览，请返回商城。',true);return}detail(x)
  }catch{if(gen===epoch)status('商品暂未读取，请稍后再试。',true,true)}
 }
-e('query').oninput=()=>{storeFilter=null;render()};for(const b of d.querySelectorAll('[data-filter]'))b.onclick=()=>{filter=b.dataset.filter;for(const c of d.querySelectorAll('[data-filter]'))c.setAttribute('aria-pressed',String(c===b));render()};e('more').onclick=()=>load(true);e('back').onclick=backToCatalog;e('returnCatalog').onclick=backToCatalog;e('storeSearch').onclick=async()=>{if(!selected)return;if(activeStore){backToCatalog();return}const current=selected.id,gen=epoch;e('storeOpenStatus').textContent='';try{const v=await request({op:'store_lookup',id:current});if(gen!==epoch||selected?.id!==current)return;if(v.enabled&&typeof v.store==='string'&&uuid.test(v.store)){location.hash='store='+v.store;return}e('storeOpenStatus').textContent='该商家暂无公开独立店铺。'}catch{if(gen===epoch&&selected?.id===current)e('storeOpenStatus').textContent='店铺暂未读取，请稍后再试。'}};
+e('query').oninput=()=>{storeFilter=null;render()};for(const b of d.querySelectorAll('[data-filter]'))b.onclick=()=>{filter=b.dataset.filter;for(const c of d.querySelectorAll('[data-filter]'))c.setAttribute('aria-pressed',String(c===b));render()};e('more').onclick=()=>load(true);e('back').onclick=backToCatalog;e('returnCatalog').onclick=()=>{if(activeStore&&!activeStoreName){location.hash='mall';return;}backToCatalog()};e('storeSearch').onclick=async()=>{if(!selected)return;if(activeStore){backToCatalog();return}const current=selected.id,gen=epoch;e('storeOpenStatus').textContent='';try{const v=await request({op:'store_lookup',id:current});if(gen!==epoch||selected?.id!==current)return;if(v.enabled&&typeof v.store==='string'&&uuid.test(v.store)){location.hash='store='+v.store;return}e('storeOpenStatus').textContent='该商家暂无公开独立店铺。'}catch{if(gen===epoch&&selected?.id===current)e('storeOpenStatus').textContent='店铺暂未读取，请稍后再试。'}};
 
 e('share').onclick=async()=>{if(!selected)return;const url=location.origin+location.pathname+'#'+productHash(selected.id);e('shareLink').value=url;e('shareLink').hidden=false;try{if(navigator.share){await navigator.share({title:selected.title,url});e('shareStatus').textContent='分享菜单已关闭。';return}if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);e('shareStatus').textContent='商品链接已复制，可分享给好友。';return}}catch{}e('shareStatus').textContent='可复制下方商品链接，好友无需登录即可查看。';e('shareLink').select()};
 window.addEventListener('hashchange',route);void route();

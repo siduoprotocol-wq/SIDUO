@@ -12,7 +12,7 @@
   const homeShortcuts = view.querySelector?.('.member-shortcuts');
   const homeActions = [];
   let lastOpen = false, page='home';
-  const destination = {'#siduo-view=home':'home','#siduo-view=messages':'messages','#siduo-view=ecosystem':'ecosystem','#siduo-view=mine':'mine'}[window.location?.hash] || null;
+  const destination = {'#siduo-view=home':'home','#siduo-view=messages':'messages','#siduo-view=ecosystem':'ecosystem','#siduo-view=mine':'mine','#siduo-view=shop-orders':'shop-orders'}[window.location?.hash] || null;
   let destinationUsed = false;
   const panes = ['Profile','Assets','Recharge','Orders','Rewards','Invites','Rights','Messages','Security'];
   const visible = el => !!el && !el.hidden && !el.disabled;
@@ -33,6 +33,7 @@
     if (view.hidden || document.body?.dataset.siduoHandoff) return;
     if (name==='home') { setPage('home'); return; }
     if (name==='mall') { if (!shop.hidden) shop.querySelector('a')?.click(); return; }
+    if (name==='shop-orders') { if (!shop.hidden) shop.querySelector('#memberShopOrdersLink')?.click(); return; }
     if (name==='messages') selectPane('Messages');
     if (name==='ecosystem') selectPane('Rights');
     if (name==='mine') selectPane('Profile');

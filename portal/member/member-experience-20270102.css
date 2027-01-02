@@ -94,3 +94,24 @@ body[data-siduo-handoff] #memberExperienceNav{cursor:progress}
 .wrap:has(#memberAccess:not([hidden]) #signIn:not([hidden]))>footer{margin:16px 0 0;line-height:1.45}
 @media(max-width:380px){#signIn .entry-visual{height:106px}#signIn .entry-hero{padding-bottom:17px}#signIn .entry-hero h2{font-size:24px}#signIn .entry-expansion{margin-inline:13px}}
 @media(max-height:680px){#signIn .entry-visual{height:108px}#signIn .entry-hero{padding-bottom:15px}}
+
+/* Unified app experience: signed-in home uses a bright app canvas, true
+   member balances and actions, with a dark SIDUO gold-accent identity card. */
+body:has(#memberView[data-experience-page=home]:not([hidden])){background:#f6f2eb;color:#253147}
+.wrap:has(#memberView[data-experience-page=home]:not([hidden])){width:min(580px,100%);background:#faf8f4;margin:0 auto;padding:17px 15px calc(112px + env(safe-area-inset-bottom));min-height:100vh;min-height:100dvh;box-shadow:0 0 70px #26374710}
+.wrap:has(#memberView[data-experience-page=home]:not([hidden]))>.top{margin:0 0 15px;color:#667382}
+.wrap:has(#memberView[data-experience-page=home]:not([hidden])) .top .brand{color:#253147}
+.wrap:has(#memberView[data-experience-page=home]:not([hidden])) .top .member-back{color:#675022;border-color:#d4b475;background:#f8e8c2}
+.wrap:has(#memberView[data-experience-page=home]:not([hidden]))>.card{padding:0;background:none;border:0;box-shadow:none}
+.wrap:has(#memberView[data-experience-page=home]:not([hidden]))>.card>h1{font-size:25px;color:#253147;margin:0 0 10px}
+.wrap:has(#memberView[data-experience-page=home]:not([hidden])) #memberNotice{color:#687585;font-size:13px;margin:0 0 12px}
+#memberView[data-experience-page=home] .member-summary{padding:19px;border-radius:24px;box-shadow:0 12px 24px #26374722;color:#fff;background:radial-gradient(ellipse at 90% 0%,#536579,#23394f 45%,#19293c 80%);border:1px solid #5b6670}
+#memberView[data-experience-page=home] .member-summary h2{color:#f2d18b;font-size:25px}
+#memberView[data-experience-page=home] .member-summary .member-shortcuts{background:#fff;border:1px solid #ede5d8;border-radius:18px;padding:10px;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#memberView[data-experience-page=home] .member-summary .member-shortcuts :is(button,a){background:#faf7f0;color:#253147;border:1px solid #e5ddcf;border-radius:13px;min-height:72px;padding:10px;font-size:14px}
+#memberView[data-experience-page=home] .member-summary .member-shortcuts :is(button,a) strong{color:#263447;font-size:14px}
+#memberView[data-experience-page=home] .member-summary .member-shortcuts :is(button,a) span{color:#667383;font-size:12px}
+#memberView[data-experience-page=home] .member-actions button{background:#fff;color:#425064;border-color:#d8d3c8;min-height:44px}
+#memberView #memberExperienceNav:not([hidden]){width:min(550px,calc(100% - 22px));bottom:calc(10px + env(safe-area-inset-bottom));border-radius:30px;padding:6px;gap:2px;border-color:#e4dacc;background:#fffdf9f5;box-shadow:0 10px 34px #2637472d}
+#memberView #memberExperienceNav button{color:#737d89;min-height:50px;padding:6px 0;border-radius:22px;font-size:12px}
+#memberView #memberExperienceNav button[aria-current=page]{background:#f8eac8;color:#8b6521}

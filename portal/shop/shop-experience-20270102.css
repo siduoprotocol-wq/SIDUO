@@ -57,3 +57,8 @@ main.shop-experience-active #listing-catalog .catalog-title{min-height:0;max-hei
 main.shop-experience-active #listing-catalog .catalog-more{padding-top:7px}
 @media(max-width:620px){#shopExperienceNav:not([hidden]){width:100%}main.shop-experience-active{margin-top:0;padding:10px 12px 110px}main.shop-experience-active .roles{padding:8px;gap:5px}main.shop-experience-active .roles .row{flex-basis:100%}main.shop-experience-active .roles .row button{flex:1;min-width:0;padding:7px 8px}main.shop-experience-active #listing-catalog .catalog-meta{padding:9px}}
 @media(min-width:760px){main.shop-experience-active #listing-catalog .catalog-thumb{aspect-ratio:4/3;max-height:252px}}
+
+/* One shared floating five-tab app bar; no purchase control changes. */
+#shopExperienceNav:not([hidden]){width:min(550px,calc(100% - 22px));bottom:calc(10px + env(safe-area-inset-bottom));border-radius:30px;padding:6px;gap:2px;border-color:#e4dacc;background:#fffdf9f5;box-shadow:0 10px 34px #2637472d}
+#shopExperienceNav button{color:#737d89;min-height:50px;padding:6px 0;border-radius:22px;font-size:12px}
+#shopExperienceNav button[aria-current=page]{background:#f8eac8;color:#8b6521}

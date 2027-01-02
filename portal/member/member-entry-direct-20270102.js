@@ -1,0 +1,1 @@
+(()=>{'use strict';if(location.origin!=='https://siduoprotocol.com'||new URLSearchParams(location.search).get('entry')!=='login')return;const access=document.getElementById('memberAccess'),sign=document.getElementById('signIn'),sheet=sign?.querySelector('details.entry-disclosure');if(!access||!sign||!sheet)return;sheet.open=true;})();

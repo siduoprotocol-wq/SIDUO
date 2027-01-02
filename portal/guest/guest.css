@@ -2,3 +2,74 @@
 .photo:empty{display:none}.photo img,#cover img{width:100%;aspect-ratio:1/1;object-fit:contain;background:#0f1d2e;border-radius:12px}#cover img{max-height:340px;aspect-ratio:auto}
 
 .detail-actions{display:flex;gap:8px;flex-wrap:wrap}.detail-actions button{flex:1 1 auto}#shareStatus:empty{display:none}#shareLink{font-size:13px}#detail #back{margin-bottom:4px}#detail .main-action{display:block;text-align:center}#returnCatalog{margin:12px 0}
+
+/* Mobile app shell, native content and original SIDUO visuals. */
+:root{color-scheme:light;background:#f5f2ec;color:#243042;font-family:system-ui,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+body{background:radial-gradient(ellipse at 50% 0%,#f1e1bd,#f8f6f2 70%)}
+main.app-shell{max-width:580px;min-height:100vh;min-height:100dvh;padding:0 15px calc(100px + env(safe-area-inset-bottom));background:#faf8f4;box-shadow:0 0 70px #2a353a0f}
+.app-header{display:flex;gap:12px;padding:15px 0;align-items:center}
+.app-brand{display:flex;align-items:center;gap:10px;color:#253147!important;font-size:19px;letter-spacing:.08em;font-weight:820}
+.app-brand>span{display:block;color:#253147}
+.app-brand .brand-emblem{display:grid;place-items:center;width:38px;height:38px;border:1px solid #e1b75c;border-radius:14px;background:linear-gradient(135deg,#ffe8a0,#d4a748);font-size:14px;color:#243042;letter-spacing:0}
+.app-brand small{display:block;font-size:10px;letter-spacing:.16em;color:#6a7380;font-weight:500}
+.app-header .login{min-height:44px;display:flex;align-items:center;color:#243042;font-size:13px;border:1px solid #d0ad65;background:#f9e9bd;border-radius:24px;padding:9px 15px;font-weight:700}
+p{color:#697380}a{color:#8b681f}
+.life-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:center;overflow:hidden;min-height:215px;padding:21px 17px;border-radius:24px;background:radial-gradient(ellipse at 90% 8%,#536579 0,#2e4157 38%,#17283d 75%);border:1px solid #697078;box-shadow:0 12px 24px #26374b21}
+.life-hero .eyebrow{font-size:10px;color:#f1d184;letter-spacing:.19em;margin:0}
+.life-hero h1{font-size:clamp(27px,7.4vw,39px);color:#fff9e9;line-height:1.1;margin:8px 0 9px;font-weight:830;letter-spacing:-.045em}
+.life-hero p:not(.eyebrow){font-size:13px;color:#d8e0e7;line-height:1.5;margin:0 0 12px}
+.life-art{width:100%;height:auto;display:block;max-height:190px;margin:0 auto}
+.hero-action{display:inline-flex;align-items:center;gap:7px;border-radius:24px;min-height:44px;padding:7px 13px;background:linear-gradient(135deg,#ffe5a2,#edc163);color:#223047;font-size:14px;font-weight:750}
+.hero-action span{font-size:21px;line-height:1}
+.app-section{margin-top:20px}
+.app-section h2,.section-title h2{font-size:19px;margin:0 0 10px;color:#252f3e;letter-spacing:-.02em}
+.quick-grid{background:#fff;border:1px solid #ebe5db;border-radius:18px;padding:13px 8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;box-shadow:0 4px 12px #1a28340a}
+.quick-grid a{display:flex;flex-direction:column;gap:6px;text-align:center;align-items:center;justify-content:flex-start;padding:5px 0;color:#283446;min-width:0;border-radius:12px}
+.quick-icon{width:43px;height:43px;display:grid;place-items:center;border-radius:15px;color:#31435a}
+.gold{background:#ffedba}.sage{background:#dbefe1}.blue{background:#dceaf8}.pink{background:#f3e4e9}
+.quick-icon svg,.app-tabs svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.quick-grid strong{font-size:13px;line-height:1.3;letter-spacing:-.04em;font-weight:730}
+.quick-grid small{font-size:10px;color:#707986;line-height:1.3}
+.section-title{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.section-title a{font-size:13px;color:#896321;font-weight:650}
+.join-card{background:linear-gradient(125deg,#ffefd0,#fcf6e7);border:1px solid #ead5a0;border-radius:18px;padding:15px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
+.join-card h2{font-size:16px;margin:0 0 5px}
+.join-card p{font-size:12px;line-height:1.4;margin:0;color:#6c6558}
+.join-card>a{flex:none;font-size:13px;font-weight:700;color:#7f5c20;min-height:44px;display:grid;align-items:center}
+.market-header{background:linear-gradient(120deg,#f9e0a2,#fff2d2);border-radius:21px;padding:17px 18px;margin-bottom:14px;border:1px solid #ead4a2}
+.market-header .eyebrow{color:#896323;margin:0}
+.market-header h1{font-size:28px;margin:6px 0 0}
+.market-header p:last-child{margin:6px 0 0;font-size:13px;color:#6d6557}
+#catalog label{color:#505b67}
+#catalog input,#shareLink{background:#fff;color:#283446;border:1px solid #dcdedb;border-radius:24px;padding:13px 15px;min-height:44px}
+.category-strip{display:flex;gap:7px;padding:0 0 6px}
+.category-strip button{background:#fff;border:1px solid #e3dfd7;color:#566171;min-height:40px;padding:7px 14px;border-radius:21px;white-space:nowrap;font-size:13px}
+.category-strip button[aria-pressed=true]{background:#f5de9c;color:#4b381c;border-color:#d8b66c}
+#count{font-size:12px;margin:4px 0 10px;color:#6d7580}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.product{border:1px solid #e8e3db;background:#fff;box-shadow:0 4px 12px #1a28340a;border-radius:15px;padding:10px;gap:6px}
+.product b{font-size:15px;color:#273242;line-height:1.3}
+.type{font-size:11px;color:#7d766c}
+.price{font-size:15px;color:#986c20;line-height:1.3}
+.store{font-size:12px;color:#707986}
+.photo img,#cover img{background:#f4f3f0}
+#detail{background:#fff;color:#243042;border-color:#e5ddd1;padding:15px}
+#detail h2{color:#243042;font-size:24px}
+#detail button,#more,#returnCatalog{background:#fff;color:#596574;border:1px solid #d5d3cd;min-height:44px}
+#detail .main-action,.app-page .main-action{background:linear-gradient(135deg,#f8e1aa,#e8be63);color:#263246;border:1px solid #d5b56d;min-height:48px;display:block;text-align:center;margin-top:17px;border-radius:24px}
+.app-page{margin:12px 0;padding:35px 20px 24px;text-align:center;background:#fff;border:1px solid #e6e0d6;border-radius:22px;box-shadow:0 10px 30px #1a28340a}
+.app-page h1{font-size:27px;margin:13px 0 8px}.app-page p{font-size:14px;margin:8px 0 13px}
+.page-icon{margin:0 auto;display:grid;place-items:center;width:70px;height:70px;border-radius:24px;background:linear-gradient(135deg,#fde9b1,#e6bc65);font-size:30px;font-weight:800;color:#34445b}
+.app-link-list{display:grid;gap:8px;margin-top:13px;text-align:left}
+.app-link-list>a{padding:15px 12px;border:1px solid #e5dfd4;background:#fbfaf8;border-radius:13px;display:flex;align-items:center;justify-content:space-between;gap:8px;color:#29354a;font-size:14px}
+.app-link-list small{color:#8b6a31;font-size:12px}
+.secondary-action{display:grid;place-items:center;min-height:44px;border:1px solid #dacbaa;color:#7f5c20;border-radius:24px;margin-top:10px;font-weight:650}
+#state:not(:empty){background:#fff6d9;border:1px solid #ecd89c;border-radius:13px;padding:12px;color:#77603c;font-size:13px}
+#state:empty{display:none}
+footer{text-align:center;color:#76808d;font-size:11px;margin:8px 0;padding:12px 0}
+.app-tabs{position:fixed;bottom:10px;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(550px,calc(100% - 22px));max-width:100%;background:#fffdf9f5;border:1px solid #e8e0d1;border-radius:30px;box-shadow:0 10px 34px #27374728;backdrop-filter:blur(16px);display:flex;justify-content:space-evenly;gap:2px;padding:6px;z-index:10;overflow:visible}
+.app-tabs>a{min-width:0;flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;color:#8d9299;padding:6px 0;border-radius:22px;font-size:12px;font-weight:650;min-height:50px}
+.app-tabs>a[aria-current=page]{color:#987121;background:#f8eac8}
+.app-tabs svg{width:23px;height:23px}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #b28b3e;outline-offset:3px}
+@media(max-width:360px){main.app-shell{padding-inline:10px}.quick-grid{padding-inline:4px}.quick-grid strong{font-size:12px}.quick-grid small{font-size:9px}.quick-icon{width:38px;height:38px}.life-hero{min-height:190px;padding:17px 13px}.app-tabs{width:calc(100% - 12px)}}

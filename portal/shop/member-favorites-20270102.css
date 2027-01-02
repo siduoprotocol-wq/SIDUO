@@ -1,0 +1,5 @@
+#member-favorites[hidden],#favorite-panel[hidden],.favorite-action[hidden]{display:none!important}
+.favorite-action{display:block;width:calc(100% - 24px);margin:6px 12px 12px;padding:10px;font-size:14px;background:#14243a;color:#e5c780;border:1px solid #4b5a6d;border-radius:12px}
+.favorite-action[aria-pressed=true]{color:#f1cf80;border-color:#b89a54;background:#38342a}
+#favorite-store-host .favorite-action{width:auto;margin:8px 0}
+#favorite-panel{margin:18px 0}#favorite-panel .favorite-group{display:grid;gap:10px;margin:18px 0}#favorite-panel .favorite-group article{display:grid;gap:8px}#favorite-panel h3{color:#e6c980}#favorite-panel h4{margin:0}

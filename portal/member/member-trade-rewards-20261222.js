@@ -694,7 +694,7 @@
     return seq;
   }
   window.addEventListener("pageshow",e=>{if(e.persisted)memberHandoffProgress(null);});
-  const shopDestinations=new Map([[el("memberShopCatalogLink")||el("memberShop")?.querySelector("a"),"../shop/"],[el("memberShopOrdersLink"),"../shop/#siduo-shop=orders"],[el("memberMessageOrdersLink"),"../shop/#siduo-shop=orders"]]);
+  const shopDestinations=new Map([[el("memberShopCatalogLink")||el("memberShop")?.querySelector("a"),"../shop/"],[el("memberShopOrdersLink"),"../shop/#siduo-shop=orders"],[el("memberMessageOrdersLink"),"../shop/#siduo-shop=orders"],[el("memberShopFavoriteLink"),"../shop/#siduo-shop=favorites"],[el("memberProfileFavoriteLink"),"../shop/#siduo-shop=favorites"]]);
   const openShop=async event=>{
     const target=shopDestinations.get(event.currentTarget);if(!target)return;
     if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;

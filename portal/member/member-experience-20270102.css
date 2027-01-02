@@ -115,3 +115,36 @@ body:has(#memberView[data-experience-page=home]:not([hidden])){background:#f6f2e
 #memberView #memberExperienceNav:not([hidden]){width:min(550px,calc(100% - 22px));bottom:calc(10px + env(safe-area-inset-bottom));border-radius:30px;padding:6px;gap:2px;border-color:#e4dacc;background:#fffdf9f5;box-shadow:0 10px 34px #2637472d}
 #memberView #memberExperienceNav button{color:#737d89;min-height:50px;padding:6px 0;border-radius:22px;font-size:12px}
 #memberView #memberExperienceNav button[aria-current=page]{background:#f8eac8;color:#8b6521}
+
+/* Compact wallet picker: a normal first-party presentation screen, not
+   a new authentication method. Dynamic messages and verification stay visible. */
+body:has(#memberAccess:not([hidden]) #signIn:not([hidden]) .entry-disclosure[open]){background:#f6f2eb;color:#253147}
+.wrap:has(#memberAccess:not([hidden]) #signIn:not([hidden]) .entry-disclosure[open]){width:min(430px,calc(100% - 24px));padding:16px 0 18px}
+.wrap:has(#memberAccess:not([hidden]) #signIn:not([hidden]) .entry-disclosure[open])>.top{margin:0 0 12px}
+.wrap:has(#memberAccess:not([hidden]) #signIn:not([hidden]) .entry-disclosure[open])>.top .brand{color:#253147}
+.wrap:has(#memberAccess:not([hidden]) #signIn:not([hidden]) .entry-disclosure[open])>.top .member-back{color:#675022;border-color:#d4b475;background:#f8e8c2}
+#signIn .entry-disclosure[open]{background:#fff;border:1px solid #e7dfd1;border-radius:24px;box-shadow:0 10px 30px #26374712;padding-bottom:15px}
+#signIn .entry-disclosure[open] .entry-login{color:#755a2a;font-size:13px;min-height:44px}
+#signIn .entry-expansion{margin:0 15px}
+#signIn .entry-sheet-header{justify-content:center;gap:9px;margin:2px 0 14px}
+#signIn .entry-sheet-header h2{font-size:22px;color:#253147;letter-spacing:-.02em}
+#signIn .entry-sheet-icon{width:37px;height:37px;border-radius:12px}
+#signIn .entry-sheet-icon svg{width:21px;height:21px}
+#signIn .entry-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#signIn .mobile-wallet-options{grid-template-columns:1fr;gap:8px}
+#signIn .mobile-wallet-options a{min-height:54px;padding:8px 12px;background:#fbfaf7;border-color:#e3ded4;color:#263346;font-size:15px;font-weight:650}
+#signIn .entry-wallet-monogram{width:35px;height:35px;border-radius:12px;background:#e9edf2;color:#354e6a;font-size:13px}
+#signIn .mobile-wallet-options a:nth-child(1) .entry-wallet-monogram{background:#fbe2cc;color:#aa591e}
+#signIn .mobile-wallet-options a:nth-child(2) .entry-wallet-monogram{background:#e1eafc;color:#2e62b1}
+#signIn .mobile-wallet-options a:nth-child(3) .entry-wallet-monogram{background:#e3ecff;color:#355c9b}
+#signIn .mobile-wallet-options a:nth-child(4) .entry-wallet-monogram{background:#ddf1ed;color:#226d65}
+#signIn .entry-wallet-arrow{color:#a3926f}
+#signIn .entry-help{margin:10px 0 0;font-size:12px;line-height:1.4;color:#747e89;text-align:center}
+#signIn .entry-help summary{display:inline-block;cursor:pointer;min-height:28px;padding:5px 8px;text-decoration:underline;text-underline-offset:3px}
+#signIn .entry-help p{font-size:12px!important;margin:4px 0!important}
+#signIn .entry-help a{color:#7f5b21}
+#signIn:has(.entry-disclosure[open]) .entry-safety{color:#6a7380;font-size:11px;margin:12px 6px 0;line-height:1.5}
+#signIn:has(.entry-disclosure[open]) .entry-safety span{color:#487c61}
+#memberAccess:has(#signIn:not([hidden]) .entry-disclosure[open])>#memberNotice:empty{display:none}
+#memberAccess:has(#signIn:not([hidden]) .entry-disclosure[open])>#memberNotice:not(:empty){display:block;color:#52606d;font-size:13px;margin:0 4px 8px}
+#signIn #login{margin-top:8px}

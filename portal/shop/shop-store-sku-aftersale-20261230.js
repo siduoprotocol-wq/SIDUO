@@ -34,7 +34,7 @@
  el("own-shop").hidden=adminMode||Boolean(storeRoute);
  if(storeRoute){document.title="SIDUO 独立店铺";el("workspace-title").textContent="独立店铺";el("workspace-label").textContent="SIDUO / 独立商家";el("workspace-hint").textContent="连接会员钱包查看店铺及已审核商品。";}
  let ownListingIds=new Set();
- let memberView="catalog", listingsReady=false, storeReady=false, ownStore=false, merchantRows=null, adminView=adminMode&&pageQuery.get("module")==="formal"?"formal":"review";
+ let memberView=(!adminMode&&!storeRoute&&location.hash==="#siduo-shop=orders")?"orders":"catalog", listingsReady=false, storeReady=false, ownStore=false, merchantRows=null, adminView=adminMode&&pageQuery.get("module")==="formal"?"formal":"review";
  const merchantTabs=el("merchant-tabs"), merchantProductSummary=el("merchant-products-summary");
  const merchantViews=["store","store-products","store-orders"];
  for(const b of merchantTabs.querySelectorAll("[data-merchant-view]"))b.onclick=()=>{if(shopSession?.role==="member"&&ownStore&&dashboardKey)void withButton(b,()=>chooseView(b.dataset.merchantView));};

@@ -35,3 +35,11 @@ body[data-siduo-handoff] #memberExperienceNav{cursor:progress}
 #memberExperienceNav:not([hidden]){position:fixed;left:50%;right:auto;top:auto;bottom:0;transform:translateX(-50%);width:min(1000px,calc(100% - 20px));margin:0;border-radius:20px 20px 0 0;padding-bottom:calc(9px + env(safe-area-inset-bottom));box-shadow:0 -7px 34px #07101c99}
 .wrap:has(#memberView[data-experience-page]:not([hidden])){padding-bottom:108px}
 @media(max-width:620px){#memberExperienceNav:not([hidden]){width:100%}}
+
+/* Direct order access uses the existing secure member-to-shop handoff. */
+#memberView .member-shortcuts #memberShop:not([hidden]){display:contents}
+#memberView .member-shortcuts #memberShop[hidden],#memberMessageOrdersLink[hidden]{display:none!important}
+#memberView .member-shortcuts #memberShop a{border:1px solid #3a526d;padding:15px;box-sizing:border-box;text-decoration:none}
+#memberPaneMessages .member-notice-group,#memberPaneMessages section[aria-label="系统公告"]{padding:16px;border:1px solid #34445b;border-radius:14px;background:#152439;margin:12px 0}
+#memberPaneMessages .member-notice-group h3,#memberPaneMessages section[aria-label="系统公告"] h3{color:#eacb85;margin:0 0 12px}
+#memberMessageOrdersLink:not([hidden]){display:inline-block;text-decoration:none;color:#eacb85}

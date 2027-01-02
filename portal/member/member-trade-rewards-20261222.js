@@ -432,6 +432,7 @@
     if((!session||!eligible)&&(!el("memberPaneOrders").hidden||!el("memberPaneRecharge").hidden))pickPane("Profile");
     const shop = el("memberShop");
     if (shop) shop.hidden = !session || !eligible;
+    const orderNoticeLink=el("memberMessageOrdersLink");if(orderNoticeLink)orderNoticeLink.hidden=!session||!eligible;
     el("memberInviteShortcut").hidden = !session || !eligible;
     el("inviteLocked").hidden = eligible;
     el("invite-history").hidden = !session || !eligible;
@@ -693,8 +694,9 @@
     return seq;
   }
   window.addEventListener("pageshow",e=>{if(e.persisted)memberHandoffProgress(null);});
-  const shopLink=el("memberShop").querySelector("a");
-  shopLink.onclick=async event=>{
+  const shopDestinations=new Map([[el("memberShopCatalogLink")||el("memberShop")?.querySelector("a"),"../shop/"],[el("memberShopOrdersLink"),"../shop/#siduo-shop=orders"],[el("memberMessageOrdersLink"),"../shop/#siduo-shop=orders"]]);
+  const openShop=async event=>{
+    const target=shopDestinations.get(event.currentTarget);if(!target)return;
     if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
     event.preventDefault();
     if(busy)return;
@@ -707,13 +709,14 @@
       const grant=await exchangeHandoff({action:"issue",session});
       await check(id);if(id!==version||Date.now()>=deadline)return;
       stashHandoff(handoffKeys.forward,grant,owner);
-      location.assign(shopLink.href);leaving=true;setTimeout(()=>{if(memberHandoffProgressSequence===transition)memberHandoffProgress(null);},6000);
+      location.assign(new URL(target,location.href).href);leaving=true;setTimeout(()=>{if(memberHandoffProgressSequence===transition)memberHandoffProgress(null);},6000);
     }catch(error){
       if(id!==version)return;
       if(error.message==="wallet")return changed();
       say("暂时无法接续登录。可稍后重试，或在新标签页单独打开商城。");
     }finally{if(!leaving)memberHandoffProgress(null);if(id===version){busy=false;render();}}
   };
+  for(const link of shopDestinations.keys())if(link)link.onclick=openShop;
   async function restoreMember(){
     const grant=consumeHandoff(handoffKeys.back);
     if(!grant)return;

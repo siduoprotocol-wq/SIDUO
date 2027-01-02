@@ -30,7 +30,7 @@
     return true;
   }
   function go(name) {
-    if (view.hidden) return;
+    if (view.hidden || document.body?.dataset.siduoHandoff) return;
     if (name==='home') { setPage('home'); return; }
     if (name==='mall') { if (!shop.hidden) shop.querySelector('a')?.click(); return; }
     if (name==='messages') selectPane('Messages');

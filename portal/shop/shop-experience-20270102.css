@@ -12,3 +12,48 @@
 .shop-catalog-count{color:#a7b7cb;font-size:13px;margin:0}
 #listing-catalog>.shop-filter-hidden{display:none!important}
 @media(max-width:620px){#shopExperienceNav{position:fixed;bottom:0;left:0;right:0;top:auto;margin:0;border-radius:19px 19px 0 0;padding-bottom:calc(9px + env(safe-area-inset-bottom));box-shadow:0 -7px 34px #07101c99}main.shop-experience-active{padding-bottom:110px}#shopExperienceNav button{min-width:0}}
+@view-transition{navigation:auto}
+#shopExperienceNav:not([hidden]){view-transition-name:siduo-member-nav}
+::view-transition-old(root),::view-transition-new(root){animation-duration:180ms}
+@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:0s}}
+.siduo-handoff-progress[hidden]{display:none!important}
+.siduo-handoff-progress{position:fixed;z-index:60;top:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:10px 20px;border:1px solid #8b7647;border-radius:15px;color:#eacb85;background:#142234;box-shadow:0 8px 24px #0005;font-size:14px;font-weight:650}
+body[data-siduo-handoff=shop-in] .roles{display:none!important}
+body[data-siduo-handoff] #shopExperienceNav{cursor:progress}
+main.shop-experience-active>header{padding-bottom:5px}
+main.shop-experience-active #workspace-title{font-size:clamp(24px,4vw,34px);margin-block:6px}
+main.shop-experience-active #workspace-label{font-size:12px;margin-block:4px}
+main.shop-experience-active #workspace-hint{font-size:13px;margin-block:6px}
+main.shop-experience-active .shop-wallet-disclosure{margin:0 0 8px;padding:4px 0;border:0;background:transparent}
+main.shop-experience-active .shop-wallet-disclosure summary{font-size:13px;color:#b6c3d3;cursor:pointer;margin:0 0 6px}
+main.shop-experience-active .roles{padding-block:8px}
+main.shop-experience-active .roles .row{gap:8px}
+main.shop-experience-active .catalog-heading{margin:10px 0}
+main.shop-experience-active .catalog-title{min-height:2.3em}
+main.shop-experience-active .catalog-summary .catalog-thumb img{object-fit:contain}
+/* Product-first layout: same five destinations as the member center. */
+#shopExperienceNav:not([hidden]){position:fixed;left:50%;right:auto;top:auto;bottom:0;transform:translateX(-50%);width:min(1000px,calc(100% - 20px));margin:0;border-radius:20px 20px 0 0;padding-bottom:calc(9px + env(safe-area-inset-bottom));box-shadow:0 -7px 34px #07101c99}
+main.shop-experience-active{margin-top:8px;padding-top:8px;padding-bottom:115px}
+main.shop-experience-active>header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;margin:0 0 10px}
+main.shop-experience-active>header>p:first-child{grid-column:2;grid-row:1/3;margin:0;font-size:13px}
+main.shop-experience-active #workspace-label{grid-column:1;grid-row:1}
+main.shop-experience-active #workspace-title{grid-column:1;grid-row:2;margin:0;line-height:1.2}
+main.shop-experience-active #workspace-hint{grid-column:1/-1;font-size:13px;line-height:1.4}
+main.shop-experience-active .roles{padding:8px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:5px 12px}
+main.shop-experience-active .roles .row{margin:0;flex:1;justify-content:flex-start}
+main.shop-experience-active .roles .row button{min-height:35px;padding:7px 12px;font-size:13px}
+main.shop-experience-active .shop-wallet-disclosure{margin:0;padding:4px 0;min-width:0}
+main.shop-experience-active .shop-wallet-disclosure summary{margin:0;padding:6px 0}
+main.shop-experience-active #status{min-block-size:0;margin:8px 0;line-height:1.4;font-size:13px}
+main.shop-experience-active #listing-catalog-panel{margin:12px 0 20px}
+main.shop-experience-active #listing-catalog-panel .catalog-heading{margin:0 0 8px;padding:8px 0;border-bottom:0}
+main.shop-experience-active #listing-catalog-panel .catalog-kicker{display:none}
+main.shop-experience-active #listing-catalog-panel .catalog-heading h2{font-size:22px}
+#shopCatalogTools{margin:0 0 14px;gap:8px}
+main.shop-experience-active #listing-catalog{gap:12px}
+main.shop-experience-active #listing-catalog .catalog-meta{gap:5px;padding:12px}
+main.shop-experience-active #listing-catalog .catalog-price{min-height:0}
+main.shop-experience-active #listing-catalog .catalog-title{min-height:0;max-height:2.8em}
+main.shop-experience-active #listing-catalog .catalog-more{padding-top:7px}
+@media(max-width:620px){#shopExperienceNav:not([hidden]){width:100%}main.shop-experience-active{margin-top:0;padding:10px 12px 110px}main.shop-experience-active .roles{padding:8px;gap:5px}main.shop-experience-active .roles .row{flex-basis:100%}main.shop-experience-active .roles .row button{flex:1;min-width:0;padding:7px 8px}main.shop-experience-active #listing-catalog .catalog-meta{padding:9px}}
+@media(min-width:760px){main.shop-experience-active #listing-catalog .catalog-thumb{aspect-ratio:4/3;max-height:252px}}

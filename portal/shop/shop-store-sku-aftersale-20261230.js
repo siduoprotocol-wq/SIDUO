@@ -1266,12 +1266,23 @@ async function mountCurrencyDraft({document,host,closed,allowed,call,confirm,uui
    const [accounts,chain]=await Promise.all([selected.request({method:"eth_accounts"}),selected.request({method:"eth_chainId"})]);
    if(id!==version||selected!==wallets?.current()||accounts?.[0]?.toLowerCase()!==address||chain!=="0x38")throw Error("HANDOFF");
  }
+ // Visual transition only; credentials and grant verification remain in existing handlers.
+ let shopHandoffProgressSequence=0;
+ function shopHandoffProgress(state){
+   const box=el("shopHandoffProgress");
+   if(!box)return;
+   const seq=++shopHandoffProgressSequence;
+   if(state){document.body.dataset.siduoHandoff=state;box.textContent=state==="shop-out"?"正在返回会员中心…":"正在接续会员登录…";box.hidden=false;}
+   else{delete document.body.dataset.siduoHandoff;box.hidden=true;}
+    return seq;
+ }
+ window.addEventListener("pageshow",e=>{if(e.persisted)shopHandoffProgress(null);});
  async function restoreShop(){
    if(adminMode||storeRoute)return;
    const grant=consumeHandoff(handoffKeys.forward);
    if(!grant)return;
    const id=version;
-   handoffBusy=true;note("正在接续会员登录…");
+   handoffBusy=true;shopHandoffProgress("shop-in");note("正在接续会员登录…");
    try{
      const selected=await wallets?.restoreConnected(grant.wallet,"0x38",true);
      if(!selected||id!==version)throw Error("WALLET");
@@ -1290,7 +1301,7 @@ async function mountCurrencyDraft({document,host,closed,allowed,call,confirm,uui
      handoffBusy=false;
      await openMember();
    }catch{if(id===version)reset("没能接续会员登录，请在商城重新签名。");}
-   finally{if(id===version)handoffBusy=false;}
+   finally{shopHandoffProgress(null);if(id===version)handoffBusy=false;}
  }
 
 
@@ -1358,8 +1369,8 @@ async function mountCurrencyDraft({document,host,closed,allowed,call,confirm,uui
    if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||
       adminMode||storeRoute||shopSession?.role!=="member"||!continuation)return;
    event.preventDefault();
-   if(handoffBusy)return;
-   handoffBusy=true;
+   if(handoffBusy||!canSwitch())return;
+   handoffBusy=true;const transition=shopHandoffProgress("shop-out");let leaving=false;
    const id=version, current=shopSession, selected=wallets?.current();
    try{
      if(!selected||Date.now()>=current.expiresAt)throw Error("SESSION");
@@ -1368,10 +1379,10 @@ async function mountCurrencyDraft({document,host,closed,allowed,call,confirm,uui
      await checkHandoffWallet(id,selected,current.address);
      if(shopSession!==current||Date.now()>=current.expiresAt)return;
      stashHandoff(handoffKeys.back,grant,current.address);
-     location.assign(returnLink.href);
+     location.assign(returnLink.href);leaving=true;setTimeout(()=>{if(shopHandoffProgressSequence===transition)shopHandoffProgress(null);},6000);
    }catch{
      if(id===version)note("没能接续登录。请重试，或在新标签页打开会员中心重新登录。");
-   }finally{if(id===version)handoffBusy=false;}
+   }finally{if(!leaving)shopHandoffProgress(null);if(id===version)handoffBusy=false;}
  };
  el("logout").onclick=()=>reset("已退出商城。");
  showCurrentView();busyUI(false);note(adminMode?"请选择已授权的管理员钱包。":"请选择钱包，进入会员商城或我的店铺。");

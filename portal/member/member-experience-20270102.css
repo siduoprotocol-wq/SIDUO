@@ -22,3 +22,16 @@
 #memberView[data-experience-page] .member-shortcuts .member-experience-shortcut[hidden]{display:none!important}
 #memberView[data-experience-page=home] .member-shortcuts strong{font-size:16px}
 @media(max-width:620px){#memberView[data-experience-page=home] .member-summary{padding:17px}#memberView[data-experience-page=home] .member-shortcuts button,#memberView[data-experience-page=home] .member-shortcuts a{padding:13px;min-height:88px}}
+/* Progressive cross-document animation, with ordinary HTTPS navigation as fallback. */
+@view-transition{navigation:auto}
+#memberExperienceNav:not([hidden]){view-transition-name:siduo-member-nav}
+::view-transition-old(root),::view-transition-new(root){animation-duration:180ms}
+@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:0s}}
+.siduo-handoff-progress[hidden]{display:none!important}
+.siduo-handoff-progress{position:fixed;z-index:60;top:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:10px 20px;border:1px solid #8b7647;border-radius:15px;color:#eacb85;background:#142234;box-shadow:0 8px 24px #0005;font-size:14px;font-weight:650}
+body[data-siduo-handoff=member-in] #signIn{display:none!important}
+body[data-siduo-handoff] #memberExperienceNav{cursor:progress}
+/* Consistent app navigation in every viewport; preserves screen content. */
+#memberExperienceNav:not([hidden]){position:fixed;left:50%;right:auto;top:auto;bottom:0;transform:translateX(-50%);width:min(1000px,calc(100% - 20px));margin:0;border-radius:20px 20px 0 0;padding-bottom:calc(9px + env(safe-area-inset-bottom));box-shadow:0 -7px 34px #07101c99}
+.wrap:has(#memberView[data-experience-page]:not([hidden])){padding-bottom:108px}
+@media(max-width:620px){#memberExperienceNav:not([hidden]){width:100%}}

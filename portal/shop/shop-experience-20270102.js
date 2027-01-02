@@ -9,11 +9,26 @@
  const root=doc.querySelector('main'),baseReturn=returnLink.getAttribute('href');
  const tabs={home:['首页','M3 10 12 3l9 7v10H3z M9 20v-7h6v7'],mall:['商城','M4 8h16l-1 13H5z M9 8V6a3 3 0 0 1 6 0v2'],messages:['消息','M4 5h16v13H8l-4 3z M8 10h8M8 14h5'],ecosystem:['生态','M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18 M3 12h18M12 3v18'],mine:['我的','M12 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8 M4 21v-2a8 8 0 0 1 16 0v2']};
  const buttons={},categories={'all':'全部','digital':'线上服务','physical':'实物商品'};
- let filter='all',wasActive=false;
+ let filter='all',wasActive=false,walletDisclosure=null,walletAnchor=null;
+ const walletPicker=el('walletPicker'),walletLabel=doc.querySelector?.('label[for="walletPicker"]');
+ function presentWallet(on){
+   if(!walletPicker||!walletLabel||!walletPicker.parentNode)return;
+   if(on&&!walletDisclosure&&walletLabel.parentNode===walletPicker.parentNode){
+     const parent=walletPicker.parentNode;
+     walletAnchor=doc.createComment('original wallet control location');
+     parent.insertBefore(walletAnchor,walletLabel);
+     const box=doc.createElement('details');box.className='shop-wallet-disclosure';
+     const title=doc.createElement('summary');title.textContent='钱包已连接 · 切换钱包';
+     box.append(title,walletLabel,walletPicker);parent.insertBefore(box,walletAnchor.nextSibling);walletDisclosure=box;
+   }else if(!on&&walletDisclosure&&walletAnchor?.parentNode){
+     const parent=walletAnchor.parentNode;parent.insertBefore(walletLabel,walletDisclosure);parent.insertBefore(walletPicker,walletDisclosure);walletDisclosure.remove();walletAnchor.remove();walletDisclosure=null;walletAnchor=null;
+   }
+ }
+
  const active=()=>!orders.hidden&&!logout.hidden&&!member.hidden&&returnLink.getAttribute('href')?.startsWith('../member/');
  const button=(label,fn)=>{const b=doc.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b};
  function go(name){
-  if(!active()||member.disabled||orders.disabled)return;
+  if(!active()||member.disabled||orders.disabled||document.body?.dataset.siduoHandoff)return;
   if(name==='mall'){if(!member.hidden)member.click();return;}
   if(!['home','messages','ecosystem','mine'].includes(name))return;
   // Assign only the exact first-party member path and known fragment. Existing onClick
@@ -59,6 +74,7 @@
  function reconcile(){
   const on=active();nav.hidden=!on;tools.hidden=!on||panel.hidden;
   if(root)root.classList.toggle('shop-experience-active',on);
+  if(on!==wasActive)presentWallet(on);
   for(const b of Object.values(buttons))b.disabled=!on||member.disabled||orders.disabled;
   if(!on&&wasActive){search.value='';filter='all';returnLink.setAttribute('href',baseReturn);apply()}
   if(on&&!wasActive)apply();

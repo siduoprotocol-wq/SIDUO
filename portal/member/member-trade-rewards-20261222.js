@@ -682,6 +682,17 @@
     try { await navigator.clipboard.writeText(value); if (id===version) inviteStatus("已复制。请只发给指定申请人。"); }
     catch { if (id===version) { el("inviteLink").select(); inviteStatus("请手动复制选中的链接。"); } }
   };
+  // Visual transition only: no change to the one-time grant, wallet checks or session policy.
+  let memberHandoffProgressSequence=0;
+ function memberHandoffProgress(state) {
+    const box=el("memberHandoffProgress");
+    if(!box)return;
+    const seq=++memberHandoffProgressSequence;
+    if(state){document.body.dataset.siduoHandoff=state;box.textContent=state==="member-out"?"正在进入商城…":"正在恢复会员登录…";box.hidden=false;}
+    else{delete document.body.dataset.siduoHandoff;box.hidden=true;}
+    return seq;
+  }
+  window.addEventListener("pageshow",e=>{if(e.persisted)memberHandoffProgress(null);});
   const shopLink=el("memberShop").querySelector("a");
   shopLink.onclick=async event=>{
     if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
@@ -690,23 +701,24 @@
     const id=version;
     if(!session||!eligible||Date.now()>=deadline)return expired();
     const owner=address;busy=true;render();
+    const transition=memberHandoffProgress("member-out");let leaving=false;
     try{
       await check(id);if(id!==version||Date.now()>=deadline)return;
       const grant=await exchangeHandoff({action:"issue",session});
       await check(id);if(id!==version||Date.now()>=deadline)return;
       stashHandoff(handoffKeys.forward,grant,owner);
-      location.assign(shopLink.href);
+      location.assign(shopLink.href);leaving=true;setTimeout(()=>{if(memberHandoffProgressSequence===transition)memberHandoffProgress(null);},6000);
     }catch(error){
       if(id!==version)return;
       if(error.message==="wallet")return changed();
       say("暂时无法接续登录。可稍后重试，或在新标签页单独打开商城。");
-    }finally{if(id===version){busy=false;render();}}
+    }finally{if(!leaving)memberHandoffProgress(null);if(id===version){busy=false;render();}}
   };
   async function restoreMember(){
     const grant=consumeHandoff(handoffKeys.back);
     if(!grant)return;
     const id=version;
-    busy=true;render();say("正在恢复会员登录…");
+    busy=true;render();memberHandoffProgress("member-in");say("正在恢复会员登录…");
     try{
       provider=window.ethereum;
       if(!provider?.request||!provider.on)throw Error("wallet");
@@ -722,7 +734,7 @@
       timer=setTimeout(expired,deadline-Date.now());
       void readSo();
     }catch{if(id===version)clear("没能恢复会员登录，请重新签名。");}
-    finally{if(id===version){busy=false;render();}}
+    finally{memberHandoffProgress(null);if(id===version){busy=false;render();}}
   }
   el("reviewLock").hidden = true;
   el("memberAccess").hidden = false;

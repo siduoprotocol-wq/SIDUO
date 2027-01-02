@@ -4012,35 +4012,48 @@ function directOrderMatch(o,p){
  return o?.id===p.id&&o.buyer===p.actor&&o.listingId===p.listingId&&o.requestId===p.request&&o.asset===p.asset&&Number(o.units)===p.units&&o.grossRaw===p.grossRaw;
 }
 function mountDirectCheckout({host,pin,api,provider,getSession,storage,onOpenOrder,resumeOriginal,scheduler=setTimeout,clock=()=>Date.now()}){
- const doc=host.ownerDocument,busy={value:false},initial=getSession(),status=generalText(doc,"p","订单已创建，正在准备安全付款…"),controls=doc.createElement("div");
- host.replaceChildren(generalText(doc,"h4","订单 "+pin.id.slice(0,8)),generalText(doc,"p","应付 "+fmt(pin.grossRaw)+" "+pin.asset),status,controls);
- let reading=false,stopped=false,scheduled=false,until=clock()+180000;
- const alive=()=>!stopped&&host.isConnected&&getSession()?.address===pin.actor&&getSession()?.token===initial?.token&&!host.closest("[hidden]")&&host.getClientRects().length>0;
+ const doc=host.ownerDocument,busy={value:false},initial=getSession(),status=generalText(doc,"p","订单已创建，正在准备安全付款…"),deadlineNote=generalText(doc,"p",""),controls=doc.createElement("div");
+ status.setAttribute("role","status");status.setAttribute("aria-live","polite");
+ host.replaceChildren(generalText(doc,"h4","订单 "+pin.id.slice(0,8)),generalText(doc,"p","应付 "+fmt(pin.grossRaw)+" "+pin.asset),status,deadlineNote,controls);
+ let reading=false,stopped=false,scheduled=false,terminal=false,windowStart=clock(),until=windowStart+600000,payDeadline=null;
+ const contextAlive=()=>!stopped&&!terminal&&host.isConnected&&getSession()?.address===pin.actor&&getSession()?.token===initial?.token&&getSession()?.expiresAt>clock();
+ const alive=()=>contextAlive()&&doc.visibilityState!=="hidden"&&!host.closest("[hidden]")&&host.getClientRects().length>0;
  const wallet=createWalletCheckout({provider,memberApi:api,routePins:routes,actor:pin.actor,storage});
- const manual=generalControl(doc,"刷新付款状态",async()=>{until=clock()+180000;await refresh()},status,{value:false});
+ const manual=generalControl(doc,"刷新付款状态",async()=>{if(terminal)return;windowStart=clock();until=windowStart+600000;await refresh()},status,{value:false});
  const view=generalControl(doc,"查看我的订单",async()=>{stopped=true;await onOpenOrder?.()},status,{value:false});
  host.append(manual,view);
- function again(delay=7000){
-  if(scheduled||!alive()||clock()>=until)return;
-  scheduled=true;scheduler(()=>{scheduled=false;if(alive())void refresh()},delay);
+ function again(delay){
+  if(scheduled||!contextAlive())return;
+  const now=clock(),stop=Math.min(until,payDeadline??Infinity);
+  if(now>=stop){
+   if(alive()&&payDeadline!==null&&now>=payDeadline){controls.replaceChildren();status.textContent="付款期限已过，请刷新核验原单；勿付款或重复下单。";}
+   else if(alive()&&!busy.value){controls.replaceChildren();status.textContent="自动刷新已暂停，请点刷新付款状态继续核验原单，不要重复下单。";}
+   return;
+  }
+  // While the wallet app/dashboard is hidden, schedule only a local visibility
+  // check, never a network request. Resume on the original visible page.
+  const interval=delay??(now-windowStart<60000?7000:now-windowStart<180000?12000:20000);
+  scheduled=true;scheduler(()=>{scheduled=false;if(!contextAlive())return;if(alive())void refresh();else again()},Math.min(interval,stop-now));
  }
- function action(label,fn){controls.append(generalControl(doc,label,fn,status,busy))}
+ function action(label,fn){const b=generalControl(doc,label,fn,status,busy);b.className="primary";controls.append(b)}
  async function refresh(){
   if(reading||busy.value||!alive()){again();return}reading=true;
   try{
-   const result=await api({op:"orders"});if(!alive())return;
+   const result=await api({op:"orders"});if(!alive()){again();return}
    const item=result.orders?.find(o=>o.id===pin.id);
    if(!directOrderMatch(item,pin)){controls.replaceChildren();status.textContent="原订单暂未核验，请勿重复下单。";again();return}
-   if(!directPendingStates.includes(item.state)){controls.replaceChildren();status.textContent=states[item.state]??"订单等待核验";return}
+   if(!directPendingStates.includes(item.state)){terminal=true;manual.hidden=true;controls.replaceChildren();deadlineNote.textContent="";status.textContent=states[item.state]??"订单等待核验";return}
    const deadline=Number(item.payUntil);
+   if(Number.isSafeInteger(deadline)&&deadline>0&&deadline<=8640000000000){payDeadline=deadline*1000;deadlineNote.textContent="付款截止："+new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date(payDeadline))+"（北京时间）";}
    if(!Number.isSafeInteger(deadline)||deadline<=Math.floor(clock()/1000)){controls.replaceChildren();status.textContent="付款期限已过，系统核验后自动免 Gas 关闭；请勿付款或重复下单。";return}
-   if(item.state!=="awaiting_payment"){controls.replaceChildren();status.textContent=item.state==="quoted"?"正在准备原订单凭证，尚未付款。":"订单已创建，正在核验专属付款合约，请稍候。";
+   if(item.state!=="awaiting_payment"){controls.replaceChildren();status.textContent=item.state==="quoted"?"正在准备原订单凭证，尚未付款。":"订单已创建，正在核验专属付款合约。就绪后本页会显示钱包操作按钮，尚未付款。";
     if(item.state==="quoted"&&resumeOriginal)action("继续准备原订单（不付款）",async()=>{await resumeOriginal(pin);status.textContent="原订单正在核验，请稍候。";again(1500)});
     again();return;
    }
    let x;try{x=await wallet.state(pin.id)}catch{controls.replaceChildren();status.textContent="正在核验付款合约及钱包，请稍候。";again();return}
-   if(!alive())return;
+   if(!alive()){again();return}
    controls.replaceChildren();
+   if(clock()>=payDeadline){status.textContent="付款期限已过，请刷新核验原单；勿付款或重复下单。";return}
    if(x.records?.pay){status.textContent="原付款已提交或等待核验，请勿重复付款。";again();return}
    if(x.status!==0||!x.paymentAllowed){status.textContent="正在核验当前付款状态，请勿手动转账。";again();return}
    const due=BigInt(pin.grossRaw);
@@ -4052,7 +4065,7 @@ function mountDirectCheckout({host,pin,api,provider,getSession,storage,onOpenOrd
     action("授权本单金额 · "+fmt(pin.grossRaw)+" "+pin.asset,async()=>{await wallet.act(pin.id,"approve");controls.replaceChildren();status.textContent="授权已提交，确认后会显示付款按钮。";again(1500)});return}
    if(allowance===0n&&x.records?.approve){status.textContent="原授权已提交，正在核验，请勿重复授权。";again();return}
    status.textContent="原钱包授权需核验，请通过原订单处理；不会自动扣款。";
-  }catch{if(alive()){controls.replaceChildren();status.textContent="原订单付款状态暂未核验，请刷新状态，勿重复下单。";again()}}
+  }catch{if(alive()){controls.replaceChildren();status.textContent="原订单付款状态暂未核验，请刷新状态，勿重复下单。";}again()}
   finally{reading=false}
  }
  void refresh();

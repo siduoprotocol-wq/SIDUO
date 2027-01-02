@@ -210,8 +210,8 @@
           if(!allowed()||go.disabled||!selected.size)return;go.disabled=true;
           const actor=owner,wallet=provider;const active=()=>current===epoch&&session===adminSession&&session?.expiresAt>Date.now()&&owner===actor&&provider===wallet&&adminScope?.assets===true&&adminScope?.super_admin===true;
           const review=flow.buildReviewFlow({request:dailyPriceRequest,read:()=>dailyPriceRequest("read",{},"so_member_recharge_review"),sessionActive:active,wallet,storage:localStorage,locks:navigator.locks,
-          confirmRows:async rows=>window.confirm("确认审核以下已核验订单（不会立即转出代币）：\n"+rows.map(x=>x.member_wallet+" · "+x.so_amount+" SO").join("\n")),
-          confirmExact:async(p,gas)=>window.confirm("请核对钱包签名：仅批准该批次，0 BNB 转账，Gas 上限 "+gas.toString()+" wei；不会授权其他代币。云端收到链上批准后自动发放。")});
+          confirmRows:async rows=>window.confirm("确认审核以下已核验订单（不会立即转出链上资产）：\n"+rows.map(x=>x.member_wallet+" · "+x.so_amount+" SO").join("\n")),
+          confirmExact:async(p,gas)=>window.confirm("请核对钱包签名：仅批准该批次，0 BNB 转账，Gas 上限 "+gas.toString()+" wei；不会授予其他链上资产的支出权限。云端收到链上批准后自动发放。")});
           const result=await review([...selected],r);
           if(active())state.textContent=result.status==="submitted"?"已提交链上单次审核，等待云端核验与发放；请勿重复操作。":result.status==="cancelled"?"已取消本次审核。":result.status==="previous_pending"||result.status==="uncertain"?"存在待核对批次，禁止新建重复批次。请等待链上核验。":"未发放："+result.status+"。请刷新核对。";
         };draft.append(go);

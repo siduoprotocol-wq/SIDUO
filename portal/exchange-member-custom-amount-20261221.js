@@ -59,13 +59,13 @@
      for(const [asset,chain] of [["USDT",56],["USDC",56],["BNB",56],...Object.entries(chainTokens).flatMap(([id,t])=>Object.keys(t).map(asset=>[asset,Number(id)]))]){
       const prior=settings.find(s=>s.asset===asset&&s.chain_id===chain), form=node("div");form.append(node("h4",asset+" · "+chains[chain]));
       const receiver=input(form,"收款钱包",prior?.receiver??"",addr);
-      const contract=chain!==56?()=>chainTokens[chain][asset]:asset!=="BNB"?input(form,asset+" 代币合约",prior?.token_contract??"",addr):()=>null;
-      if(chain!==56)form.append(node("p","代币合约："+chainTokens[chain][asset]));
+      const contract=chain!==56?()=>chainTokens[chain][asset]:asset!=="BNB"?input(form,asset+" 资产合约地址",prior?.token_contract??"",addr):()=>null;
+      if(chain!==56)form.append(node("p","资产合约地址："+chainTokens[chain][asset]));
       const l=node("label","开放新申请 "),enabled=node("input");
       enabled.type="checkbox";enabled.checked=prior?.enabled===true;l.append(enabled);form.append(l);
       button("保存 "+asset+" 设置",async (g)=>{
        const data={asset,chain,receiver:receiver(),contract:contract(),enabled:enabled.checked};
-       if(!confirm("确认 "+(data.enabled?"开放":"关闭")+" "+asset+" 新申请？\n网络："+chains[chain]+"\n收款钱包："+data.receiver+(data.contract?"\n代币合约："+data.contract:"")+"\n已报价订单保留原收款资料。"))return;
+       if(!confirm("确认 "+(data.enabled?"开放":"关闭")+" "+asset+" 新申请？\n网络："+chains[chain]+"\n收款钱包："+data.receiver+(data.contract?"\n资产合约地址："+data.contract:"")+"\n已报价订单保留原收款资料。"))return;
        await update("configure",data,g);
       },form);editor.append(form);
      }
@@ -222,7 +222,7 @@
      if(admin&&o.state==="review"){
       if(o.verification_status!=="verified")card.append(node("p","仅登记付款凭证，待独立核验，不可直接确认。"));
       button("退回付款凭证",async(g)=>{if(confirm("仅在付款哈希有误时退回。会员可重新提交凭证，但不应重复转账。"))await update("return_proof",{id:o.id},g);},card);
-      if(o.verification_status==="verified")button("确认来款",async(g)=>{if(confirm("请确认已核对正确网络、转出钱包、收款地址、代币和金额，且交易已成功。确认不会发 SO。"))await update("confirm",{id:o.id},g);},card);
+      if(o.verification_status==="verified")button("确认来款",async(g)=>{if(confirm("请确认已核对正确网络、转出钱包、收款地址、支付币种和金额，且交易已成功。确认不会发 SO。"))await update("confirm",{id:o.id},g);},card);
      }
      if(admin&&o.state==="confirmed"){
       card.append(node("p",o.verification_status==="verified"?"已核验，等待安全 SO 出款通道。尚未开放出款，请勿手动转账。":"历史人工凭证待独立复核；禁止凭原登记直接发放 SO。"));

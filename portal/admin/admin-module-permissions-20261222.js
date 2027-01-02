@@ -266,7 +266,8 @@
     if(!scopeCan("features")||!s||s.expiresAt<=Date.now()||!actor||!wallet)throw Error("DENIED");
     const check=async()=>{const [accounts,chain]=await Promise.all([wallet.request({method:"eth_accounts"}),wallet.request({method:"eth_chainId"})]);if(current!==epoch||wallet!==provider||actor!==owner||s!==adminSession||s.expiresAt<=Date.now()||accounts?.[0]?.toLowerCase()!==actor||chain!=="0x38"||!scopeCan("features"))throw Error("SESSION");};
     await check();
-    const res=await fetch(config.endpoint+"/functions/v1/wallet-feature-controls",{method:"POST",headers:{apikey:config.publishableKey,"Content-Type":"application/json"},body:JSON.stringify({op,session:s.token,...data}),cache:"no-store",credentials:"omit",redirect:"error",signal:AbortSignal.timeout(12000)});
+    const guestOp=["guest_admin_list","guest_admin_review"].includes(op),route=guestOp?"wallet-guest-catalog":"wallet-feature-controls",operation=guestOp?op.slice(6):op;
+    const res=await fetch(config.endpoint+"/functions/v1/"+route,{method:"POST",headers:{apikey:config.publishableKey,"Content-Type":"application/json"},body:JSON.stringify({op:operation,session:s.token,...data}),cache:"no-store",credentials:"omit",redirect:"error",signal:AbortSignal.timeout(12000)});
     const body=await res.json();await check();if(!res.ok)throw Error(body.error||"UNAVAILABLE");return body;
   }
   el("admin-tab-features").onclick=()=>{

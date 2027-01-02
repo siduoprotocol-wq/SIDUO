@@ -772,6 +772,7 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
     for(const a of ["SO","USDT","USDC"])if((perPolicy?.allowed??[]).includes(a)&&exactRaw(item[PRICE_KEYS[a]]))c.append(node("p",sellerFeeBreakdown(perPolicy,a,item[PRICE_KEYS[a]],rawFmt)));
     const details=node("details");if(configured){details.append(node("summary","编辑商品"),listingForm(item,data.currency_policy));c.append(details);}
     if(item.status!=="withdrawn")c.append(sellerStockForm(item));
+    if(item.status==="approved"){const active=shopSession;if(active?.role==="member"){const ctx=brandContext(c,active);void import("./merchant-guest-publication-20270102.mjs?v=guest-closed-20270102").then(m=>{if(ctx.alive())return m.mountGuestPublication({host:c,item,ctx})}).catch(()=>{});}}
     if(item.status==="approved"&&exactRaw(item.price_so)){const active=shopSession;if(active?.role==="member")void import("./mixed-member-wallet-ui-v4.mjs?v=general-reward-closed-candidate").then(m=>{if(c.isConnected&&shopSession===active)return m.mountSellerCreditConsent({host:c,item,getSession:()=>shopSession===active&&c.isConnected?shopSession:null,publishableKey:config.publishableKey})}).catch(()=>{});}
 
     if(item.status!=="withdrawn")c.append(button("下架／撤回",()=>{if(window.confirm("确定撤回这件商品？"))return act("listing_withdraw",[item.id,item.revision]);},false,"listing:"+item.id));

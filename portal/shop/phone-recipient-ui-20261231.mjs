@@ -2,6 +2,14 @@ const PHONE_RECIPIENT_CLOSED_BUILD=true; // Closed installation; explicit activa
 const endpoint='https://iboscmmfdiqrmahbeeqg.supabase.co/functions/v1/wallet-phone-recipient';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,phone=/^\+[1-9][0-9]{7,14}$/;
 const messages={SESSION_REQUIRED:'登录或钱包已变化，请重新登录商城。',DENIED:'当前订单暂不允许此操作。',RECIPIENT_TERMS_CHANGED:'充值面额或商品状态已变化，请刷新核对。',RECIPIENT_CONFLICT:'原请求的充值号码已锁定，请先核验原单。',RECIPIENT_EXPIRED:'原充值资料已过期，请核验原订单后重新开始。',INVALID:'请核对充值资料。',UNAVAILABLE:'充值服务暂未开放或无法核验。'};
+// Normalize only known mainland China service numbers; no guessing other regions.
+export function normalizePhoneNumber(value,region){
+ const v=String(value??'').trim();
+ if(region==='中国大陆'&&/^1[3-9][0-9]{9}$/.test(v))return '+86'+v;
+ if(!phone.test(v))throw Error('请输入含国家区号的有效手机号，例如 +8613800000000。');
+ if(region==='中国大陆'&&!/^\+861[3-9][0-9]{9}$/.test(v))throw Error('请填写有效的中国大陆手机号。');
+ return v;
+}
 const el=(d,tag,t)=>{const e=d.createElement(tag);if(t!==undefined)e.textContent=t;return e};
 const tell=e=>messages[e?.message]??'充值资料暂无法核验，请勿重复处理。';
 export function makePhoneRecipientApi({getSession,provider,publishableKey,fetcher=fetch,privatePilotSetup=false,privatePilotCheckout=false,privatePilotOrders=false}){
@@ -17,9 +25,9 @@ export async function mountPhoneOffer({host,item,qty,api,alive=()=>host.isConnec
  if(!alive())return null;
  if(t?.kind!=='recharge'||t.targetKind!=='phone'||t.listingId!==item.id||t.ready!==true){status.textContent='此充值面额暂未开放购买。';return null}
  status.textContent='充值面额：'+t.label+[t.serviceRegion,t.operator].filter(Boolean).map(x=>' · '+x).join('');
- const input=el(d,'input');input.type='tel';input.inputMode='tel';input.autocomplete='off';input.maxLength=16;input.placeholder='+国家区号和手机号';
- const label=el(d,'label','充值手机号（含国家区号）');label.append(input);box.append(label,el(d,'p','仅用于本单充值；付款核验、商家领取处理后才能读取。请仔细核对号码，不要填写验证码。'));
- return {async prepare({request,units,asset}){if(!alive()||units!==1||!uuid.test(request??'')||!phone.test(input.value.trim()))throw Error('请输入含国家区号的有效手机号，例如 +8613800000000。');const number=input.value.trim();const r=await api({op:'prepare',listingId:item.id,requestId:request,qty:units,asset,listingRevision:t.listingRevision,groupRevision:t.groupRevision,phone:number});if(!alive()||input.value.trim()!==number||!['prepared','bound'].includes(r?.status))throw Error('充值资料或钱包已变化，请刷新核对。');return r;},clear(){input.value='';}};
+ const input=el(d,'input');input.type='tel';input.inputMode='tel';input.autocomplete='off';input.maxLength=16;input.placeholder=t.serviceRegion==='中国大陆'?'请输入11位大陆手机号（自动补+86）':'+国家区号和手机号';
+ const label=el(d,'label',t.serviceRegion==='中国大陆'?'充值手机号（大陆手机号自动加 +86）':'充值手机号（含国家区号）');label.append(input);box.append(label,el(d,'p','仅用于本单充值；付款核验、商家领取处理后才能读取。请仔细核对号码，不要填写验证码。'));
+ const validate=()=>{const number=normalizePhoneNumber(input.value,t.serviceRegion);input.value=number;return number};return {validate,async prepare({request,units,asset}){if(!alive()||units!==1||!uuid.test(request??''))throw Error('请核对充值订单。');const number=validate();const r=await api({op:'prepare',listingId:item.id,requestId:request,qty:units,asset,listingRevision:t.listingRevision,groupRevision:t.groupRevision,phone:number});if(!alive()||input.value.trim()!==number||!['prepared','bound'].includes(r?.status))throw Error('充值资料或钱包已变化，请刷新核对。');return r;},clear(){input.value='';}};
 }
 export function attachPhoneOrder({host,orderId,viewerRole,api,alive=()=>host.isConnected,onRefresh=()=>{}}){
  if(!uuid.test(orderId??''))return;

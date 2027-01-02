@@ -1,5 +1,5 @@
 import {validatePilotPin,validPilotQuote} from "./phone-pilot-ui.mjs?v=phone-pilot-closed-20261231";
-import {makePhoneRecipientApi,mountPhoneOffer,attachPhoneOrder} from "./phone-recipient-ui-20261231.mjs?v=private-phone-one-20270101";
+import {makePhoneRecipientApi,mountPhoneOffer,attachPhoneOrder} from "./phone-recipient-ui-20261231.mjs?v=phone-checkout-clarity-20270102";
 import {makeAfterSaleApi,mountAfterSale,mountAfterSaleQueue} from "./after-sale-20261230.mjs?v=aftersale-20261230";
 import {renderPilotOrder} from "./mixed-pilot-ui-v4.mjs?v=fixed-pilot-8f17";
 import {createMixedBrowserApi,attachMixedCreditOption,mountMixedDirectCheckout,createMixedWalletClient,createMixedAdminWalletClient,renderMixedOrderCard} from "./mixed-member-wallet-ui-v4.mjs?v=recipient-closed-20261231";
@@ -4120,6 +4120,7 @@ async function mountGeneralOffer({host,getSession,item,provider,publishableKey,o
   const preview=await api({op:"preview",listing:item.id,request,asset:a,units:n}),q=preview.quote;
   if(version!==ticket||selector.value!==a||Number(qty.value)!==n)return;
   if(!q||q.asset!==a||q.units!==n||!/^[1-9]\d*$/.test(q.gross_raw??"")||BigInt(q.gross_raw)>1000000000000000000000n||pilot&&!validPilotQuote(pilot,q,a,n))throw Error("报价不符合单笔金额上限");
+  if(phoneOffer)phoneOffer.validate();
   status.textContent="正在核对付款钱包余额…";
   const balance=await generalPreOrderBalance(provider,s.address,a,q.gross_raw);
   if(version!==ticket||selector.value!==a||Number(qty.value)!==n||getSession()?.token!==s.token||getSession()?.address!==s.address)return;
@@ -4189,7 +4190,7 @@ function mountGeneralOrders({host,getSession,provider,publishableKey,fetcher=fet
   if(admin)mountAfterSaleQueue({host,api:afterApi,alive:()=>!!current()&&host.isConnected});
   const attachAfter=(card,o)=>{const role=admin?"admin":o.mode==="mixed_v4"?o.role:o.buyer===s.address?"buyer":o.seller===s.address?"seller":null;if(role){mountAfterSale({host:card,order:o,viewerRole:role,api:afterApi,alive:()=>!!current()&&card.isConnected});if(recipientIds.has(o.orderId??o.id))attachPhoneOrder({host:card,orderId:o.orderId??o.id,viewerRole:role,api:recipientApi,alive:()=>!!current()&&card.isConnected,onRefresh:refresh});}};
   const rows=[];
-  for(const o of generalOrderNewest(list)){if(o.mode==="mixed_v4"){try{const card=renderMixedOrderCard({doc,order:o,memberWallet:mixedWallet,adminWallet:mixedAdmin,api:mixedApi,rechargeOrder:recipientIds.has(o.orderId??o.id),onRefresh:refresh});host.append(card);attachAfter(card,o);if(sellerOnly){card.classList.add("merchant-sales-card");visibleCards.push({o,c:card});}}catch{}continue}if(!U2.test(o.id??"")||!routes[o.asset]||!/^[0-9]+$/.test(o.grossRaw??""))continue;const c=doc.createElement("section");c.className="card";const deadline=Number(o.payUntil),expired=["quoted","registration_pending","awaiting_payment"].includes(o.state)&&Number.isSafeInteger(deadline)&&deadline>0&&deadline<=Math.floor(Date.now()/1000);c.append(generalText(doc,"h4",o.asset+" · "+o.id.slice(0,8)),generalText(doc,"p",generalOrderTimeText(o)),generalText(doc,"p",expired?"付款期限已过 · 系统核验免 Gas 关闭":o.state==="registration_pending"?"订单已创建 · 正在核验付款合约":states[o.state]??"待核验"),generalText(doc,"p","订单金额 "+fmt(o.grossRaw)+" "+o.asset));if(expired)c.append(generalText(doc,"p","请勿手动付款或重复下单；确认未付款后自动关闭，不需钱包签名。"));else if(o.state==="registration_pending")c.append(generalText(doc,"p","尚未付款，系统核验后才会显示钱包付款入口。"));
+  for(const o of generalOrderNewest(list)){if(o.mode==="mixed_v4"){try{const card=renderMixedOrderCard({doc,order:o,memberWallet:mixedWallet,adminWallet:mixedAdmin,api:mixedApi,rechargeOrder:recipientIds.has(o.orderId??o.id),onRefresh:refresh});host.append(card);attachAfter(card,o);if(sellerOnly){card.classList.add("merchant-sales-card");visibleCards.push({o,c:card});}}catch{}continue}if(!U2.test(o.id??"")||!routes[o.asset]||!/^[0-9]+$/.test(o.grossRaw??""))continue;const c=doc.createElement("section");c.className="card";const deadline=Number(o.payUntil),expired=["quoted","registration_pending","awaiting_payment"].includes(o.state)&&Number.isSafeInteger(deadline)&&deadline>0&&deadline<=Math.floor(Date.now()/1000);c.append(generalText(doc,"h4",o.asset+" · "+o.id.slice(0,8)),generalText(doc,"p",generalOrderTimeText(o)),generalText(doc,"p",expired?"付款期限已过 · 系统核验免 Gas 关闭":o.state==="registration_pending"?"订单已创建 · 正在核验付款合约":states[o.state]??"待核验"),generalText(doc,"p","订单金额 "+fmt(o.grossRaw)+" "+o.asset));if(recipientIds.has(o.id)&&Number.isSafeInteger(deadline)&&deadline>0&&directPendingStates.includes(o.state))c.append(generalText(doc,"p","付款截止："+new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(new Date(deadline*1000))+"（北京时间）"));if(expired)c.append(generalText(doc,"p","请勿手动付款或重复下单；确认未付款后自动关闭，不需钱包签名。"));else if(o.state==="registration_pending")c.append(generalText(doc,"p","尚未付款，系统核验后才会显示钱包付款入口。"));
    if(admin||o.seller===s.address){const feeLine=generalFrozenFeeText(o);if(feeLine)c.append(generalText(doc,"p",feeLine));}
    host.append(c);attachAfter(c,o);rows.push({o,c,expired});if(sellerOnly){c.classList.add("merchant-sales-card");visibleCards.push({o,c});}
   }
@@ -4200,6 +4201,15 @@ function mountGeneralOrders({host,getSession,provider,publishableKey,fetcher=fet
      add(c,"恢复原订单凭证（不付款）",async()=>{const p=await api({op:"preview",listing:o.listingId,request:o.requestId,asset:o.asset,units:o.units});const q=p.quote;await api({op:"reserve",listing:o.listingId,request:o.requestId,asset:o.asset,units:o.units,listing_revision:q.listing_revision,currency_revision:q.currency_revision,unit_raw:q.unit_raw,fee_bps:q.fee_bps})});
    }
    if(active&&!admin&&!expired&&o.buyer===s.address&&o.state==="awaiting_payment"){
+    const isPhoneOrder=recipientIds.has(o.id);
+    if(isPhoneOrder&&U2.test(o.listingId??"")&&U2.test(o.requestId??"")&&/^[1-9]\d*$/.test(o.grossRaw??"")){
+      c.append(generalText(doc,"p","话费订单尚未付款，请从本单继续。不要重新下单。"));
+      const resume=generalControl(doc,"继续本单付款 · "+fmt(o.grossRaw)+" "+o.asset,async()=>{
+        if(!current()||!c.isConnected)return;
+        mountDirectCheckout({host:c,pin:{id:o.id,actor:s.address,listingId:o.listingId,request:o.requestId,asset:o.asset,units:Number(o.units),grossRaw:o.grossRaw},api,provider,getSession:current,storage,onOpenOrder:refresh});
+      },status,busy);
+      resume.className="primary";c.append(resume);
+    }
     let x;try{x=await wallet.state(o.id)}catch{}
     if(x?.records?.pay)c.append(generalText(doc,"p","原付款已提交，正在核验，请勿重复付款"));
     else if(g.intakeAllowed===true&&x?.paymentAllowed&&BigInt(x.balanceRaw)>=BigInt(o.grossRaw)){
@@ -4208,7 +4218,10 @@ function mountGeneralOrders({host,getSession,provider,publishableKey,fetcher=fet
       else if(allow===0n&&!x.records.approve)add(c,"仅授权本单金额",()=>wallet.act(o.id,"approve"));
       else c.append(generalText(doc,"p","请核对原授权，暂不能付款。"));
     }else c.append(generalText(doc,"p","余额不足或付款通道暂未核验。"));
-    if(x?.status===0&&!x.records?.pay)add(c,"取消未付款订单",async()=>{if(window.confirm("确认取消未付款订单？"))await wallet.act(o.id,"cancel")});
+    if(x?.status===0&&!x.records?.pay){
+      if(isPhoneOrder){const more=doc.createElement("details");more.append(generalText(doc,"summary","其他操作：取消订单"),generalText(doc,"p","取消会结束这笔订单，无法再付款，链上操作可能产生 Gas 费用。未付款超时可自动关闭。"));add(more,"确认取消未付款订单",async()=>{if(window.confirm("确认取消这笔未付款订单？取消不可恢复，并可能产生链上 Gas。"))await wallet.act(o.id,"cancel")});c.append(more)}
+      else add(c,"取消未付款订单",async()=>{if(window.confirm("确认取消未付款订单？"))await wallet.act(o.id,"cancel")});
+    }
    }
    if(active&&!admin&&o.seller===s.address&&o.state==="paid"){
      if(recipientIds.has(o.id))c.append(generalText(doc,"p","话费充值请使用本单专用交付入口。"));

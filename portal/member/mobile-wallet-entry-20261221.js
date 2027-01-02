@@ -8,6 +8,7 @@
   const pageUrl=new URL("/portal/member/",origin);
   const current=new URL(location.href);
   if(current.searchParams.get("entry")==="login")pageUrl.searchParams.set("entry","login");
+  if(current.searchParams.get("return")==="ecosystem")pageUrl.searchParams.set("return","ecosystem");
   const route=current.hash.startsWith("#siduo-view=")?current.hash.slice("#siduo-view=".length):current.searchParams.get("siduo-view");
   if(route&&(/^(home|mall|messages|ecosystem|mine|shop-orders|shop-favorites)$/.test(route)||/^store:[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(route)))pageUrl.searchParams.set("siduo-view",route);
   const page=pageUrl.href;

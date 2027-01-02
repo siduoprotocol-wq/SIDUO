@@ -11,7 +11,24 @@
   const buttons = {};
   const homeShortcuts = view.querySelector?.('.member-shortcuts');
   const homeActions = [];
-  let lastOpen = false, page='home';
+  let lastOpen = false, page='home', detail=null, restoring=false, instance='';
+  const ecologyPanes=['Rights','Rewards','Invites'];
+  const back=document.querySelector('.member-back');
+  const history=window.history;
+  const guestEcologyBack=new URLSearchParams(window.location?.search||'').get('return')==='ecosystem';
+  if(guestEcologyBack&&back)back.setAttribute('href','/#ecosystem');
+  function writeHistory(mode,next,pane=null){
+    if(!instance||!history?.[mode])return;
+    try{
+      const state=history.state||{};
+      const current=state.siduoMemberView;
+      if(mode==='pushState'&&current?.instance===instance&&current.page===next&&current.pane===pane)return;
+      history[mode]({...state,siduoMemberView:{instance,page:next,pane}},'');
+    }catch{/* navigation remains available even if browser history is blocked */}
+  }
+  function remember(next,pane=null){
+    if(!restoring)writeHistory('pushState',next,pane);
+  }
   const routeQuery=new URLSearchParams(window.location?.search||'').get('siduo-view');
   const targetHash=window.location?.hash||(routeQuery?'#siduo-view='+routeQuery:'');
   const storeTarget=/^#siduo-view=store:([a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})$/.exec(targetHash)?.[1];
@@ -19,11 +36,13 @@
   let destinationUsed = false;
   const panes = ['Profile','Assets','Recharge','Orders','Rewards','Invites','Rights','Messages','Security'];
   const visible = el => !!el && !el.hidden && !el.disabled;
-  function setPage(next) {
-    page=next;
+  function setPage(next,pane=null) {
+    page=next;detail=pane;
+    view.dataset.ecosystemDetail=next==='ecosystem'&&pane?'true':'false';
+    if(back)back.textContent=(next==='ecosystem'&&pane)||(view.hidden&&guestEcologyBack)?'← 返回生态':'← 返回主页';
     view.dataset.experiencePage=next;
     const heading=document.getElementById('memberSectionHead'),title=document.getElementById('memberSectionTitle');
-    if(heading&&title){heading.hidden=next==='home';title.textContent=({messages:'消息',ecosystem:'生态',mine:'我的'})[next]||'';}
+    if(heading&&title){heading.hidden=next==='home'||(next==='ecosystem'&&Boolean(pane));title.textContent=({messages:'消息',ecosystem:'生态',mine:'我的'})[next]||'';}
     for (const [name,btn] of Object.entries(buttons)) {
       btn.setAttribute('aria-current',name===next?'page':'false');
     }
@@ -31,12 +50,12 @@
   function selectPane(name) {
     const tab=existing(name);
     if (!visible(tab) || view.hidden) return false;
-    setPage(groupFor(name)); tab.click();
+    tab.click();
     return true;
   }
   function go(name) {
     if (view.hidden || document.body?.dataset.siduoHandoff) return;
-    if (name==='home') { setPage('home'); return; }
+    if (name==='home') { setPage('home');remember('home');window.scrollTo(0,0);return; }
     if (name==='mall') { if (!shop.hidden) shop.querySelector('a')?.click(); return; }
     if (name==='store'&&storeTarget&&!shop.hidden) {
       const link=shop.querySelector('a');if(!link)return;
@@ -48,14 +67,55 @@
     if (name==='shop-favorites'&&!shop.hidden) { const link=shop.querySelector('#memberShopFavoriteLink');if(link&&!link.hidden)link.click();return; }
     if (name==='shop-orders') { if (!shop.hidden) shop.querySelector('#memberShopOrdersLink')?.click(); return; }
     if (name==='messages') selectPane('Messages');
-    if (name==='ecosystem') selectPane('Rights');
+    if (name==='ecosystem') {setPage('ecosystem');remember('ecosystem');window.scrollTo(0,0);}
     if (name==='mine') selectPane('Profile');
   }
   // Returning home while authenticated is a view switch, not a logout or
   // second wallet connection. Without a session the native app-home link works.
-  document.querySelector('.member-back')?.addEventListener('click',event=>{
-    if(view.hidden||document.body?.dataset.siduoHandoff||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-    event.preventDefault();go('home');window.scrollTo(0,0);
+  function visitPane(name){
+    const next=groupFor(name);
+    if(next==='ecosystem'&&ecologyPanes.includes(name)){
+      // Always record a same-document overview before a detail, including an
+      // invitation shortcut entered from home. Back never needs to reload.
+      if(!restoring&&(page!=='ecosystem'||(detail&&detail!==name))){
+        setPage('ecosystem');remember('ecosystem');
+      }
+      setPage('ecosystem',name);remember('ecosystem',name);
+    }else{setPage(next);remember(next,name);}
+    window.scrollTo(0,0);
+  }
+  back?.addEventListener('click',event=>{
+    if(document.body?.dataset.siduoHandoff||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    if(view.hidden){
+      if(guestEcologyBack){event.preventDefault();window.location.assign('/#ecosystem');}
+      return;
+    }
+    event.preventDefault();
+    if(page==='ecosystem'&&detail){
+      const current=history?.state?.siduoMemberView;
+      setPage('ecosystem');window.scrollTo(0,0);
+      if(current?.instance===instance&&current.page==='ecosystem'&&current.pane){try{history.back();return;}catch{}}
+      writeHistory('replaceState','ecosystem');return;
+    }
+    go('home');
+  });
+  const loginSheet=document.querySelector('details.entry-disclosure');
+  loginSheet?.querySelector?.('summary')?.addEventListener('click',event=>{
+    if(!view.hidden||!loginSheet.open||document.body?.dataset.siduoHandoff)return;
+    // This disclosure's visible “返回” is an app return, not a second old login page.
+    event.preventDefault();
+    window.location.assign(guestEcologyBack?'/#ecosystem':'/');
+  });
+  window.addEventListener?.('popstate',event=>{
+    const route=event.state?.siduoMemberView;
+    if(view.hidden||!instance||route?.instance!==instance||document.body?.dataset.siduoHandoff)return;
+    restoring=true;
+    try{
+      if(route.page==='ecosystem'&&!route.pane){setPage('ecosystem');window.scrollTo(0,0);}
+      else if(route.page==='ecosystem'&&ecologyPanes.includes(route.pane)){if(!selectPane(route.pane))setPage('ecosystem');}
+      else if(route.page==='home'){setPage('home');window.scrollTo(0,0);}
+      else if(['mine','messages'].includes(route.page)&&panes.includes(route.pane)&&groupFor(route.pane)===route.page)selectPane(route.pane);
+    }finally{restoring=false;}
   });
   for (const [name,[label,path]] of Object.entries(groups)) {
     const btn=document.createElement('button'); btn.type='button';btn.className='member-experience-tab';btn.dataset.experienceTarget=name;
@@ -80,10 +140,11 @@
     buttons.mine.disabled=!visible(existing('Profile'));
     for(const {pane,b} of homeActions){b.hidden=!visible(existing(pane));}
     if (isOpen && !lastOpen) {
-      setPage('home');
+      instance=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+      setPage('home');writeHistory('replaceState','home');
       if (destination && !destinationUsed) { destinationUsed = true; go(destination); }
     }
-    if (!isOpen) setPage('home');
+    if (!isOpen) {instance='';setPage('home');}
     lastOpen=isOpen;
   }
   const observer=new MutationObserver(reconcile);
@@ -92,13 +153,13 @@
   for (const name of panes) {
     const tab=existing(name);
     if(!tab) continue;
-    tab.addEventListener('click', () => { if(!view.hidden && visible(tab)) setPage(groupFor(name)); });
+    tab.addEventListener('click', () => { if(!view.hidden && visible(tab)) visitPane(name); });
     observer.observe(tab,{attributes:true,attributeFilter:['hidden','disabled']});
   }
   // The original summary shortcuts retain their original openPane handlers.
   view.addEventListener('click', event => {
     const b=event.target.closest('[data-member-shortcut]');
-    if(b && view.contains(b) && visible(b) && visible(existing(b.dataset.memberShortcut))) setPage(groupFor(b.dataset.memberShortcut));
+    if(b && view.contains(b) && visible(b) && visible(existing(b.dataset.memberShortcut))) visitPane(b.dataset.memberShortcut);
   });
   reconcile();
 })();

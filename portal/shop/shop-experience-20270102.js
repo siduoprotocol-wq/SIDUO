@@ -38,7 +38,7 @@
   if(!['home','messages','ecosystem','mine'].includes(name))return;
   // Assign only the exact first-party member path and known fragment. Existing onClick
   // continues to validate wallet/session and issue the short-lived handoff if available.
-  returnLink.setAttribute('href','../member/#siduo-view='+name);
+  returnLink.setAttribute('href','../member/?entry=login#siduo-view='+name);
   returnLink.click();
  }
  for(const [name,[label,path]] of Object.entries(tabs)){
@@ -48,7 +48,7 @@
   const span=doc.createElement('span');span.textContent=label;b.append(svg,span);b.setAttribute('aria-current',name==='mall'?'page':'false');nav.append(b);buttons[name]=b;
  }
  // A normal use of the original link always returns to the original destination.
- returnLink.addEventListener('click',event=>{if(event.isTrusted&&baseReturn==='../member/')returnLink.setAttribute('href',baseReturn)},true);
+ returnLink.addEventListener('click',event=>{if(event.isTrusted&&baseReturn?.startsWith('../member/'))returnLink.setAttribute('href',baseReturn)},true);
  const search=doc.createElement('input');search.type='search';search.placeholder='搜索已上架商品';search.setAttribute('aria-label','搜索商品');search.maxLength=100;search.autocomplete='off';
  const chips=doc.createElement('div');chips.className='shop-catalog-chips';
  const count=doc.createElement('p');count.className='shop-catalog-count';count.setAttribute('role','status');

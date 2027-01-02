@@ -12,7 +12,7 @@
 .shop-catalog-count{color:#a7b7cb;font-size:13px;margin:0}
 #listing-catalog>.shop-filter-hidden{display:none!important}
 @media(max-width:620px){#shopExperienceNav{position:fixed;bottom:0;left:0;right:0;top:auto;margin:0;border-radius:19px 19px 0 0;padding-bottom:calc(9px + env(safe-area-inset-bottom));box-shadow:0 -7px 34px #07101c99}main.shop-experience-active{padding-bottom:110px}#shopExperienceNav button{min-width:0}}
-@view-transition{navigation:auto}
+@view-transition{navigation:none}
 #shopExperienceNav:not([hidden]){view-transition-name:siduo-member-nav}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:180ms}
 @media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:0s}}
@@ -128,3 +128,17 @@ main.shop-experience-active .merchant-orders-summary{background:#fff;border-colo
 main.shop-experience-active #listing-panel .sku-editor h4,main.shop-experience-active #listing-panel .sku-editor legend{color:#987121}
 main.shop-experience-active #listing-panel .sku-variant-draft{border-color:#e5ddd1;background:#fbfaf7}
 main.shop-experience-active :is(#formal-order-list,#listing-rows,#store-editor,#listing-catalog .catalog-detail) :is(button,input,select,textarea){min-height:44px;max-width:100%;font-size:14px}
+
+/* Direct app switching: no interstitial, splash, or animated page exchange.
+   Keep the live-region announcement for assistive technology. */
+.siduo-handoff-progress:not([hidden]){position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0;box-shadow:none;transform:none;left:0;top:0}
+/* Render the real destination header in the mobile palette immediately;
+   wallet selectors or temporary handoff copy must not flash on entry. */
+html[data-siduo-arrival=shop] body,body[data-siduo-handoff=shop-in]{background:radial-gradient(ellipse at 50% 0%,#f1e1bd,#f8f6f2 70%);color:#253147;color-scheme:light}
+html[data-siduo-arrival=shop] main,body[data-siduo-handoff=shop-in] main{max-width:580px;width:100%;min-height:100vh;min-height:100dvh;margin:0 auto;padding:15px 15px calc(112px + env(safe-area-inset-bottom));background:#faf8f4;box-shadow:0 0 70px #26374710}
+html[data-siduo-arrival=shop] main>header,body[data-siduo-handoff=shop-in] main>header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px;background:linear-gradient(125deg,#f9e0a2,#fff2d2);border:1px solid #ead4a2;border-radius:21px;padding:15px;margin:0 0 12px}
+html[data-siduo-arrival=shop] main>header>p:first-child,body[data-siduo-handoff=shop-in] main>header>p:first-child{grid-column:2;grid-row:1/3;margin:0;font-size:13px}
+html[data-siduo-arrival=shop] #workspace-label,body[data-siduo-handoff=shop-in] #workspace-label{grid-column:1;grid-row:1;color:#896323;font-size:11px;margin-block:4px}
+html[data-siduo-arrival=shop] #workspace-title,body[data-siduo-handoff=shop-in] #workspace-title{grid-column:1;grid-row:2;margin:0;line-height:1.2;font-size:27px;color:#253147;font-weight:800}
+html[data-siduo-arrival=shop] #member-center-return,body[data-siduo-handoff=shop-in] #member-center-return{color:#7d5f2b!important;font-size:13px}
+html[data-siduo-arrival=shop] :is(.roles,#status,#workspace-hint),body[data-siduo-handoff=shop-in] :is(.roles,#status,#workspace-hint){display:none!important}

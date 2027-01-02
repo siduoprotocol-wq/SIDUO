@@ -3,7 +3,10 @@
  // View-only adapter. Original controls own authorization, handoff, data, payment and mutation.
  const doc=document,el=id=>doc.getElementById(id),nav=el('shopExperienceNav'),catalog=el('listing-catalog'),tools=el('shopCatalogTools'),panel=el('listing-catalog-panel'),returnLink=el('member-center-return');
  if(!nav||!catalog||!tools||!panel||!returnLink||!window.MutationObserver)return;
- const url=new URL(location.href);if(url.searchParams.get('platform-admin')==='1'||url.searchParams.has('store'))return;
+ const url=new URL(location.href);if(url.searchParams.get('platform-admin')==='1')return;
+ // Independent storefronts keep their own visual identity, but the adapter must
+ // be ready when the same document returns to the member marketplace.
+ const inStorefront=()=>/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(new URL(location.href).searchParams.get('store')||'');
  const member=el('member'),orders=el('member-orders'),own=el('own-shop'),logout=el('logout');
  if(!member||!orders||!own||!logout)return;
  const root=doc.querySelector('main'),baseReturn=returnLink.getAttribute('href');
@@ -25,7 +28,7 @@
    }
  }
 
- const active=()=>!orders.hidden&&!logout.hidden&&!member.hidden&&returnLink.getAttribute('href')?.startsWith('../member/');
+ const active=()=>!inStorefront()&&!orders.hidden&&!logout.hidden&&!member.hidden&&returnLink.getAttribute('href')?.startsWith('../member/');
  const button=(label,fn)=>{const b=doc.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b};
  function go(name){
   if(!active()||member.disabled||orders.disabled||document.body?.dataset.siduoHandoff)return;

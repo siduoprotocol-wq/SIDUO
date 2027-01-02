@@ -1,3 +1,4 @@
+import {digitalProofReference,renderDigitalProofInput,renderDigitalProofStatus} from "./digital-service-proof-20270102.mjs?v=closed-candidate";
 import {loadOrderFeatureFlags,mountOrderJourney} from "./order-journey-20270102.mjs?v=closed-20270102";
 import {validatePilotPin,validPilotQuote} from "./phone-pilot-ui.mjs?v=phone-pilot-closed-20261231";
 import {makePhoneRecipientApi,mountPhoneOffer,attachPhoneOrder} from "./phone-recipient-ui-20261231.mjs?v=phone-checkout-clarity-20270102";
@@ -4217,6 +4218,7 @@ function mountGeneralOrders({host,getSession,provider,publishableKey,fetcher=fet
   }
   // Paint transaction history first; hydrate only the original permitted action controls.
   for(const {o,c,expired} of rows){if(!current()||!c.isConnected)return;
+   if(o.digitalProofRequired===true)renderDigitalProofStatus({doc,host:c,order:o});
    if(active&&admin){const kind=o.state==="received"?"delivery_review":o.state==="refund_requested"?"refund_review":o.state==="awaiting_payment"&&Number(o.payUntil)<=Math.floor(Date.now()/1000)?"cancel_unpaid":null;if(kind){const saved=storage.getItem("SIDUO:MALL:REVIEW:"+s.address+":"+o.id+":"+kind);if(H2.test(saved??""))add(c,"核验已提交的原审核（不重复签名）",()=>review(o.id,kind));else if(saved)c.append(generalText(doc,"p","原审核状态不明，请联系管理员核验原交易"));else if(kind==="cancel_unpaid")c.append(generalText(doc,"p","系统将核验链上未付款状态，无需管理员支付 Gas。"));else try{const plan=await api({op:"prepare",order:o.id,kind});if(plan?.status==="review_prepared"){const label=kind==="refund_review"?"核准原币原额退款":kind==="cancel_unpaid"?"关闭已过期未付款订单":"确认本次审核";add(c,label,async()=>{if(window.confirm(kind==="refund_review"?"确认本单售后退款？审核后仅向原付款会员退回本单原币原额。":kind==="cancel_unpaid"?"确认关闭已过期且链上未付款的订单？":"确认实际交付审核？"))await review(o.id,kind)})}else if(kind==="refund_review")c.append(generalText(doc,"p","正在核验原付款和会员退款申请"))}catch{}}}
    if(active&&!admin&&o.buyer===s.address&&o.state==="quoted"&&g.intakeAllowed===true&&Number(o.payUntil)>Math.floor(Date.now()/1000)&&U2.test(o.listingId??"")&&U2.test(o.requestId??"")){
      add(c,"恢复原订单凭证（不付款）",async()=>{const p=await api({op:"preview",listing:o.listingId,request:o.requestId,asset:o.asset,units:o.units});const q=p.quote;await api({op:"reserve",listing:o.listingId,request:o.requestId,asset:o.asset,units:o.units,listing_revision:q.listing_revision,currency_revision:q.currency_revision,unit_raw:q.unit_raw,fee_bps:q.fee_bps})});
@@ -4246,6 +4248,7 @@ function mountGeneralOrders({host,getSession,provider,publishableKey,fetcher=fet
    }
    if(active&&!admin&&o.seller===s.address&&o.state==="paid"){
      if(recipientIds.has(o.id))c.append(generalText(doc,"p","话费充值请使用本单专用交付入口。"));
+     else if(o.fulfillment==="digital"&&o.digitalProofRequired===true){const input=renderDigitalProofInput({doc,host:c});add(c,"提交交付凭证",async()=>{const ref=digitalProofReference(input.value);if(window.confirm("确认已实际完成本单数字服务，并核对真实凭证号？")){await api({op:"deliver",order:o.id,tracking:ref});input.value="";}});}
      else if(o.fulfillment==="digital")add(c,"登记实际服务交付",async()=>{if(window.confirm("确认线上服务已经实际交付？"))await api({op:"deliver",order:o.id,tracking:null})});
      else{const input=doc.createElement("input");input.placeholder="物流单号";c.append(input);add(c,"登记发货",async()=>{if(!input.value.trim())throw Error("请填写真实物流单号");if(window.confirm("确认已实际发货？"))await api({op:"deliver",order:o.id,tracking:input.value.trim()})})}
    }

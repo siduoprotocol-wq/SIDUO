@@ -847,7 +847,7 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
   }
   const products=data.items.filter(x=>!["51425928-1bc0-4e91-b285-ceb18ebde3be","b21060e1-cea4-40cc-b7ad-c375eee5997d"].includes(x.id));
   const cards=[],containers=[];
-  el("storefront-info").textContent="此商家的已审核商品 · "+products.length+" 件／份可浏览商品";
+  el("storefront-info").textContent="已审核商品 "+products.length+" 件／份";
   const share=button("复制本店链接",async()=>{const url=new URL("./",location.href);url.searchParams.set("store",data.id);try{await navigator.clipboard.writeText(url.href);note("店铺链接已复制。");}catch{note("可复制浏览器地址分享。");}});
   el("storefront-share").replaceChildren(share);
   const saveHost=el("favorite-store-host");if(saveHost){saveHost.replaceChildren();const storeFavorite=node("div");storeFavorite.dataset.favoriteKind="store";storeFavorite.dataset.favoriteId=data.id;saveHost.append(storeFavorite);void ensureFavorites();}
@@ -856,10 +856,10 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
   let categoryById={};
   filter.setAttribute("aria-label","本店商品类型");for(const [v,title] of [["all","全部商品"],["digital","数字服务"],["physical","实物商品"]]){const o=node("option",title);o.value=v;filter.append(o)}
   search.type="search";search.placeholder="搜索商品名称";search.setAttribute("aria-label","搜索本店商品");count.setAttribute("role","status");
-  label.append(filter);searchLabel.append(search);el("storefront-filters").replaceChildren(label,categoryLabel,searchLabel,count);
+  label.append(filter);searchLabel.append(search);el("storefront-filters").replaceChildren(searchLabel,label,categoryLabel,count);
   el("storefront-products").replaceChildren(node("p","正在读取商品规格…"));
   const update=()=>{const q=search.value.trim().toLowerCase();let n=0;for(const {item,card} of cards){card.hidden=!(filter.value==="all"||item.seller_fulfillment===filter.value)||!!category.value&&categoryById[item.id]!==category.value||!!q&&!String(item.title??"").toLowerCase().includes(q);if(card.parentElement?.classList.contains("sku-variant-slot"))card.parentElement.hidden=card.hidden;if(!card.hidden)n++;}
-    for(const g of containers)g.outer.hidden=g.children.every(c=>c.card.hidden);count.textContent="当前显示 "+n+" 个可浏览规格";};filter.onchange=update;category.onchange=update;search.oninput=update;
+    for(const g of containers)g.outer.hidden=g.children.every(c=>c.card.hidden);count.textContent="共 "+n+" 个规格";};filter.onchange=update;category.onchange=update;search.oninput=update;
   note("已打开会员店铺。");void loadStorefrontBrand(data,drawEpoch);
   const active=shopSession,ctx=brandContext(showcaseHost,active);
   const current=()=>ctx.alive()&&storeRoute===data.id&&drawEpoch===storefrontRenderEpoch;

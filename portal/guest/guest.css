@@ -78,3 +78,6 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #b28b
 .guest-store-actions:not([hidden]){display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .guest-store-actions a{margin:0;flex:1 1 120px;text-align:center;min-height:44px;padding:10px 12px}
 #storeOpenStatus:empty,#shareStatus:empty{display:none}
+
+.guest-display-only{display:inline-block;align-self:flex-start;padding:5px 9px;border-radius:9px;background:#f5eee0;color:#82652d;font-size:12px;font-weight:650;line-height:1.45}
+#detailAvailability{display:block;margin:12px 0 0;font-size:13px}

@@ -259,7 +259,8 @@
   recentMore.onclick=()=>{feedExpanded=!feedExpanded;drawFeedItems();};
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&adminSession&&!feedAbort)void refreshAdminFeed();});
 
-  let optionalFeatureUI=null;
+  let optionalFeatureUI=null,guestReviewUI=null;
+  function clearGuestReview(){guestReviewUI?.dispose();guestReviewUI=null;el("guest-review-host").replaceChildren();}
   function clearOptionalFeatures(){optionalFeatureUI?.dispose();optionalFeatureUI=null;el("feature-control-host").replaceChildren();}
   async function featureRequest(op,data={}){
     const current=epoch,actor=owner,wallet=provider,s=adminSession;
@@ -275,6 +276,12 @@
     showSection("features");clearOptionalFeatures();
     const current=epoch,session=adminSession;
     optionalFeatureUI=window.SIDUOAdminFeatures?.mount({host:el("feature-control-host"),request:featureRequest,alive:()=>epoch===current&&adminSession===session&&session.expiresAt>Date.now()&&scopeCan("features")&&!el("admin-features").hidden});
+  };
+  el("admin-tab-guest-review").onclick=()=>{
+    if(!adminSession||adminSession.expiresAt<=Date.now()||!scopeCan("guest-review"))return;
+    showSection("guest-review");clearGuestReview();
+    const current=epoch,session=adminSession;
+    guestReviewUI=window.SIDUOAdminFeatures?.mountGuestReview({host:el("guest-review-host"),request:featureRequest,alive:()=>epoch===current&&adminSession===session&&session.expiresAt>Date.now()&&scopeCan("guest-review")&&!el("admin-guest-review").hidden});
   };
   function sessionLabels(active) {
     el("admin-login").hidden = active;
@@ -296,6 +303,7 @@
     resetPermissions();
     clearAdminFeed();
     clearOptionalFeatures();
+    clearGuestReview();
     clearTradeAdmin();
     clearTierAdmin();
     clearAnnouncements();
@@ -1041,16 +1049,27 @@
     showSection("funding");void readFundingClosed();
   };
 
-  const sections={features:"admin-features",operations:"admin-operations",funding:"admin-funding",permissions:"admin-permissions","trade-rewards":"admin-trade-rewards",tiers:"admin-tiers",announcements:"admin-announcements",campaigns:"admin-campaigns",members:"admin-member-section",payout:"manual-exchange","so-price":"admin-so-price","wallet-stats":"wallet-stats"};
+  const mobileMenu=el("admin-mobile-menu"),mobileCurrent=el("admin-mobile-current");
+  function setAdminMobileMenu(open,selected){
+    el("admin-workspace").dataset.adminMenu=open?"open":"closed";
+    mobileMenu.setAttribute("aria-expanded",String(open));
+    mobileMenu.textContent=open?"收起菜单":"☰ 后台菜单";
+    if(selected)mobileCurrent.textContent=el("admin-tab-"+selected)?.textContent||"管理工作台";
+  }
+  mobileMenu.onclick=()=>setAdminMobileMenu(el("admin-workspace").dataset.adminMenu!=="open");
+  setAdminMobileMenu(false,"members");
+  const sections={"guest-review":"admin-guest-review",features:"admin-features",operations:"admin-operations",funding:"admin-funding",permissions:"admin-permissions","trade-rewards":"admin-trade-rewards",tiers:"admin-tiers",announcements:"admin-announcements",campaigns:"admin-campaigns",members:"admin-member-section",payout:"manual-exchange","so-price":"admin-so-price","wallet-stats":"wallet-stats"};
   function showSection(selected){
-    if((selected==="operations"||selected==="features"||adminScope)&&!scopeCan(selected))selected="none";
+    if((selected==="operations"||selected==="features"||selected==="guest-review"||adminScope)&&!scopeCan(selected))selected="none";
     if(selected!=="features")clearOptionalFeatures();
+    if(selected!=="guest-review")clearGuestReview();
     if(selected!=="operations")clearOperations();
     if(selected!=="funding"){fundingSerial++;el("admin-funding").replaceChildren();}
     for(const [key,panel] of Object.entries(sections)){
       el(panel).hidden=key!==selected;
       el("admin-tab-"+key).setAttribute("aria-pressed",String(key===selected));
     }
+    setAdminMobileMenu(false,selected);
   }
   el("admin-tab-members").onclick=()=>showSection("members");
   el("admin-tab-so-price").onclick=()=>{
@@ -1068,7 +1087,7 @@
   const permissionHost=el("permission-list"),permissionStatus=el("permission-status"),permissionAudit=el("permission-audit");
   let permissionRows=[],permissionBusy=false,permissionVersion=0;
   function scopeCan(section){
-    if(section==="features")return adminScope?.super_admin===true&&adminScope?.system===true;
+    if(section==="features"||section==="guest-review")return adminScope?.super_admin===true&&adminScope?.system===true;
     if(section==="operations")return adminScope?.super_admin===true&&adminScope?.system===true&&adminScope?.members===true;
     if(section==="funding")return adminScope?.assets===true&&adminScope?.super_admin===true;
     if(!adminScope)return true;

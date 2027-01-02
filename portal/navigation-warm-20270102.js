@@ -14,7 +14,7 @@
   "/portal/shop/merchant-sku-20261230.mjs?v=sku-plain-language-20270101"
  ]:[
   "/portal/member/?entry=login&siduo-view=home&v=app-entry-audit-20270102-2027",
-  "/portal/member/?entry=login&v=member-mine-transition-20270102&siduo-view=mine",
+  "/portal/member/?entry=login&v=shared-frame-20270102-2237&siduo-view=mine",
   "/portal/member/member-experience-20270102.css?v=member-mine-transition-20270102",
   "/portal/member/member-experience-20270102.js?v=member-mine-transition-20270102",
   "/portal/member/member-trade-rewards-20261222.js?v=balance-layout-20270102-2047"

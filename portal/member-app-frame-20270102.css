@@ -1,0 +1,77 @@
+/* One physical canvas and type scale for the signed member and mall. Keep
+   browser pinch zoom available; never change authentication or order state. */
+html:has(#memberView:not([hidden]),main.shop-experience-active),
+html[data-siduo-arrival=member],
+html[data-siduo-arrival=shop],
+html:has(body[data-siduo-handoff=member-in],body[data-siduo-handoff=shop-in]){
+  scrollbar-gutter:stable;
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+}
+body:has(#memberView:not([hidden]),main.shop-experience-active),
+html[data-siduo-arrival=member] body,
+html[data-siduo-arrival=shop] body,
+body:is([data-siduo-handoff=member-in],[data-siduo-handoff=shop-in]){
+  font:16px/1.58 system-ui,sans-serif;
+}
+html body .wrap:has(#memberView:not([hidden])),
+html body main.shop-experience-active,
+html[data-siduo-arrival=member] body main.wrap,
+html[data-siduo-arrival=shop] body main,
+html body[data-siduo-handoff=member-in] main.wrap,
+html body[data-siduo-handoff=shop-in] main{
+  box-sizing:border-box;
+  width:100%;
+  max-width:580px;
+  min-width:0;
+  margin:0 auto;
+  padding:15px 15px calc(112px + env(safe-area-inset-bottom));
+}
+html body #memberView #memberExperienceNav:not([hidden]),
+html body #shopExperienceNav:not([hidden]),
+html body .member-mine-arrival-rail{
+  box-sizing:border-box;
+  width:min(550px,calc(100% - 22px));
+  left:50%;
+  right:auto;
+  top:auto;
+  bottom:calc(10px + env(safe-area-inset-bottom));
+  transform:translateX(-50%);
+  padding:6px;
+  gap:2px;
+  margin:0;
+  border-radius:30px;
+}
+html body #memberView #memberExperienceNav button,
+html body #shopExperienceNav button,
+html body .member-mine-arrival-rail>span{
+  box-sizing:border-box;
+  min-width:0;
+  min-height:56px;
+  margin:0;
+  padding:6px 0;
+  font:500 12px/1.5 system-ui,sans-serif;
+  gap:4px;
+}
+html body #memberView #memberExperienceNav svg,
+html body #shopExperienceNav svg,
+html body .member-mine-arrival-rail svg{
+  flex:none;width:24px;height:24px;
+}
+/* Tight flex rows, long wallet IDs and uncertain content must fit the mobile
+   layout viewport, rather than expanding the document and forcing auto-fit. */
+html body #memberView[data-experience-page=mine] .member-nav,
+html body #memberView[data-experience-page=mine] .member-panel,
+html body #memberView[data-experience-page=mine] .walletbox,
+html body #memberView[data-experience-page=mine] .walletcopy,
+html body #memberView[data-experience-page=mine] .member-actions{min-width:0;max-width:100%}
+html body #memberView[data-experience-page=mine] .member-panel dl div>*{min-width:0;overflow-wrap:anywhere}
+html body #memberView[data-experience-page=mine] .member-nav button{
+  font-size:14px;line-height:1.4;min-width:0;min-height:46px;padding:8px 4px;
+}
+html body #memberView[data-experience-page=mine] .member-panel :is(dt,dd){font-size:15px}
+html body #memberView[data-experience-page=mine] .member-panel #account{font-size:14px;overflow-wrap:anywhere;word-break:break-word}
+html body .wrap:has(#memberView:not([hidden])) .top .brand{min-width:0;overflow-wrap:anywhere}
+@media(max-width:360px){
+  html body .wrap:has(#memberView:not([hidden])) .top .member-back{font-size:13px;padding-inline:8px}
+}

@@ -768,7 +768,7 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
    if(!current())return;render(mod.groupCatalogRows(rows,meta),mod);
   }catch{render(rows.map(item=>({id:"listing:"+item.id,item})),null);}})();
  }
- function renderListings(data,adm){
+ function renderListings(data,adm,suggestedStoreName=""){
   const rows=adm?data?.queue:data?.mine,catalog=data?.catalog;
   if(!Array.isArray(rows)||(!adm&&!Array.isArray(catalog))){clearListings();return;}
   listingsReady=true;
@@ -784,7 +784,7 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
   if(!adm&&configured&&!host.querySelector("form"))host.append(listingForm(undefined,data.currency_policy));
   if(!adm&&configured){host.querySelector("form")?.updateSellerFeePolicy?.(data.currency_policy);mountSkuMerchantEditor(host,data.currency_policy);}
   if(!adm&&!configured){host.replaceChildren();host.skuKey=undefined;}
-  reconcile(el("listing-rows"),listingRows,rows,"id",configured?(adm?"admin-enabled":"member-enabled"):(adm?"admin-paused":"member-paused"),item=>{
+  reconcile(el("listing-rows"),listingRows,rows,"id",(configured?(adm?"admin-enabled":"member-enabled"):(adm?"admin-paused":"member-paused"))+(adm?"":"|"+suggestedStoreName),item=>{
    const c=node("article");c.className="card listing-details";c.append(node("h3",item.title),node("p",sellerPriceText(item)),node("p",sellerDeliveryText(item)),node("p",Number.isInteger(item.seller_stock)?"卖家可售库存："+item.seller_stock:"卖家尚未设置库存"),node("p",item.description),node("p",listingStates[item.status]??"未知状态"),photoGallery(item,adm));
    if(adm){
     for(const [state,label] of [["approved","审核通过"],["rejected","不予通过"]])c.append(button(label,()=>{if(window.confirm(label+"这件会员商品？"))return act("listing_review",[item.id,item.revision,state]);},state==="approved"&&(!configured||!sellerDraftHasPrice(item)||!["digital","physical"].includes(item.seller_fulfillment)||!Number.isInteger(item.seller_stock)),"listing:"+item.id));
@@ -793,7 +793,7 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
     for(const a of ["SO","USDT","USDC"])if((perPolicy?.allowed??[]).includes(a)&&exactRaw(item[PRICE_KEYS[a]]))c.append(node("p",sellerFeeBreakdown(perPolicy,a,item[PRICE_KEYS[a]],rawFmt)));
     const details=node("details");if(configured){details.append(node("summary","编辑商品"),listingForm(item,data.currency_policy));c.append(details);}
     if(item.status!=="withdrawn")c.append(sellerStockForm(item));
-    if(item.status==="approved"){const active=shopSession;if(active?.role==="member"){const ctx=brandContext(c,active);void import("./merchant-guest-publication-20270102.mjs?v=guest-closed-20270102").then(m=>{if(ctx.alive())return m.mountGuestPublication({host:c,item,ctx})}).catch(()=>{});}}
+    if(item.status==="approved"){const active=shopSession;if(active?.role==="member"){const ctx=brandContext(c,active);void import("./merchant-guest-publication-20270102.mjs?v=store-name-20270102-1957").then(m=>{if(ctx.alive())return m.mountGuestPublication({host:c,item,ctx,suggestedStoreName})}).catch(()=>{});}}
     if(item.status==="approved"&&exactRaw(item.price_so)){const active=shopSession;if(active?.role==="member")void import("./mixed-member-wallet-ui-v4.mjs?v=general-reward-closed-candidate").then(m=>{if(c.isConnected&&shopSession===active)return m.mountSellerCreditConsent({host:c,item,getSession:()=>shopSession===active&&c.isConnected?shopSession:null,publishableKey:config.publishableKey})}).catch(()=>{});}
 
     if(item.status!=="withdrawn")c.append(button("下架／撤回",()=>{if(window.confirm("确定撤回这件商品？"))return act("listing_withdraw",[item.id,item.revision]);},false,"listing:"+item.id));
@@ -973,7 +973,7 @@ function mountSellerDraftPrice({document,section,item,policy,format,parse}){
    }
    return card;
   },"暂无测试订单。");
-  renderListings(view.listings,adm);
+  renderListings(view.listings,adm,!adm&&typeof view.store?.mine?.name==="string"?view.store.mine.name:"");
   drawStore(view.store,adm);
   if(!adm&&ownStore)void updateMerchantProducts();
   dashboardKey=key;

@@ -700,14 +700,14 @@
     return seq;
   }
   window.addEventListener("pageshow",e=>{if(e.persisted)memberHandoffProgress(null);});
-  const shopDestinations=new Map([[el("memberShopCatalogLink")||el("memberShop")?.querySelector("a"),"../shop/"],[el("memberShopOrdersLink"),"../shop/?v=order-entry-20270102-2025#siduo-shop=orders"],[el("memberMessageOrdersLink"),"../shop/?v=order-entry-20270102-2025#siduo-shop=orders"],[el("memberShopFavoriteLink"),"../shop/#siduo-shop=favorites"],[el("memberProfileFavoriteLink"),"../shop/#siduo-shop=favorites"]]);
+  const shopDestinations=new Map([[el("memberShopCatalogLink")||el("memberShop")?.querySelector("a"),"../shop/?v=app-entry-audit-20270102-2027"],[el("memberShopOrdersLink"),"../shop/?v=app-entry-audit-20270102-2027#siduo-shop=orders"],[el("memberMessageOrdersLink"),"../shop/?v=app-entry-audit-20270102-2027#siduo-shop=orders"],[el("memberShopFavoriteLink"),"../shop/?v=app-entry-audit-20270102-2027#siduo-shop=favorites"],[el("memberProfileFavoriteLink"),"../shop/?v=app-entry-audit-20270102-2027#siduo-shop=favorites"]]);
   const openShop=async event=>{
     let target=shopDestinations.get(event.currentTarget);if(!target)return;
     // A direct independent-store link may only select an exact same-origin
     // store UUID; all membership, wallet and handoff checks below still apply.
     if(event.currentTarget===el("memberShopCatalogLink")){
       const href=event.currentTarget.getAttribute("href")||"";
-      if(/^\.\.\/shop\/\?store=[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(href))target=href;
+      if(/^\.\.\/shop\/\?store=[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}(?:&v=app-entry-audit-20270102-2027)?$/.test(href))target=href;
     }
     if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
     event.preventDefault();

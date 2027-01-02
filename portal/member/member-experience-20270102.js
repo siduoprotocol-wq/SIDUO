@@ -60,7 +60,7 @@
     if (name==='store'&&storeTarget&&!shop.hidden) {
       const link=shop.querySelector('a');if(!link)return;
       const old=link.getAttribute('href');
-      link.setAttribute('href','../shop/?store='+storeTarget);
+      link.setAttribute('href','../shop/?store='+storeTarget+'&v=app-entry-audit-20270102-2027');
       try{link.click();}finally{if(old===null)link.removeAttribute('href');else link.setAttribute('href',old);}
       return;
     }

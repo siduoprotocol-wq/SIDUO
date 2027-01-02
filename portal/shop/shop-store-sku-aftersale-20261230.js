@@ -1286,7 +1286,7 @@ async function mountCurrencyDraft({document,host,closed,allowed,call,confirm,uui
  el("member").onclick=()=>{
    if(!adminMode&&!shopSession){
      const destination=storeRoute?"store:"+storeRoute:memberView==="orders"?"shop-orders":memberView==="favorites"?"shop-favorites":"mall";
-     location.assign("../member/?entry=login#siduo-view="+destination);return;
+     location.assign("../member/?entry=login&v=app-entry-audit-20270102-2027&siduo-view="+encodeURIComponent(destination));return;
    }
    return withButton(el("member"),()=>chooseView("catalog"));
  };
@@ -1336,10 +1336,14 @@ async function mountCurrencyDraft({document,host,closed,allowed,call,confirm,uui
  window.addEventListener("pageshow",e=>{if(e.persisted)shopHandoffProgress(null);});
  async function restoreShop(){
    if(adminMode)return;
-   const requestedOrders=memberView==="orders"&&pageQuery.get("phone-pilot")!=="1";
-   const returnToOrdersLogin=()=>location.replace("../member/?entry=login&siduo-view=shop-orders&v=order-entry-20270102-2025");
+   const normalEntry=pageQuery.get("phone-pilot")!=="1";
+   const requestedView=storeRoute?"store:"+storeRoute:memberView==="orders"?"shop-orders":memberView==="favorites"?"shop-favorites":"mall";
+   const returnToLogin=()=>location.replace("../member/?entry=login&v=app-entry-audit-20270102-2027&siduo-view="+encodeURIComponent(requestedView));
    const grant=consumeHandoff(handoffKeys.forward);
-   if(!grant){if(requestedOrders)returnToOrdersLogin();return;}
+   if(!grant){
+     if(normalEntry&&(document.documentElement.dataset.siduoArrival==="shop"||["shop-orders","shop-favorites"].includes(requestedView)))returnToLogin();
+     return;
+   }
    const id=version;
    handoffBusy=true;shopHandoffProgress("shop-in");note("正在接续会员登录…");
    try{
@@ -1359,12 +1363,12 @@ async function mountCurrencyDraft({document,host,closed,allowed,call,confirm,uui
      sessionTimer=setTimeout(()=>{if(shopSession===keep)reset("商城登录已过期，请重新签名登录。");},shopSession.expiresAt-Date.now());
      handoffBusy=false;
      await openMember();
-     if(requestedOrders&&!shopSession)returnToOrdersLogin();
+     if(normalEntry&&!shopSession)returnToLogin();
    }catch{
      if(id===version)reset("没能接续会员登录，请重新登录。");
-     // A failed one-time order handoff must never expose the obsolete shop wallet gate.
+     // A failed one-time member handoff must never expose the obsolete shop wallet gate.
      // Preserve the original destination; authentication is still performed by the member controller.
-     if(requestedOrders&&!shopSession)returnToOrdersLogin();
+     if(normalEntry&&!shopSession)returnToLogin();
    }
    finally{shopHandoffProgress(null);if(id===version)handoffBusy=false;}
  }

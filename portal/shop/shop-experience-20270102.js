@@ -38,7 +38,7 @@
   if(!['home','messages','ecosystem','mine'].includes(name))return;
   // Assign only the exact first-party member path and known fragment. Existing onClick
   // continues to validate wallet/session and issue the short-lived handoff if available.
-  returnLink.setAttribute('href','../member/?entry=login#siduo-view='+name);
+  returnLink.setAttribute('href','../member/?entry=login&v=app-entry-audit-20270102-2027&siduo-view='+name);
   returnLink.click();
  }
  for(const [name,[label,path]] of Object.entries(tabs)){

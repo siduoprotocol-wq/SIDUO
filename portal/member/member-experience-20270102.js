@@ -142,13 +142,18 @@
     if (isOpen && !lastOpen) {
       instance=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
       setPage('home');writeHistory('replaceState','home');
-      if (destination && !destinationUsed) { destinationUsed = true; go(destination); }
+    }
+    if (isOpen && destination && !destinationUsed && !document.body?.dataset.siduoHandoff) {
+      // The signed controller alone exposes this view. Select the target only
+      // after the inbound handoff has released the navigation guard.
+      destinationUsed = true; go(destination);
     }
     if (!isOpen) {instance='';setPage('home');}
     lastOpen=isOpen;
   }
   const observer=new MutationObserver(reconcile);
   observer.observe(view,{attributes:true,attributeFilter:['hidden']});
+  if(document.body)observer.observe(document.body,{attributes:true,attributeFilter:['data-siduo-handoff']});
   observer.observe(shop,{attributes:true,attributeFilter:['hidden']});
   for (const name of panes) {
     const tab=existing(name);

@@ -272,3 +272,20 @@ html[data-siduo-entry=login] #signIn:not(:has(.entry-disclosure[open])) .entry-h
 #memberView .member-balance-time:not([hidden]){display:block;margin-top:5px;font-size:11px;font-weight:400;line-height:1.35;overflow-wrap:anywhere;color:#687585}
 #memberView .member-live-hero .member-balance-time:not([hidden]){color:#c4d2df}
 #memberView .member-balance-time[hidden]{display:none!important}
+
+/* The incoming My tab uses the same final canvas and fixed rail from first
+   paint through the verified handoff. The placeholder has no private data,
+   controls, session state, or ability to perform an action. */
+#memberMineArrival{display:none}
+html[data-siduo-arrival-view=mine]:is([data-siduo-arrival=member],:has(body[data-siduo-handoff=member-in])) body:not(:has(#memberView:not([hidden]))){background:radial-gradient(ellipse at 50% 0%,#f1e1bd,#f8f6f2 70%);color:#253147;color-scheme:light}
+html[data-siduo-arrival-view=mine]:is([data-siduo-arrival=member],:has(body[data-siduo-handoff=member-in])) .wrap:not(:has(#memberView:not([hidden]))){width:min(580px,100%);min-height:100vh;min-height:100dvh;padding:15px 15px calc(112px + env(safe-area-inset-bottom));margin:0 auto;background:#faf8f4;box-shadow:0 0 70px #26374710}
+html[data-siduo-arrival-view=mine]:is([data-siduo-arrival=member],:has(body[data-siduo-handoff=member-in])) .wrap:not(:has(#memberView:not([hidden])))>.top{margin:0 0 15px;gap:8px;color:#687585}
+html[data-siduo-arrival-view=mine]:is([data-siduo-arrival=member],:has(body[data-siduo-handoff=member-in])) .wrap:not(:has(#memberView:not([hidden]))) .member-back{border-radius:22px;min-height:44px}
+html[data-siduo-arrival-view=mine]:is([data-siduo-arrival=member],:has(body[data-siduo-handoff=member-in])) .wrap:not(:has(#memberView:not([hidden])))>#memberMineArrival{display:block}
+html[data-siduo-arrival-view=mine]:is([data-siduo-arrival=member],:has(body[data-siduo-handoff=member-in])) .wrap:not(:has(#memberView:not([hidden])))>.card{display:none}
+#memberMineArrival h2{font-size:27px;font-weight:800;letter-spacing:-.03em;margin:9px 0 13px;color:#253147}
+.member-mine-arrival-placeholder{height:88px;border:1px solid #e7dfd1;border-radius:18px;background:#fff}
+.member-mine-arrival-rail{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(550px,calc(100% - 22px));border-radius:30px;padding:6px;gap:2px;border:1px solid #e4dacc;background:#fffdf9f5;box-shadow:0 10px 34px #2637472d;display:flex;justify-content:space-evenly;z-index:3;pointer-events:none}
+.member-mine-arrival-rail>span{display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;gap:4px;color:#737d89;min-height:50px;padding:6px 0;border-radius:22px;font-size:12px}
+.member-mine-arrival-rail>span[data-arrival-tab=mine]{background:#f8eac8;color:#8b6521}
+.member-mine-arrival-rail svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}

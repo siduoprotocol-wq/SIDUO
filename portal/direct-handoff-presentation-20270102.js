@@ -45,6 +45,13 @@
         !/^0x[a-f0-9]{40}$/.test(value.wallet || '') || !/^[0-9a-f]{64}$/.test(value.code || '')) {noHandoff();return;}
     const root = document.documentElement;
     root.dataset.siduoArrival = member ? 'member' : 'shop';
+    // This only chooses the visual destination. It neither consumes the grant
+    // nor establishes identity. Unknown destinations never receive a selected tab.
+    if(member){
+      const q=new URLSearchParams(location.search);
+      const target=location.hash?.startsWith('#siduo-view=')?location.hash.slice(12):q.get('siduo-view');
+      if(/^(home|messages|ecosystem|mine)$/.test(target||''))root.dataset.siduoArrivalView=target;
+    }
     const clear = () => { delete root.dataset.siduoArrival; };
     document.addEventListener('DOMContentLoaded', clear, { once: true });
     window.addEventListener('pageshow', clear, { once: true });

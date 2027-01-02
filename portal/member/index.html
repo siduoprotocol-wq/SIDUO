@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#10192d">
+<meta name="theme-color" content="#faf8f4">
 <title>SIDUO | 会员中心</title>
 <link rel="preconnect" href="https://iboscmmfdiqrmahbeeqg.supabase.co" crossorigin>
-<script src="../navigation-warm-20270102.js?v=store-direct-read-20270102-2200" defer></script>
-<script src="../direct-handoff-presentation-20270102.js?v=app-entry-audit-20270102-2027"></script>
+<script src="../navigation-warm-20270102.js?v=member-mine-transition-20270102" defer></script>
+<script src="../direct-handoff-presentation-20270102.js?v=member-mine-transition-20270102"></script>
 <style>
 :root{--bg:#0e1729;--panel:#202d43;--line:#34445e;--text:#f4f7fc;--muted:#aab7ca;--gold:#f0b900;--gold2:#ffd34d}
 *{box-sizing:border-box}
@@ -197,7 +197,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
 .invite-record-list li span{display:block;line-height:1.45}
 .invite-record-list li time{font-size:.86rem;color:#aabbd3}
 </style>
-<link rel="stylesheet" href="./member-experience-20270102.css?v=balance-layout-20270102-2047">
+<link rel="stylesheet" href="./member-experience-20270102.css?v=member-mine-transition-20270102">
 </head>
 <body>
 <div id="memberHandoffProgress" class="siduo-handoff-progress" hidden role="status" aria-live="polite">正在安全接续登录，请稍候。</div>
@@ -207,6 +207,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
     <a class="member-back" href="/"><span aria-hidden="true">←</span> 返回主页</a>
   </nav>
 
+  <div id="memberMineArrival" aria-hidden="true"><h2>我的</h2><div class="member-mine-arrival-placeholder"></div><div class="member-mine-arrival-rail"><span data-arrival-tab="home"><svg viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10H3z M9 20v-7h6v7"/></svg><span>首页</span></span><span data-arrival-tab="mall"><svg viewBox="0 0 24 24"><path d="M4 8h16l-1 13H5z M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>商城</span></span><span data-arrival-tab="messages"><svg viewBox="0 0 24 24"><path d="M4 5h16v13H8l-4 3z M8 10h8M8 14h5"/></svg><span>消息</span></span><span data-arrival-tab="ecosystem"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18 M3 12h18M12 3v18"/></svg><span>生态</span></span><span data-arrival-tab="mine"><svg viewBox="0 0 24 24"><path d="M12 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8 M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>我的</span></span></div></div>
   <section class="card">
     <h1>会员中心</h1>
     <div id="reviewLock">
@@ -353,7 +354,7 @@ footer{text-align:center;color:#77869d;font-size:11px;line-height:1.8;margin-top
 <script src="./member-entry-direct-20270102.js?v=app-entry-audit-20270102-2027"></script>
 <script src="../r2-general-wallet-ui.js?v=permanent-v3"></script><script src="../r2-general-panels.js?v=guided-pay-20261227"></script><script src="../r2-pilot-wallet-ui-20261226.js?v=r2-pilot"></script><script src="../r2-pilot-panels-20261226.js?v=r2-pilot"></script><script src="../exchange-member-custom-amount-20261221.js?v=plain-asset-copy-20270102-1937" defer></script><script src="../so-algorithm-price-compact-20261221.js" defer></script><script src="./member-trade-rewards-20261222.js?v=balance-layout-20270102-2047" defer></script>
 <script src="./mobile-wallet-entry-20261221.js?v=app-entry-audit-20270102-2027" defer></script>
-<script src="./member-experience-20270102.js?v=app-entry-audit-20270102-2027" defer></script>
+<script src="./member-experience-20270102.js?v=member-mine-transition-20270102" defer></script>
 <script src="./member-guest-entry-20270102.js?v=guest-closed-20270102" defer></script>
 <script src="./member-favorite-entry-20270102.js?v=favorites-closed-20270102" defer></script>
 </body>

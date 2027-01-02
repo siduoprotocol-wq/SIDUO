@@ -39,7 +39,7 @@ body[data-siduo-handoff] #memberExperienceNav{cursor:progress}
 /* Direct order access uses the existing secure member-to-shop handoff. */
 #memberView .member-shortcuts #memberShop:not([hidden]){display:contents}
 #memberView .member-shortcuts #memberShop[hidden],#memberMessageOrdersLink[hidden]{display:none!important}
-#memberView .member-shortcuts #memberShop a{border:1px solid #3a526d;padding:15px;box-sizing:border-box;text-decoration:none}
+#memberView .member-shortcuts :where(#memberShop) a{border:1px solid #3a526d;padding:15px;box-sizing:border-box;text-decoration:none}
 #memberPaneMessages .member-notice-group,#memberPaneMessages section[aria-label="系统公告"]{padding:16px;border:1px solid #34445b;border-radius:14px;background:#152439;margin:12px 0}
 #memberPaneMessages .member-notice-group h3,#memberPaneMessages section[aria-label="系统公告"] h3{color:#eacb85;margin:0 0 12px}
 #memberMessageOrdersLink:not([hidden]){display:inline-block;text-decoration:none;color:#eacb85}

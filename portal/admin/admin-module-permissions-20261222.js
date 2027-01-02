@@ -259,6 +259,22 @@
   recentMore.onclick=()=>{feedExpanded=!feedExpanded;drawFeedItems();};
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&adminSession&&!feedAbort)void refreshAdminFeed();});
 
+  let optionalFeatureUI=null;
+  function clearOptionalFeatures(){optionalFeatureUI?.dispose();optionalFeatureUI=null;el("feature-control-host").replaceChildren();}
+  async function featureRequest(op,data={}){
+    const current=epoch,actor=owner,wallet=provider,s=adminSession;
+    if(!scopeCan("features")||!s||s.expiresAt<=Date.now()||!actor||!wallet)throw Error("DENIED");
+    const check=async()=>{const [accounts,chain]=await Promise.all([wallet.request({method:"eth_accounts"}),wallet.request({method:"eth_chainId"})]);if(current!==epoch||wallet!==provider||actor!==owner||s!==adminSession||s.expiresAt<=Date.now()||accounts?.[0]?.toLowerCase()!==actor||chain!=="0x38"||!scopeCan("features"))throw Error("SESSION");};
+    await check();
+    const res=await fetch(config.endpoint+"/functions/v1/wallet-feature-controls",{method:"POST",headers:{apikey:config.publishableKey,"Content-Type":"application/json"},body:JSON.stringify({op,session:s.token,...data}),cache:"no-store",credentials:"omit",redirect:"error",signal:AbortSignal.timeout(12000)});
+    const body=await res.json();await check();if(!res.ok)throw Error(body.error||"UNAVAILABLE");return body;
+  }
+  el("admin-tab-features").onclick=()=>{
+    if(!adminSession||adminSession.expiresAt<=Date.now()||!scopeCan("features"))return;
+    showSection("features");clearOptionalFeatures();
+    const current=epoch,session=adminSession;
+    optionalFeatureUI=window.SIDUOAdminFeatures?.mount({host:el("feature-control-host"),request:featureRequest,alive:()=>epoch===current&&adminSession===session&&session.expiresAt>Date.now()&&scopeCan("features")&&!el("admin-features").hidden});
+  };
   function sessionLabels(active) {
     el("admin-login").hidden = active;
     el("admin-workspace").hidden = !active;
@@ -278,6 +294,7 @@
     showShopSwitchStatus("");
     resetPermissions();
     clearAdminFeed();
+    clearOptionalFeatures();
     clearTradeAdmin();
     clearTierAdmin();
     clearAnnouncements();
@@ -1023,9 +1040,10 @@
     showSection("funding");void readFundingClosed();
   };
 
-  const sections={operations:"admin-operations",funding:"admin-funding",permissions:"admin-permissions","trade-rewards":"admin-trade-rewards",tiers:"admin-tiers",announcements:"admin-announcements",campaigns:"admin-campaigns",members:"admin-member-section",payout:"manual-exchange","so-price":"admin-so-price","wallet-stats":"wallet-stats"};
+  const sections={features:"admin-features",operations:"admin-operations",funding:"admin-funding",permissions:"admin-permissions","trade-rewards":"admin-trade-rewards",tiers:"admin-tiers",announcements:"admin-announcements",campaigns:"admin-campaigns",members:"admin-member-section",payout:"manual-exchange","so-price":"admin-so-price","wallet-stats":"wallet-stats"};
   function showSection(selected){
-    if((selected==="operations"||adminScope)&&!scopeCan(selected))selected="none";
+    if((selected==="operations"||selected==="features"||adminScope)&&!scopeCan(selected))selected="none";
+    if(selected!=="features")clearOptionalFeatures();
     if(selected!=="operations")clearOperations();
     if(selected!=="funding"){fundingSerial++;el("admin-funding").replaceChildren();}
     for(const [key,panel] of Object.entries(sections)){
@@ -1049,6 +1067,7 @@
   const permissionHost=el("permission-list"),permissionStatus=el("permission-status"),permissionAudit=el("permission-audit");
   let permissionRows=[],permissionBusy=false,permissionVersion=0;
   function scopeCan(section){
+    if(section==="features")return adminScope?.super_admin===true&&adminScope?.system===true;
     if(section==="operations")return adminScope?.super_admin===true&&adminScope?.system===true&&adminScope?.members===true;
     if(section==="funding")return adminScope?.assets===true&&adminScope?.super_admin===true;
     if(!adminScope)return true;

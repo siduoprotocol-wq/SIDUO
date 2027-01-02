@@ -15,6 +15,19 @@ export function withStoreGate(db,fetcher=fetch){
    if(BigInt(raw)<BigInt(cfg.minimum_raw))return {error:{message:"STORE_SO_LOW"}};
    return db.rpc("member_store_request",{...args,p_args:[...args.p_args,cfg.revision,raw]});
   }
+  // Keep the original primary member-dashboard authorization/nonce check.
+  // Only its two independent authenticated read projections run in parallel.
+  // Admin, quote, write, chain checks and all existing RPC validators stay untouched.
+  if(args.p_op==="member_dashboard"){
+   const base=await db.rpc("member_shop_request",args);
+   if(base.error)return base;
+   const [listings,store]=await Promise.all([
+    db.rpc("member_listing_request",makeRead(args,"listing_member_view")),
+    db.rpc("member_store_request",makeRead(args,"store_member_view"))
+   ]);
+   const withListings=listings.error?base:{data:{...base.data,listings:listings.data},error:null};
+   return store.error?withListings:{data:{...withListings.data,store:store.data},error:null};
+  }
   const base=await dispatchListings(args);
   if(base.error||!["member_dashboard","admin_dashboard"].includes(args.p_op))return base;
   const data=await db.rpc("member_store_request",makeRead(args,args.p_op==="admin_dashboard"?"store_admin_view":"store_member_view"));
